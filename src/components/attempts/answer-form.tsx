@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { revisionStart, type AnswerFormStart, type PreviousSubmission } from "@/lib/attempts/logic";
 import { saveDraftAction, submitAttemptAction, type ActionResult } from "@/app/study/actions";
 import { PhotoUpload } from "@/components/attempts/photo-upload";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,9 @@ export type AnswerFormProps = {
   parts: Part[];
   isReflection: boolean;
   hasAttempts: boolean;
-  draft: { text: string; parts: Record<string, string>; assistance: string | null; unclearWords: string; updatedAt: string } | null;
+  draft: AnswerFormStart | null;
+  /** Latest submitted attempt for this question; null on a first attempt. */
+  previous: PreviousSubmission | null;
   draftPhotos: { id: string; createdAt: string }[];
   maxPhotos: number;
 };
@@ -25,11 +28,25 @@ const SUPPORT = [
   { code: "H", label: "H: discussed with someone" },
 ];
 
+/** Read-only copy of a submitted answer. React escapes the text; line breaks are kept. */
+function PreviousAnswer({ id, value }: { id: string; value: string }) {
+  return (
+    <div id={id} className="rounded-md border border-dashed bg-background/60 px-3 py-2 text-sm">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your previous answer</p>
+      <p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{value || "(left blank)"}</p>
+    </div>
+  );
+}
+
 export function AnswerForm(props: AnswerFormProps) {
-  const [text, setText] = useState(props.draft?.text ?? "");
-  const [parts, setParts] = useState<Record<string, string>>(props.draft?.parts ?? {});
-  const [assistance, setAssistance] = useState(props.draft?.assistance ?? "");
-  const [unclearWords, setUnclearWords] = useState(props.draft?.unclearWords ?? "");
+  // Decided once when the form opens; later refreshes keep what she is typing.
+  const [start] = useState(() => revisionStart(props.draft, props.previous, props.parts.map((part) => part.id)));
+  const initial = start.kind === "choose" ? start.draft : start;
+  const [choosing, setChoosing] = useState(start.kind === "choose");
+  const [text, setText] = useState(initial.text);
+  const [parts, setParts] = useState<Record<string, string>>(initial.parts);
+  const [assistance, setAssistance] = useState(initial.assistance ?? "");
+  const [unclearWords, setUnclearWords] = useState(initial.unclearWords);
   const [status, setStatus] = useState<ActionResult | null>(
     props.draft ? { ok: true, message: `Draft saved ${new Date(props.draft.updatedAt).toLocaleString()}.` } : null,
   );
@@ -73,6 +90,16 @@ export function AnswerForm(props: AnswerFormProps) {
   }
 
   const base = `q${props.questionNumber}`;
+  const previous = props.previous;
+
+  function startFromSubmitted() {
+    if (start.kind !== "choose") return;
+    setText(start.submitted.answer.text ?? "");
+    setParts(Object.fromEntries(props.parts.map((part) => [part.id, start.submitted.answer.parts?.[part.id] ?? ""])));
+    setChoosing(false);
+    setDirty(true); // autosave replaces the old draft with the submitted answer
+    setStatus({ ok: true, message: "Starting from your submitted answer. Your old draft will be replaced when this saves." });
+  }
 
   return (
     <form
@@ -83,21 +110,55 @@ export function AnswerForm(props: AnswerFormProps) {
       }}
     >
       <p className="text-sm font-medium">{props.hasAttempts ? "Revised answer (your earlier attempts are kept)" : "Your answer"}</p>
-      {props.parts.length > 0 ? (
+      {previous && !choosing ? (
+        <p className="text-sm text-muted-foreground">
+          “Your previous answer” is shown for reference only. The box under it starts with the same words: change what you need there. Whatever is in the boxes when you submit becomes your new attempt.
+        </p>
+      ) : null}
+      {choosing && start.kind === "choose" ? (
+        <div role="alert" className="space-y-3 rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950">
+          <p className="font-medium">
+            You have a saved draft (saved {new Date(start.draft.updatedAt).toLocaleString()}) that is different from your submitted answer. Which do you want to edit?
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button type="button" variant="outline" onClick={() => setChoosing(false)}>
+              Continue my saved draft
+            </Button>
+            <Button type="button" variant="outline" onClick={startFromSubmitted}>
+              Start from my submitted answer
+            </Button>
+          </div>
+          <p>Your submitted answer is kept either way.</p>
+        </div>
+      ) : props.parts.length > 0 ? (
         props.parts.map((part) => (
           <div key={part.id} className="space-y-1">
             <label htmlFor={`${base}-${part.id}`} className="block text-sm font-medium">
               {part.label}. {part.prompt}
             </label>
-            <Textarea id={`${base}-${part.id}`} value={parts[part.id] ?? ""} onChange={(event) => edit(setParts)({ ...parts, [part.id]: event.target.value })} rows={3} />
+            {previous ? <PreviousAnswer id={`${base}-${part.id}-previous`} value={previous.answer.parts?.[part.id] ?? ""} /> : null}
+            <Textarea
+              id={`${base}-${part.id}`}
+              aria-describedby={previous ? `${base}-${part.id}-previous` : undefined}
+              value={parts[part.id] ?? ""}
+              onChange={(event) => edit(setParts)({ ...parts, [part.id]: event.target.value })}
+              rows={3}
+            />
           </div>
         ))
       ) : (
         <div className="space-y-1">
-          <label htmlFor={`${base}-text`} className="sr-only">
-            Answer to question {props.questionNumber}
+          <label htmlFor={`${base}-text`} className={previous ? "block text-sm font-medium" : "sr-only"}>
+            {previous ? "Your revised answer" : `Answer to question ${props.questionNumber}`}
           </label>
-          <Textarea id={`${base}-text`} value={text} onChange={(event) => edit(setText)(event.target.value)} rows={5} />
+          {previous ? <PreviousAnswer id={`${base}-text-previous`} value={previous.answer.text} /> : null}
+          <Textarea
+            id={`${base}-text`}
+            aria-describedby={previous ? `${base}-text-previous` : undefined}
+            value={text}
+            onChange={(event) => edit(setText)(event.target.value)}
+            rows={5}
+          />
         </div>
       )}
 
@@ -128,14 +189,14 @@ export function AnswerForm(props: AnswerFormProps) {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" variant="outline" disabled={pending} onClick={() => startTransition(async () => {
+        <Button type="button" variant="outline" disabled={pending || choosing} onClick={() => startTransition(async () => {
           const result = await saveDraftAction(payload());
           setStatus(result.ok ? { ok: true, message: "Draft saved." } : result);
           if (result.ok) setDirty(false);
         })}>
           Save draft
         </Button>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending || choosing}>
           {props.hasAttempts ? "Submit revised answer" : "Submit answer"}
         </Button>
         <span className="text-sm text-muted-foreground">Status: {props.hasAttempts ? "submitted earlier; editing a new draft" : "draft"}</span>

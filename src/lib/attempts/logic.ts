@@ -87,6 +87,45 @@ export function answerFormStart(
   return draft ? { text: draft.answer.text, parts: draft.answer.parts, assistance: draft.assistance, unclearWords: draft.unclearWords, updatedAt: draft.updatedAt } : null;
 }
 
+/** The learner's latest submitted attempt, as the answer form needs it. */
+export type PreviousSubmission = { answer: AnswerContent; assistance: string | null; unclearWords: string };
+
+export type RevisionStart =
+  /** No submission yet: start from the draft, or empty. */
+  | { kind: "first"; text: string; parts: Record<string, string>; assistance: string | null; unclearWords: string }
+  /** Every box starts with the latest submitted answer (the draft is absent or identical). */
+  | { kind: "revise"; text: string; parts: Record<string, string>; assistance: string | null; unclearWords: string }
+  /** A saved draft differs from the submission: the learner must choose which to edit. */
+  | { kind: "choose"; draft: AnswerFormStart; submitted: PreviousSubmission };
+
+/** True when two answers have the same wording in the main box and in every listed part. */
+export function sameAnswer(a: AnswerContent, b: AnswerContent, partIds: string[]) {
+  const value = (answer: AnswerContent, id: string) => (answer.parts?.[id] ?? "").trim();
+  return (a.text ?? "").trim() === (b.text ?? "").trim() && partIds.every((id) => value(a, id) === value(b, id));
+}
+
+/**
+ * Decides what the answer form starts with. A submission always wins over
+ * nothing; a draft that differs from the submission (including an empty one)
+ * is never used silently — the learner is asked.
+ */
+export function revisionStart(draft: AnswerFormStart | null, previous: PreviousSubmission | null, partIds: string[]): RevisionStart {
+  if (!previous) {
+    return { kind: "first", text: draft?.text ?? "", parts: draft?.parts ?? {}, assistance: draft?.assistance ?? null, unclearWords: draft?.unclearWords ?? "" };
+  }
+  if (draft && !sameAnswer({ text: draft.text, parts: draft.parts }, previous.answer, partIds)) {
+    return { kind: "choose", draft, submitted: previous };
+  }
+  const parts = Object.fromEntries(partIds.map((id) => [id, previous.answer.parts?.[id] ?? ""]));
+  return {
+    kind: "revise",
+    text: previous.answer.text ?? "",
+    parts,
+    assistance: draft?.assistance ?? previous.assistance,
+    unclearWords: draft ? draft.unclearWords : previous.unclearWords,
+  };
+}
+
 export function isEmptyAnswer(answer: AnswerContent) {
   return answer.text === "" && Object.values(answer.parts).every((value) => value === "");
 }

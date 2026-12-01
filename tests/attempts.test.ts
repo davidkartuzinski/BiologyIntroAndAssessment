@@ -381,3 +381,71 @@ test("single-part questions still start with the latest submitted text", () => {
 test("with no saved draft the form starts from nothing (first attempt)", () => {
   assert.equal(answerFormStart(undefined), null);
 });
+
+// Revising: previous answer shown and every box pre-filled from the latest submission.
+
+import { revisionStart } from "../src/lib/attempts/logic.ts";
+
+const q9Previous = { answer: { text: "", parts: { ...q9Attempt1 } }, assistance: "I", unclearWords: "" };
+const draftOf = (parts: Record<string, string>, text = "") => ({ text, parts, assistance: "N", unclearWords: "", updatedAt: "2026-11-29T10:00:00Z" });
+
+test("revise: with no draft, every part (a, b and c) starts with the latest submission", () => {
+  const start = revisionStart(null, q9Previous, q9Parts);
+  assert.equal(start.kind, "revise");
+  assert.ok(start.kind === "revise");
+  assert.deepEqual(start.parts, q9Attempt1);
+  assert.equal(start.assistance, "I");
+});
+
+test("revise: a draft identical to the submission is used without asking", () => {
+  const start = revisionStart(draftOf({ ...q9Attempt1 }), q9Previous, q9Parts);
+  assert.ok(start.kind === "revise");
+  assert.deepEqual(start.parts, q9Attempt1);
+  assert.equal(start.assistance, "N"); // her saved support choice is kept
+});
+
+test("revise: an empty draft never silently hides the submitted answer", () => {
+  const start = revisionStart(draftOf({ a: "", b: "", c: "" }), q9Previous, q9Parts);
+  assert.equal(start.kind, "choose");
+  assert.ok(start.kind === "choose");
+  assert.deepEqual(start.submitted.answer.parts, q9Attempt1);
+});
+
+test("revise: a draft that changes only one part makes her choose instead of silently using it", () => {
+  const start = revisionStart(draftOf({ ...q9Attempt1, c: "Edited but not submitted." }), q9Previous, q9Parts);
+  assert.equal(start.kind, "choose");
+});
+
+test("revise: a part missing from the draft counts as different", () => {
+  assert.equal(revisionStart(draftOf({ a: q9Attempt1.a, b: q9Attempt1.b }), q9Previous, q9Parts).kind, "choose");
+});
+
+test("revise: single-part questions pre-fill the text, and compare the text with the draft", () => {
+  const previous = { answer: { text: "Line one.\nLine two.", parts: {} }, assistance: "H", unclearWords: "osmosis" };
+  const start = revisionStart(null, previous, []);
+  assert.ok(start.kind === "revise");
+  assert.equal(start.text, "Line one.\nLine two.");
+  assert.equal(start.unclearWords, "osmosis");
+  assert.equal(revisionStart(draftOf({}, "Different."), previous, []).kind, "choose");
+});
+
+test("first attempt: no previous answer, the draft (or nothing) is used as before", () => {
+  assert.deepEqual(revisionStart(null, null, q9Parts), { kind: "first", text: "", parts: {}, assistance: null, unclearWords: "" });
+  const start = revisionStart(draftOf({ a: "Group C" }), null, q9Parts);
+  assert.ok(start.kind === "first");
+  assert.deepEqual(start.parts, { a: "Group C" });
+});
+
+test("diff: a small correction to a pre-filled answer shows as a small marked change, not a replacement", () => {
+  const corrected = q9Attempt1.c.replace("one set of condition", "one set of conditions");
+  assert.equal(render(wordDiff(q9Attempt1.c, corrected)), q9Attempt1.c.replace("condition. ", "[-condition. ][+conditions. ]"));
+  const unchanged = wordDiff(q9Attempt1.a, q9Attempt1.a);
+  assert.equal(hasChanges(unchanged), false); // parts she did not touch show no markings
+});
+
+test("the previous answer is rendered as escaped text with line breaks kept", () => {
+  const form = readFileSync(new URL("../src/components/attempts/answer-form.tsx", import.meta.url), "utf8");
+  assert.match(form, /Your previous answer/);
+  assert.match(form, /whitespace-pre-wrap/);
+  assert.doesNotMatch(form, /dangerouslySetInnerHTML/);
+});

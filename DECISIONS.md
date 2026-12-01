@@ -80,3 +80,9 @@ Decisions made by the project owner. Check here before asking again.
 - The earlier part C text is preserved in attempt 1. It is not in attempt 2 and cannot be recovered from it.
 - Changes: none to behaviour. The draft-to-form mapping moved into `answerFormStart` (`logic.ts`) so it is unit-tested.
 - **Open, awaiting owner:** whether to add a prompt (that the earlier answer is shown and will be replaced on submit), a "your review reply goes here" option, or a guard against a later empty/edited draft hiding the submitted text in the form.
+
+## Revising: previous answer shown (2026-12-01)
+
+- When a question has a submitted attempt, each answer box (each part for multi-part questions) shows "Your previous answer" above it. It is read-only, from the **latest submitted attempt** (never a draft), shown as escaped text with line breaks kept. A note says it is for reference and the box is what will be submitted. Not shown on a first attempt.
+- Every box is pre-filled from the latest submission (`revisionStart` in `logic.ts`). If a saved draft differs from it, including an empty draft or a single changed part, the boxes stay hidden and submit/save are disabled until she picks "Continue my saved draft" or "Start from my submitted answer". Starting from the submission replaces the old draft on the next autosave. A matching draft keeps her saved support choice.
+- The reviewer diff is unchanged. A small correction to a pre-filled answer shows as small added/deleted marks; untouched parts show no marks. Attachments are unchanged.

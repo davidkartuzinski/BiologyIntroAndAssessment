@@ -122,6 +122,12 @@ export default async function AssessmentPage({ params }: PageProps<"/study/units
                 isReflection={question.isReflection}
                 hasAttempts={work.attempts.some((attempt) => attempt.questionId === question.id)}
                 draft={answerFormStart(work.drafts.get(question.id))}
+                previous={(() => {
+                  const latest = work.attempts
+                    .filter((attempt) => attempt.questionId === question.id)
+                    .reduce<AttemptSummary | null>((best, attempt) => (!best || attempt.attemptNumber > best.attemptNumber ? attempt : best), null);
+                  return latest ? { answer: latest.answer, assistance: latest.assistance, unclearWords: latest.unclearWords } : null;
+                })()}
                 draftPhotos={work.photos.filter((photo) => photo.questionId === question.id && photo.attemptId === null).map((photo) => ({ id: photo.id, createdAt: photo.createdAt }))}
                 maxPhotos={maxAttachmentsPerQuestion()}
               />
