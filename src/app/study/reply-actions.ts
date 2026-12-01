@@ -19,7 +19,7 @@ const UUID = /^[0-9a-f-]{36}$/i;
 export async function sendReplyAction(previous: ReplyActionResult, formData: FormData): Promise<ReplyActionResult> {
   try {
     const viewer = await getViewer();
-    if (viewer.role !== "learner" && viewer.role !== "reviewer") return { ok: false, message: "This account cannot send replies." };
+    if (viewer.role !== "learner" && viewer.role !== "reviewer") return { ok: false, message: "This account cannot send messages." };
     const learnerId = viewer.role === "learner" ? viewer.userId : String(formData.get("learnerId") ?? "");
     const found = findQuestion(String(formData.get("questionId") ?? ""));
     if (!found) return { ok: false, message: "Unknown question." };

@@ -76,7 +76,7 @@ export async function loadThreadsQuietly(viewer: Viewer, learnerId: string) {
 export async function sendReply(viewer: Viewer, input: { learnerId: string; questionId: string; attemptId: string | null; body: string }) {
   await assertAccess(viewer, input.learnerId);
   const sender = replySender(viewer);
-  if (!sender) throw new StoreError("This account cannot send replies.");
+  if (!sender) throw new StoreError("This account cannot send messages.");
   const client = db();
   if (input.attemptId) {
     const owned = await client.from("question_attempts").select("id").eq("id", input.attemptId).eq("clerk_user_id", input.learnerId).eq("question_id", input.questionId).limit(1);
@@ -91,7 +91,7 @@ export async function sendReply(viewer: Viewer, input: { learnerId: string; ques
     body: input.body,
     attempt_id: input.attemptId,
   });
-  if (missingTable(inserted.error)) throw new StoreError("Replies are not set up yet. Ask David to apply database migration 0007.");
+  if (missingTable(inserted.error)) throw new StoreError("Messages are not set up yet. Ask David to apply database migration 0007.");
   if (inserted.error) failed("send your reply", inserted.error);
 }
 

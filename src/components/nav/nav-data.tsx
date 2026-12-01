@@ -5,6 +5,7 @@ import { latestAttempts, reviewQueueItems } from "@/lib/attempts/progress";
 import { unreadReviewIds } from "@/lib/attempts/review-status";
 import { getSeenReviewIds, listOwnAttempts, reviewQueue } from "@/lib/attempts/store";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
+import { unreadReplySummary } from "@/lib/replies/store";
 
 /**
  * Server side of the sidebar: the verified role and live counts.
@@ -24,5 +25,7 @@ export async function NavData() {
       .then(([attempts, seen]) => (seen ? unreadReviewIds(latestAttempts(attempts), seen).length : 0))
       .catch(() => 0);
   }
-  return <StudyNav role={role} counts={{ "pending-review": pending, "unread-feedback": unread }} />;
+  // Unread messages for the signed-in person only (messages from the other person since they last opened each thread).
+  const messages = userId && configured && role ? ((await unreadReplySummary({ userId, role }))?.total ?? 0) : 0;
+  return <StudyNav role={role} counts={{ "pending-review": pending, "unread-feedback": unread, "unread-messages": messages }} />;
 }

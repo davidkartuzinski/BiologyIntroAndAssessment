@@ -4,7 +4,7 @@
  * destination page already enforces; it never grants or removes access.
  */
 export type NavRole = "learner" | "reviewer" | null;
-export type BadgeKey = "unread-feedback" | "pending-review";
+export type BadgeKey = "unread-feedback" | "pending-review" | "unread-messages";
 
 export type NavLink = { kind: "link"; id: string; label: string; href: string; badge?: BadgeKey; placeholder?: boolean };
 export type NavLabel = { kind: "label"; id: string; label: string };
@@ -19,7 +19,8 @@ export type NavGroup = {
 export type NavNode = NavLink | NavLabel | NavGroup;
 
 /** Who may open each restricted destination (matches requireRole checks in those pages). */
-const REVIEWER_ONLY = new Set(["/study/review", "/study/review/glossary"]);
+const REVIEWER_ONLY = new Set(["/study/review", "/study/review/glossary", "/study/review/replies"]);
+const LEARNER_ONLY = new Set(["/study/messages"]);
 
 export function buildNav(role: NavRole): NavNode[] {
   const tree: NavNode[] = [
@@ -29,6 +30,7 @@ export function buildNav(role: NavRole): NavNode[] {
       label: "Student Dashboard",
       href: "/study",
       children: [
+        { kind: "link", id: "learner-messages", label: "Messages", href: "/study/messages", badge: "unread-messages" },
         { kind: "label", id: "courses", label: "Courses" },
         {
           kind: "group",
@@ -50,7 +52,10 @@ export function buildNav(role: NavRole): NavNode[] {
       kind: "group",
       id: "coach",
       label: "Coach Dashboard",
-      children: [{ kind: "link", id: "review-queue", label: "Review Queue", href: "/study/review", badge: "pending-review" }],
+      children: [
+        { kind: "link", id: "coach-messages", label: "Messages", href: "/study/review/replies", badge: "unread-messages" },
+        { kind: "link", id: "review-queue", label: "Review Queue", href: "/study/review", badge: "pending-review" },
+      ],
     },
     { kind: "link", id: "glossary", label: "Glossary", href: "/study/glossary" },
     { kind: "link", id: "settings", label: "Settings", href: "/study/settings" },
@@ -65,7 +70,9 @@ export function buildNav(role: NavRole): NavNode[] {
 }
 
 function canSee(href: string, role: NavRole) {
-  return !REVIEWER_ONLY.has(href) || role === "reviewer";
+  if (REVIEWER_ONLY.has(href)) return role === "reviewer";
+  if (LEARNER_ONLY.has(href)) return role === "learner";
+  return true;
 }
 
 /** Removes links the role cannot open, then groups left with no links. */
@@ -110,4 +117,13 @@ export function ancestorGroups(href: string | null, nodes: NavNode[]): string[] 
     if (inside(node.children)) return [node.id, ...ancestorGroups(href, node.children)];
   }
   return [];
+}
+
+/**
+ * The new-messages signal: a red dot (never colour alone) plus this text for
+ * screen readers. Null when there is nothing unread, so the dot is hidden.
+ */
+export function newMessagesLabel(count: number | undefined): string | null {
+  const n = count ?? 0;
+  return n > 0 ? `New messages: ${n} unread` : null;
 }

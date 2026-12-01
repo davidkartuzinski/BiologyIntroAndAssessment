@@ -112,9 +112,12 @@ test("replies: sending a reply cannot create an attempt or touch reviews, drafts
   const action = source("../src/app/study/reply-actions.ts");
   assert.doesNotMatch(action, /submitAttempt|saveDraft|addHumanReview/);
   // Progress, queue and review status are computed only from attempts and reviews.
-  for (const file of ["../src/lib/attempts/progress.ts", "../src/lib/attempts/review-status.ts", "../src/lib/attempts/learner-progress.ts", "../src/components/nav/nav-data.tsx"]) {
+  for (const file of ["../src/lib/attempts/progress.ts", "../src/lib/attempts/review-status.ts", "../src/lib/attempts/learner-progress.ts"]) {
     assert.doesNotMatch(source(file), /replies|answer_replies/, file);
   }
+  // The sidebar reads unread messages separately; its queue and feedback counts still come only from attempts.
+  const nav = source("../src/components/nav/nav-data.tsx");
+  assert.match(nav, /pending = await reviewQueue\(userId\)\.then\(\(attempts\) => reviewQueueItems\(attempts\)\.filter\(\(item\) => item\.pending\)\.length\)/);
 });
 
 const attempt = (questionId: string, attemptNumber: number, outcome: "clear" | "developing" | "revisit" | "not_assessed" | "reflection_noted" | null) => ({
@@ -195,8 +198,6 @@ test("replies: unread counts are per question and separate from the review queue
   const replies = [reply("reviewer", "2026-11-29T09:00:00Z", "a", "intro-q1"), reply("reviewer", "2026-11-29T09:05:00Z", "b", "intro-q1"), reply("reviewer", "2026-11-29T09:00:00Z", "c", "intro-q9")];
   const counts = unreadByQuestion(replies, LAUREN, new Map([["intro-q9", "2026-11-29T09:30:00Z"]]));
   assert.deepEqual([...counts], [["intro-q1", 2]]);
-  const nav = source("../src/components/nav/nav-data.tsx");
-  assert.doesNotMatch(nav, /reply|replies/i); // the sidebar queue and feedback counts are unchanged
   const queue = source("../src/app/study/review/page.tsx");
   assert.match(queue, /Awaiting review \(\{awaiting\.length\}\)/); // queue count still from queue items only
 });

@@ -68,7 +68,7 @@ export function ReplyThread(props: ReplyThreadProps) {
         </span>
         {view.unread > 0 ? (
           <span className="rounded-full bg-violet-700 px-2 py-0.5 text-xs font-semibold text-white">
-            {view.unread} new repl{view.unread === 1 ? "y" : "ies"}
+            {view.unread} new message{view.unread === 1 ? "" : "s"}
           </span>
         ) : null}
       </summary>

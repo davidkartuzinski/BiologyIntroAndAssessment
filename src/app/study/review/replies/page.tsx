@@ -55,7 +55,7 @@ export default async function RepliesPage() {
                   attemptId={latest?.id ?? null}
                   view={view}
                   label={`Reply to ${name}`}
-                  intro={`Conversation with ${name} about this question. Replies are not reviews and do not affect the queue.`}
+                  intro={`Conversation with ${name} about this question. Messages are not reviews and do not affect the queue.`}
                 />
               </li>
             );
@@ -65,22 +65,22 @@ export default async function RepliesPage() {
       }),
     );
   } catch (error) {
-    problem = error instanceof StoreError ? error.message : "Replies could not be loaded.";
+    problem = error instanceof StoreError ? error.message : "Messages could not be loaded.";
   }
 
   const notSetUp = learners.some((learner) => learner.notSetUp);
 
   return (
     <PageShell
-      title="Replies"
+      title="Messages"
       intro="Conversations with each learner, one per question. These are messages, not answers or reviews, and they are kept separate from the review queue."
     >
       <div className="flex flex-wrap items-center gap-3">
         <Link href="/study/review" className="underline underline-offset-4">← Review queue</Link>
-        <FreshOnShow label="Check for new replies" />
+        <FreshOnShow label="Check for new messages" />
       </div>
       {problem ? <p role="alert">{problem}</p> : null}
-      {notSetUp ? <p role="status">Replies are not set up yet. Apply database migration 0007 to turn them on.</p> : null}
+      {notSetUp ? <p role="status">Messages are not set up yet. Apply database migration 0007 to turn them on.</p> : null}
       {!problem && learners.length === 0 ? <p>No learners are assigned to you, or a learner has not allowed reviewer access.</p> : null}
       {learners.map((learner) =>
         learner.sections.length ? (
@@ -88,7 +88,7 @@ export default async function RepliesPage() {
             <h2 className="text-xl font-semibold">{learner.name}</h2>
             {learner.unread.length ? (
               <p className="font-medium">
-                New replies on:{" "}
+                New messages on:{" "}
                 {learner.unread.map((item, index) => (
                   <span key={item.id}>
                     {index > 0 ? ", " : ""}
@@ -97,7 +97,7 @@ export default async function RepliesPage() {
                 ))}
               </p>
             ) : (
-              <p className="text-sm text-muted-foreground">No new replies.</p>
+              <p className="text-sm text-muted-foreground">No new messages.</p>
             )}
             <ol className="space-y-3">{learner.sections}</ol>
           </section>

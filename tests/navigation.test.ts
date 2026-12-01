@@ -25,6 +25,7 @@ test("nav: reviewer sees the full requested hierarchy", () => {
     "  Math",
     "  Chemistry",
     "Coach Dashboard",
+    "  Messages",
     "  Review Queue",
     "Glossary",
     "Settings",

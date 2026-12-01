@@ -107,7 +107,7 @@ export default async function AssessmentPage({ params }: PageProps<"/study/units
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-lg font-semibold">{question.number}. {question.title}</h3>
             {question.isReflection ? <Badge variant="secondary">Not marked right or wrong</Badge> : null}
-            {thread?.unread ? <span className="rounded-full bg-violet-700 px-2 py-0.5 text-xs font-semibold text-white">New reply</span> : null}
+            {thread?.unread ? <span className="rounded-full bg-violet-700 px-2 py-0.5 text-xs font-semibold text-white">New message</span> : null}
           </div>
           <ContentBlocks blocks={question.prompt} unit={unit} linker={linker} />
           {question.parts.length > 0 ? (

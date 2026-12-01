@@ -74,17 +74,17 @@ export default async function DashboardPage() {
       ) : null}
       {replies ? (
         // Replies are messages, not answers or reviews: shown apart from the review and queue counts.
-        <section className="space-y-2 rounded-xl border-2 border-violet-300 bg-violet-50/60 p-5 text-violet-950 dark:bg-violet-100" aria-labelledby="replies-heading">
-          <h2 id="replies-heading" className="text-xl font-semibold">Replies</h2>
+        <section className="space-y-2 rounded-xl border-2 border-violet-300 bg-violet-50/60 p-5 text-violet-950 dark:bg-violet-100" aria-labelledby="messages-heading">
+          <h2 id="messages-heading" className="text-xl font-semibold">Messages</h2>
           {replies.total === 0 ? (
-            <p>No new replies.</p>
+            <p>No new messages.</p>
           ) : (
             <p className="text-lg font-semibold">
-              {replies.total} new repl{replies.total === 1 ? "y" : "ies"} {viewer.role === "reviewer" ? "from Lauren" : "from David"}
+              {replies.total} new message{replies.total === 1 ? "" : "s"} {viewer.role === "reviewer" ? "from Lauren" : "from David"}
             </p>
           )}
           {viewer.role === "reviewer" ? (
-            <Link href="/study/review/replies" className="underline underline-offset-4">Open replies</Link>
+            <Link href="/study/review/replies" className="underline underline-offset-4">Open messages</Link>
           ) : replies.total > 0 && firstReplyQuestion ? (
             <Link href={`${assessmentHref(unit.id)}#${firstReplyQuestion.id}`} className="underline underline-offset-4">
               Open Question {firstReplyQuestion.number}

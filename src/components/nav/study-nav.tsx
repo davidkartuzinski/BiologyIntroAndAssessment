@@ -14,6 +14,7 @@ import {
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
 import { activeHref, ancestorGroups, buildNav, type BadgeKey, type NavNode, type NavRole } from "@/components/nav/nav-config";
+import { NewMessagesDot, NewMessagesText } from "@/components/replies/new-messages-dot";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<string, typeof House> = { student: House, coach: ClipboardCheck, glossary: BookA, settings: Settings, admin: ShieldCheck };
@@ -23,6 +24,7 @@ export type NavCounts = Partial<Record<BadgeKey, number>>;
 const badgeText: Record<BadgeKey, (n: number) => string> = {
   "unread-feedback": (n) => `${n} new review${n === 1 ? "" : "s"} to read`,
   "pending-review": (n) => `${n} question${n === 1 ? "" : "s"} awaiting review`,
+  "unread-messages": (n) => `${n} new message${n === 1 ? "" : "s"}`,
 };
 
 function Icon({ id }: { id: string }) {
@@ -33,6 +35,8 @@ function Icon({ id }: { id: string }) {
 function Count({ badge, counts }: { badge?: BadgeKey; counts: NavCounts }) {
   const n = badge ? (counts[badge] ?? 0) : 0;
   if (!badge || n <= 0) return null;
+  // Unread messages use the red dot before the label, with this text for screen readers.
+  if (badge === "unread-messages") return <NewMessagesText count={n} />;
   return (
     <span className="ml-auto rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
       <span aria-hidden>{n}</span>
@@ -75,6 +79,7 @@ function Tree({ pathname, role, counts }: { pathname: string | null; role: NavRo
           <SidebarMenuSubItem key={node.id}>
             <SidebarMenuSubButton asChild isActive={active === node.href}>
               <Link href={node.href} aria-current={active === node.href ? "page" : undefined}>
+                {node.badge === "unread-messages" ? <NewMessagesDot count={counts["unread-messages"]} /> : null}
                 <span>{node.label}</span>
                 {node.placeholder && node.id !== "library" ? <span className="ml-auto text-xs text-sidebar-foreground/70">Coming soon</span> : null}
                 {node.id === "library" ? <span className="ml-auto text-xs text-sidebar-foreground/70">Later</span> : null}

@@ -158,7 +158,7 @@ export default async function ReviewDetailPage({ params }: PageProps<"/study/rev
             attemptId={attempt.id}
             view={thread}
             label={`Reply to ${learnerName}`}
-            intro={`Conversation with ${learnerName} about this question, across all attempts. Replies are separate from reviews: sending one does not record a review, change the outcome, or affect the queue. ${learnerName} never sees the private marking guidance.`}
+            intro={`Conversation with ${learnerName} about this question, across all attempts. Messages are separate from reviews: sending one does not record a review, change the outcome, or affect the queue. ${learnerName} never sees the private marking guidance.`}
           />
         </section>
       ) : null}

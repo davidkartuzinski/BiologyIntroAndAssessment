@@ -2,6 +2,8 @@ import Link from "next/link";
 import { PageShell } from "@/components/page-shell";
 import { ReviewStatusBadge } from "@/components/attempts/review-status";
 import { FreshOnShow } from "@/components/fresh-on-show";
+import { NewMessagesDot, NewMessagesText } from "@/components/replies/new-messages-dot";
+import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/viewer";
 import { reviewQueueItems, type QueueItem } from "@/lib/attempts/progress";
 import { StoreError, reviewQueue, type AttemptSummary } from "@/lib/attempts/store";
@@ -48,10 +50,15 @@ export default async function ReviewQueuePage() {
       <div className="flex flex-wrap items-center gap-3">
         <FreshOnShow label="Check for new submissions" />
         <Link href="/study/review/export" className="underline underline-offset-4">Export assessment for course planning</Link>
-        {/* Replies are counted apart from the queue; they never add or remove queue items. */}
-        <Link href="/study/review/replies" className="underline underline-offset-4">
-          Replies{replies?.total ? ` (${replies.total} new)` : ""}
-        </Link>
+        {/* Messages are counted apart from the queue; they never add or remove queue items. */}
+        <Button asChild variant="outline" className="relative gap-2">
+          <Link href="/study/review/replies">
+            <NewMessagesDot count={replies?.total} />
+            Messages
+            {replies?.total ? <span aria-hidden className="rounded-full bg-red-600 px-1.5 text-xs font-semibold text-white">{replies.total}</span> : null}
+            <NewMessagesText count={replies?.total} />
+          </Link>
+        </Button>
       </div>
       {problem ? <p role="alert">{problem}</p> : null}
       <section className="space-y-2">

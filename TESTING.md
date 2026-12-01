@@ -266,3 +266,34 @@ Export (David):
 Access:
 
 19. A signed-in account with no role, or another learner, cannot see Lauren's threads. The server refuses access, and the database has no browser access to the reply tables.
+
+## Round 9: "Messages" wording, menu links and red dot (2026-12-02)
+
+Automated: `npm test` (131 tests). `tests/messages.test.ts` covers the wording, menu positions and visibility, highlighting, the red dot and its text alternative, own-only counts, the Review Queue button, and unchanged queue counts. Needs migration 0007 applied (see Round 8).
+
+As **Lauren**:
+
+1. The sidebar shows Student Dashboard → **Messages** → COURSES → Biology … There is no Coach group, and no other Messages link.
+2. With no unread messages, there is no red dot beside Messages.
+3. Click Messages. The new **Messages** page (`/study/messages`) opens with Messages highlighted. It lists all 12 questions, each with its "Reply to feedback" box and an "Open the question" link.
+4. On a phone, open the menu: Messages is in the same place and opens with a tap. With the keyboard, Tab to Messages and press Enter.
+
+As **David**:
+
+5. The sidebar shows Coach Dashboard → **Messages** → Review Queue. There is no Messages link under Student Dashboard.
+6. The Review Queue page shows an outlined **Messages** button (not a plain link). With no unread messages there is no red dot or number.
+7. Click the sidebar Messages link: the Messages page opens (same URL as before, `/study/review/replies`), and Messages is highlighted, not Review Queue. Its title says "Messages".
+8. Send Lauren a message on Q9.
+
+As **Lauren**:
+
+9. After a refresh, a **red dot** is to the left of Messages in the sidebar (desktop and phone menu). Q9 shows a "New message" badge, and the dashboard panel is headed "Messages" and says "1 new message from David".
+10. With a screen reader (VoiceOver: Cmd+F5), focus the Messages link. It reads "Messages, New messages: 1 unread".
+11. Open the Q9 thread (on the Messages page or inside the question). After a moment, or a refresh, the red dot disappears.
+12. Reply. David's dot is not affected on Lauren's screen, and her own dot does not come back.
+
+As **David**:
+
+13. The red dot is beside Messages in the sidebar. The Review Queue page's Messages button shows the red dot and a "1". The **Review Queue badge count and the Awaiting review count are the same as before** the message.
+14. Open the thread. After a refresh, both dots are gone.
+15. Lauren's dot and David's dot never show each other's unread messages. Lauren reading her messages does not clear David's dot.

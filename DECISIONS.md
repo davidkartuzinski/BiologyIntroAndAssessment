@@ -97,3 +97,10 @@ Decisions made by the project owner. Check here before asking again.
 - Export: each question's thread follows its attempts and reviews under a clearly labelled "Reply thread" heading. Exporting never marks replies as read.
 - No emails or notifications.
 - Migration `0007_answer_replies.sql` is additive. It is numbered 0007 to avoid confusion with maintenance script 0006, which is not a migration. **Not yet applied.** Note: if the maintenance reset is ever run, it would delete attempts that a reply references. The reset predates replies, so any reply would be after its cutoff, but it should be re-checked before running.
+
+## Messages wording, menu links and red dot (2026-12-02)
+
+- The feature is now called **Messages** in the interface: page titles, dashboard panels, the queue button, "new message" badges and counts, and error and empty states. The reply box keeps "Reply to feedback" (learner) or "Reply to Lauren" (David), and "Send reply". Routes, tables and code names are unchanged (`/study/review/replies`, `answer_replies`). The export still says "Reply thread"; it is a file, not the interface.
+- **Owner's choice:** Lauren's menu link opens a new learner-only page, `/study/messages`, listing her threads for every question with the same thread box. David sees only one Messages link (Coach Dashboard, above Review Queue), not one in Student Dashboard. No permissions changed: each page keeps its own `requireRole`, and the menu hides each link from roles that can't open it.
+- Red dot: shown left of the Messages label when the signed-in person has unread messages from the other person, using the existing read markers. It has text for screen readers ("New messages: N unread") and is hidden at zero. The Review Queue page's Messages link is now an outlined button with the dot and a count. It clears through the existing open-the-thread behaviour and page refresh. No polling or email.
+- No database changes.
