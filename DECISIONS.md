@@ -72,3 +72,11 @@ Decisions made by the project owner. Check here before asking again.
 - **Cause:** the reviewer's "Changes since attempt N" diff matched bare space tokens between unrelated words. Its tidy step then gave those spaces to the deleted side, so added wording rendered as `Yes,Icompletelyunderstand…`. The stored text was always correct.
 - **Fix:** `word-diff.ts` now compares words only. Each word keeps the whitespace that follows it, so spaces and line breaks stay with their own segment. Display only; stored attempts are untouched.
 - **Not a bug:** the answer box already pre-fills from the draft, which submission sets to the submitted answer. For intro-q9, attempt 2 kept parts A and B unchanged and replaced part C, and intro-q1 shows an append. So the "all deleted" marking for part C is correct, and the answer box was not changed.
+
+## intro-q9 part C re-investigation (2026-12-01)
+
+- **Verdict: not a bug.** Lauren replaced the part C wording herself. Stored rows: attempt 1 (28 Nov 16:24 UTC) part C was her "Not really, since it only looked at two water amounts…" answer. David's review asked "Does that distinction make sense?", and attempt 2 (29 Nov 16:11 UTC) part C is the reply "Yes, I completely understand what you meant !!". Parts A and B are byte-identical. The only q9 draft row (16:10:57) equals attempt 2, written by the submit step 2 seconds before the insert. All 12 of her drafts equal their latest submissions.
+- The answer form starts from the draft, which submission sets to the full submitted answer (every part, including C). No code clears or resets a single part, and the form, page and submit action were unchanged between 24 Nov and the attempt.
+- The earlier part C text is preserved in attempt 1. It is not in attempt 2 and cannot be recovered from it.
+- Changes: none to behaviour. The draft-to-form mapping moved into `answerFormStart` (`logic.ts`) so it is unit-tested.
+- **Open, awaiting owner:** whether to add a prompt (that the earlier answer is shown and will be replaced on submit), a "your review reply goes here" option, or a guard against a later empty/edited draft hiding the submitted text in the form.

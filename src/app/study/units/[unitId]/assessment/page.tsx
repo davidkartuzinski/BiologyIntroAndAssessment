@@ -10,6 +10,7 @@ import { AttemptHistory } from "@/components/attempts/attempt-history";
 import { MarkFeedbackSeen } from "@/components/attempts/mark-seen";
 import { FreshOnShow } from "@/components/fresh-on-show";
 import { learnerProgress, type LearnerProgress } from "@/lib/attempts/learner-progress";
+import { answerFormStart } from "@/lib/attempts/logic";
 import { getViewer } from "@/lib/auth/viewer";
 import {
   StoreError,
@@ -120,10 +121,7 @@ export default async function AssessmentPage({ params }: PageProps<"/study/units
                 parts={question.parts}
                 isReflection={question.isReflection}
                 hasAttempts={work.attempts.some((attempt) => attempt.questionId === question.id)}
-                draft={(() => {
-                  const draft = work.drafts.get(question.id);
-                  return draft ? { text: draft.answer.text, parts: draft.answer.parts, assistance: draft.assistance, unclearWords: draft.unclearWords, updatedAt: draft.updatedAt } : null;
-                })()}
+                draft={answerFormStart(work.drafts.get(question.id))}
                 draftPhotos={work.photos.filter((photo) => photo.questionId === question.id && photo.attemptId === null).map((photo) => ({ id: photo.id, createdAt: photo.createdAt }))}
                 maxPhotos={maxAttachmentsPerQuestion()}
               />

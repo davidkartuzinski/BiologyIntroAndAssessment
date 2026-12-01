@@ -302,3 +302,82 @@ test("diff: spaces and paragraph breaks are preserved in added, deleted, and unc
 test("diff: a deletion at the end stays separated from the unchanged text", () => {
   assert.equal(render(wordDiff("Cells are small. Very small.", "Cells are small.")), "Cells are small. [-Very small.]");
 });
+
+// Revising an answer: what the answer form starts with (intro-q9 investigation, 2026-12-01).
+
+import { readFileSync } from "node:fs";
+import { answerFormStart } from "../src/lib/attempts/logic.ts";
+
+const q9Parts = ["a", "b", "c"];
+const q9Attempt1 = {
+  a: "Group C",
+  b: "7 out of 10 seeds started growing in Group C, while only 3 out of 10 started growing in Group D",
+  c: "Not really, since it only looked at two water amounts in one set of condition. We will need to test different kind of seeds and do more tests before we can assume that it's the best amount.",
+};
+
+/** Mirrors submitAttemptAction: the normalised answer is saved as the draft, then submitted. */
+function submit(payload: { text?: string; parts?: Record<string, string> }, partIds: string[]) {
+  const normalised = normaliseAnswer(payload, partIds);
+  assert.ok(normalised.ok);
+  const draft = { answer: normalised.answer, assistance: "I", unclearWords: "", updatedAt: "2026-11-28T16:24:10Z" };
+  return { submitted: normalised.answer, draft };
+}
+
+function sourceOf(path: string, start: string) {
+  const source = readFileSync(new URL(path, import.meta.url), "utf8");
+  const from = source.indexOf(start);
+  assert.notEqual(from, -1, `${start} not found in ${path}`);
+  const next = source.indexOf("\nexport ", from + start.length);
+  return source.slice(from, next === -1 ? undefined : next);
+}
+
+test("revising a multi-part answer: every part starts with the latest submitted value", () => {
+  const { submitted, draft } = submit({ parts: q9Attempt1 }, q9Parts);
+  const start = answerFormStart(draft);
+  assert.ok(start);
+  assert.deepEqual(start.parts, submitted.parts);
+  for (const id of q9Parts) assert.equal(start.parts[id], q9Attempt1[id as keyof typeof q9Attempt1], `part ${id}`);
+});
+
+test("submitting saves the exact submitted answer as the draft before inserting the attempt", () => {
+  const body = sourceOf("../src/app/study/actions.ts", "export async function submitAttemptAction");
+  const draftAt = body.indexOf("await saveDraft(");
+  const submitAt = body.indexOf("await submitAttempt(");
+  assert.ok(draftAt !== -1 && submitAt !== -1 && draftAt < submitAt, "draft is saved before the attempt");
+  const draftCall = body.slice(draftAt, submitAt);
+  const submitCall = body.slice(submitAt, body.indexOf("});", submitAt));
+  assert.match(draftCall, /answer: input\.answer,/);
+  assert.match(submitCall, /answer: input\.answer,/);
+});
+
+test("editing only one part leaves the other parts unchanged in the new attempt", () => {
+  const { draft } = submit({ parts: q9Attempt1 }, q9Parts);
+  const start = answerFormStart(draft)!;
+  // The form updates one part with { ...parts, [id]: value }.
+  const edited = { ...start.parts, c: `${start.parts.c} We would also need more water amounts.` };
+  const { submitted: attempt2 } = submit({ text: start.text, parts: edited }, q9Parts);
+  assert.equal(attempt2.parts.a, q9Attempt1.a);
+  assert.equal(attempt2.parts.b, q9Attempt1.b);
+  assert.ok(attempt2.parts.c.startsWith(q9Attempt1.c), "the earlier part C wording is still there");
+  assert.equal(attempt2.text, "");
+});
+
+test("a draft can never overwrite a submitted attempt, and an empty draft cannot be submitted", () => {
+  const saveDraftBody = sourceOf("../src/lib/attempts/store.ts", "export async function saveDraft");
+  assert.match(saveDraftBody, /from\("answer_drafts"\)/);
+  assert.doesNotMatch(saveDraftBody, /question_attempts/);
+  const emptyDraft = normaliseAnswer({ parts: { a: "", b: " ", c: "" } }, q9Parts);
+  assert.ok(emptyDraft.ok);
+  assert.equal(isEmptyAnswer(emptyDraft.answer), true); // submitAttemptAction refuses this
+});
+
+test("single-part questions still start with the latest submitted text", () => {
+  const { submitted, draft } = submit({ text: "  Cells are the basic unit of life.  " }, []);
+  const start = answerFormStart(draft);
+  assert.deepEqual(start, { text: "Cells are the basic unit of life.", parts: {}, assistance: "I", unclearWords: "", updatedAt: draft.updatedAt });
+  assert.equal(start?.text, submitted.text);
+});
+
+test("with no saved draft the form starts from nothing (first attempt)", () => {
+  assert.equal(answerFormStart(undefined), null);
+});

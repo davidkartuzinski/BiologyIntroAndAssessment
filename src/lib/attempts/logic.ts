@@ -73,6 +73,20 @@ export function normaliseAnswer(
   return { ok: true, answer: { text, parts } };
 }
 
+export type AnswerFormStart = { text: string; parts: Record<string, string>; assistance: string | null; unclearWords: string; updatedAt: string };
+
+/**
+ * What the answer form starts with. The saved draft is the only source.
+ * Submitting saves the submitted answer as the draft first (see
+ * submitAttemptAction), so after a submission this is the latest submitted
+ * answer, every part included.
+ */
+export function answerFormStart(
+  draft: { answer: AnswerContent; assistance: string | null; unclearWords: string; updatedAt: string } | undefined,
+): AnswerFormStart | null {
+  return draft ? { text: draft.answer.text, parts: draft.answer.parts, assistance: draft.assistance, unclearWords: draft.unclearWords, updatedAt: draft.updatedAt } : null;
+}
+
 export function isEmptyAnswer(answer: AnswerContent) {
   return answer.text === "" && Object.values(answer.parts).every((value) => value === "");
 }
