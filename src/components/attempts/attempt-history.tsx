@@ -2,6 +2,7 @@ import type { Question } from "@/content/schema.ts";
 import { PhotoLinkButton } from "@/components/attempts/photo-link-button";
 import { ReviewResultPanel, ReviewStatusBadge } from "@/components/attempts/review-status";
 import { Badge } from "@/components/ui/badge";
+import { NEW_OUTLINE, NewLabel } from "@/components/new-label";
 import type { LatestReview } from "@/lib/attempts/learner-progress";
 import { statusLabel } from "@/lib/attempts/logic";
 import type { Attachment, AttemptSummary } from "@/lib/attempts/store";
@@ -46,7 +47,7 @@ function AttemptBlock({ attempt, question, attachments, label, showComments = tr
 }
 
 /** Learner view: the latest submission first; earlier attempts collapsed as history. */
-export function AttemptHistory({ attempts, question, attachments, latestReview, renderFeedback }: { attempts: AttemptSummary[]; question: Question; attachments: Attachment[]; latestReview?: LatestReview; renderFeedback?: (text: string) => React.ReactNode }) {
+export function AttemptHistory({ attempts, question, attachments, latestReview, latestReviewIsNew = false, renderFeedback }: { attempts: AttemptSummary[]; question: Question; attachments: Attachment[]; latestReview?: LatestReview; latestReviewIsNew?: boolean; renderFeedback?: (text: string) => React.ReactNode }) {
   if (attempts.length === 0) return null;
   const ordered = [...attempts].sort((a, b) => b.attemptNumber - a.attemptNumber);
   const [latest, ...earlier] = ordered;
@@ -55,7 +56,10 @@ export function AttemptHistory({ attempts, question, attachments, latestReview, 
       <p className="text-sm font-semibold">Latest submission</p>
       <AttemptBlock attempt={latest} question={question} attachments={attachments} label={<StatusBadge attempt={latest} />} showComments={false} />
       {latestReview && latestReview.attemptNumber === latest.attemptNumber ? (
-        <ReviewResultPanel outcome={latestReview.outcome} reviewerName={latestReview.reviewerName} reviewedAt={latestReview.reviewedAt} comments={latestReview.comments} renderComments={renderFeedback} />
+        <div className={`space-y-1 rounded-lg ${latestReviewIsNew ? NEW_OUTLINE : ""}`}>
+          {latestReviewIsNew ? <NewLabel>New feedback</NewLabel> : null}
+          <ReviewResultPanel outcome={latestReview.outcome} reviewerName={latestReview.reviewerName} reviewedAt={latestReview.reviewedAt} comments={latestReview.comments} renderComments={renderFeedback} learnerMessage />
+        </div>
       ) : null}
       {earlier.length > 0 ? (
         <details>

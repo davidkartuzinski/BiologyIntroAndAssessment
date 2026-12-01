@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --conditions=react-server --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/**/*.test.ts\""
+    "test": "node --conditions=react-server --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/**/*.test.ts\"",
+    "placement:import": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/placement/import.ts",
+    "placement:schema": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/placement/generate-json-schema.ts"
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.169",

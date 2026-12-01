@@ -1,4 +1,4 @@
-import type { Assistance, ReviewOutcome } from "./logic.ts";
+import { OUTCOME_LABELS, type Assistance, type ReviewOutcome } from "./logic.ts";
 
 /**
  * One mapping from review state to label and style, used everywhere a status
@@ -7,11 +7,7 @@ import type { Assistance, ReviewOutcome } from "./logic.ts";
 export type ReviewState = ReviewOutcome | "awaiting_review" | "draft" | "not_started" | "superseded";
 
 export const reviewStateLabel: Record<ReviewState, string> = {
-  clear: "Clear",
-  developing: "Developing",
-  revisit: "Revisit",
-  not_assessed: "Not assessed",
-  reflection_noted: "Reflection noted",
+  ...OUTCOME_LABELS,
   awaiting_review: "Submitted — awaiting review",
   draft: "Draft saved, not submitted",
   not_started: "Not started",
@@ -25,7 +21,7 @@ export const reviewStateClass: Record<ReviewState, string> = {
   revisit: "border-orange-600 bg-orange-100 text-orange-950 dark:bg-orange-200",
   not_assessed: "border-gray-400 bg-gray-100 text-gray-900 dark:bg-gray-200",
   reflection_noted: "border-violet-600 bg-violet-100 text-violet-950 dark:bg-violet-200",
-  // Awaiting review is deliberately different from "Not assessed" (a recorded outcome).
+  // Awaiting review is deliberately different from "Not graded, not applicable" (a recorded outcome).
   awaiting_review: "border-sky-700 border-dashed bg-sky-50 text-sky-950 dark:bg-sky-200",
   draft: "border-gray-400 border-dashed bg-transparent text-foreground",
   not_started: "border-transparent bg-transparent text-muted-foreground",

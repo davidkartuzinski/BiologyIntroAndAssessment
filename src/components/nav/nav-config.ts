@@ -4,7 +4,7 @@
  * destination page already enforces; it never grants or removes access.
  */
 export type NavRole = "learner" | "reviewer" | null;
-export type BadgeKey = "unread-feedback" | "pending-review" | "unread-messages";
+export type BadgeKey = "unread-feedback" | "pending-review" | "unread-messages" | "new-placement-results";
 
 export type NavLink = { kind: "link"; id: string; label: string; href: string; badge?: BadgeKey; placeholder?: boolean };
 export type NavLabel = { kind: "label"; id: string; label: string };
@@ -19,10 +19,14 @@ export type NavGroup = {
 export type NavNode = NavLink | NavLabel | NavGroup;
 
 /** Who may open each restricted destination (matches requireRole checks in those pages). */
-const REVIEWER_ONLY = new Set(["/study/review", "/study/review/glossary", "/study/review/replies"]);
-const LEARNER_ONLY = new Set(["/study/messages"]);
+const REVIEWER_ONLY = new Set(["/study/review", "/study/review/glossary", "/study/review/replies", "/study/review/placement"]);
+const LEARNER_ONLY = new Set(["/study/messages", "/study/placement"]);
 
-export function buildNav(role: NavRole): NavNode[] {
+/**
+ * hiddenIds: links to leave out for this person even though the role could
+ * open them (for example the Placement Test before any chapter is visible).
+ */
+export function buildNav(role: NavRole, hiddenIds: string[] = []): NavNode[] {
   const tree: NavNode[] = [
     {
       kind: "group",
@@ -31,6 +35,7 @@ export function buildNav(role: NavRole): NavNode[] {
       href: "/study",
       children: [
         { kind: "link", id: "learner-messages", label: "Messages", href: "/study/messages", badge: "unread-messages" },
+        { kind: "link", id: "placement-test", label: "Placement Test", href: "/study/placement", badge: "new-placement-results" },
         { kind: "label", id: "courses", label: "Courses" },
         {
           kind: "group",
@@ -54,6 +59,7 @@ export function buildNav(role: NavRole): NavNode[] {
       label: "Coach Dashboard",
       children: [
         { kind: "link", id: "coach-messages", label: "Messages", href: "/study/review/replies", badge: "unread-messages" },
+        { kind: "link", id: "placement-results", label: "Placement Results", href: "/study/review/placement" },
         { kind: "link", id: "review-queue", label: "Review Queue", href: "/study/review", badge: "pending-review" },
       ],
     },
@@ -66,7 +72,7 @@ export function buildNav(role: NavRole): NavNode[] {
       children: [{ kind: "link", id: "glossary-editor", label: "Glossary Editor", href: "/study/review/glossary" }],
     },
   ];
-  return prune(tree, role);
+  return prune(tree, role, new Set(hiddenIds));
 }
 
 function canSee(href: string, role: NavRole) {
@@ -76,13 +82,13 @@ function canSee(href: string, role: NavRole) {
 }
 
 /** Removes links the role cannot open, then groups left with no links. */
-function prune(nodes: NavNode[], role: NavRole): NavNode[] {
+function prune(nodes: NavNode[], role: NavRole, hidden: Set<string> = new Set()): NavNode[] {
   const out: NavNode[] = [];
   for (const node of nodes) {
     if (node.kind === "link") {
-      if (canSee(node.href, role)) out.push(node);
+      if (canSee(node.href, role) && !hidden.has(node.id)) out.push(node);
     } else if (node.kind === "group") {
-      const children = prune(node.children, role);
+      const children = prune(node.children, role, hidden);
       if (children.some((child) => child.kind !== "label") || node.href) out.push({ ...node, children });
     } else out.push(node);
   }
@@ -123,6 +129,12 @@ export function ancestorGroups(href: string | null, nodes: NavNode[]): string[] 
  * The new-messages signal: a red dot (never colour alone) plus this text for
  * screen readers. Null when there is nothing unread, so the dot is hidden.
  */
+/** Red-dot text for newly visible Placement Test results; null hides the dot. */
+export function newResultsLabel(count: number | undefined): string | null {
+  const n = count ?? 0;
+  return n > 0 ? `New results: ${n}` : null;
+}
+
 export function newMessagesLabel(count: number | undefined): string | null {
   const n = count ?? 0;
   return n > 0 ? `New messages: ${n} unread` : null;

@@ -6,6 +6,9 @@ import { unreadReviewIds } from "@/lib/attempts/review-status";
 import { getSeenReviewIds, listOwnAttempts, reviewQueue } from "@/lib/attempts/store";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 import { unreadReplySummary } from "@/lib/replies/store";
+import { isPlacementQuestionId } from "@/lib/placement/logic";
+import { unseenPlacementResultCount } from "@/lib/placement/learner-results";
+import { learnerVisibleChapters } from "@/lib/placement/store";
 
 /**
  * Server side of the sidebar: the verified role and live counts.
@@ -22,10 +25,22 @@ export async function NavData() {
   }
   if (userId && configured && role === "learner") {
     unread = await Promise.all([listOwnAttempts(userId), getSeenReviewIds(userId)])
-      .then(([attempts, seen]) => (seen ? unreadReviewIds(latestAttempts(attempts), seen).length : 0))
+      // Placement Test reviews never count as "new feedback": they are released per chapter on the Placement Test page.
+      .then(([attempts, seen]) => (seen ? unreadReviewIds(latestAttempts(attempts.filter((attempt) => !isPlacementQuestionId(attempt.questionId))), seen).length : 0))
       .catch(() => 0);
   }
   // Unread messages for the signed-in person only (messages from the other person since they last opened each thread).
   const messages = userId && configured && role ? ((await unreadReplySummary({ userId, role }))?.total ?? 0) : 0;
-  return <StudyNav role={role} counts={{ "pending-review": pending, "unread-feedback": unread, "unread-messages": messages }} />;
+  // Placement results Lauren can now see but has not opened yet (her own only).
+  const placementResults = userId && configured && role === "learner" ? await unseenPlacementResultCount({ userId, role }) : 0;
+  // The Placement Test link is hidden for a learner until at least one chapter is visible to her (0010).
+  const placementOpen =
+    userId && configured && role === "learner" ? await learnerVisibleChapters({ userId, role }, userId).then((chapters) => chapters.size > 0).catch(() => false) : false;
+  return (
+    <StudyNav
+      role={role}
+      counts={{ "pending-review": pending, "unread-feedback": unread, "unread-messages": messages, "new-placement-results": placementResults }}
+      hiddenIds={role === "learner" && !placementOpen ? ["placement-test"] : []}
+    />
+  );
 }

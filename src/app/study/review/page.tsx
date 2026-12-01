@@ -4,11 +4,14 @@ import { ReviewStatusBadge } from "@/components/attempts/review-status";
 import { FreshOnShow } from "@/components/fresh-on-show";
 import { NewMessagesDot, NewMessagesText } from "@/components/replies/new-messages-dot";
 import { Button } from "@/components/ui/button";
+import { NEW_OUTLINE, NewLabel } from "@/components/new-label";
 import { requireRole } from "@/lib/auth/viewer";
 import { reviewQueueItems, type QueueItem } from "@/lib/attempts/progress";
 import { StoreError, reviewQueue, type AttemptSummary } from "@/lib/attempts/store";
 import { findQuestion } from "@/lib/content/questions";
 import { unreadReplySummary } from "@/lib/replies/store";
+import { testAccountIds } from "@/lib/auth/test-accounts";
+import { reviewerQuestions } from "@/lib/placement/store";
 
 export default async function ReviewQueuePage() {
   const viewer = await requireRole("reviewer");
@@ -20,18 +23,27 @@ export default async function ReviewQueuePage() {
     problem = error instanceof StoreError ? error.message : "The queue could not be loaded.";
   }
   const replies = await unreadReplySummary(viewer);
+  // Display only: titles for Placement Test items and a label for test accounts. Queue items and counts are unchanged.
+  const placement = items.some((item) => item.latest.questionId.startsWith("pt-")) ? await reviewerQuestions(viewer).catch(() => null) : null;
+  const placementTitle = new Map((placement ?? []).map((question) => [question.id, `Placement · Ch ${question.chapter} · Q${question.position}`]));
+  const tests = await testAccountIds([...new Set(items.map((item) => item.latest.learnerId))]);
   const awaiting = items.filter((item) => item.pending);
   const reviewed = items.filter((item) => !item.pending);
 
   const list = (rows: QueueItem<AttemptSummary>[]) => (
     <ul className="divide-y rounded-xl border">
-      {rows.map(({ latest, attemptCount, outcome }) => {
+      {rows.map(({ latest, attemptCount, outcome, pending }) => {
         const question = findQuestion(latest.questionId)?.question;
         return (
-          <li key={latest.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-            <Link href={`/study/review/${latest.id}`} className="font-medium underline underline-offset-4">
-              Q{question?.number}. {question?.title}
-            </Link>
+          <li key={latest.id} className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3 ${pending ? `${NEW_OUTLINE} rounded-md` : ""}`}>
+            <span className="flex flex-wrap items-center gap-2">
+              {/* Display only: the same "pending" the queue already uses, so the label clears when reviewed. */}
+              {pending ? <NewLabel>{latest.attemptNumber > 1 ? `Revised answer · attempt ${latest.attemptNumber}` : "New answer"}</NewLabel> : null}
+              <Link href={`/study/review/${latest.id}`} className="font-medium underline underline-offset-4">
+                {question ? `Q${question.number}. ${question.title}` : (placementTitle.get(latest.questionId) ?? latest.questionId)}
+              </Link>
+              {tests.has(latest.learnerId) ? <span className="rounded-full border border-dashed px-2 text-xs">Test account</span> : null}
+            </span>
             <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               Attempt {latest.attemptNumber} (latest of {attemptCount}) · {new Date(latest.submittedAt).toLocaleString()}
               {outcome ? <ReviewStatusBadge state={outcome} prefix="Reviewed: " /> : <ReviewStatusBadge state="awaiting_review" />}

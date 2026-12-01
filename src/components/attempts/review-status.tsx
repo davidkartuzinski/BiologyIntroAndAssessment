@@ -1,3 +1,4 @@
+import { LEARNER_OUTCOME_MESSAGE } from "@/lib/attempts/logic";
 import { reviewStateClass, reviewStateLabel, type ReviewState } from "@/lib/attempts/review-status";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +20,7 @@ export function ReviewResultPanel({
   comments,
   title = "Review",
   renderComments,
+  learnerMessage = false,
 }: {
   outcome: ReviewState;
   reviewerName: string;
@@ -27,10 +29,14 @@ export function ReviewResultPanel({
   title?: string;
   /** Learner pages pass the glossary linker here; text is unchanged. */
   renderComments?: (text: string) => React.ReactNode;
+  /** Learner pages: also show the agreed message for this outcome. */
+  learnerMessage?: boolean;
 }) {
+  const message = learnerMessage && outcome in LEARNER_OUTCOME_MESSAGE ? LEARNER_OUTCOME_MESSAGE[outcome as keyof typeof LEARNER_OUTCOME_MESSAGE] : null;
   return (
     <section className={cn("space-y-1 rounded-lg border-2 p-3", reviewStateClass[outcome])} aria-label={title}>
       <p className="font-semibold">Outcome: {reviewStateLabel[outcome]}</p>
+      {message ? <p className="font-medium">{message}</p> : null}
       <p className="text-sm">
         Reviewed by {reviewerName} · <time dateTime={reviewedAt}>{new Date(reviewedAt).toLocaleString()}</time>
       </p>

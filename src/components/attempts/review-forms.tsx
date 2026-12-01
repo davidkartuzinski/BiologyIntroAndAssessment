@@ -5,25 +5,37 @@ import { useActionState } from "react";
 import { flagFeedbackAction, reviewAction } from "@/app/study/actions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { OUTCOME_LABELS } from "@/lib/attempts/logic";
 
 const OUTCOMES = [
-  { value: "clear", label: "Clear" },
-  { value: "developing", label: "Developing" },
-  { value: "revisit", label: "Revisit" },
-  { value: "not_assessed", label: "Not assessed" },
+  { value: "clear", label: OUTCOME_LABELS.clear },
+  { value: "developing", label: OUTCOME_LABELS.developing },
+  { value: "revisit", label: OUTCOME_LABELS.revisit },
+  { value: "not_assessed", label: OUTCOME_LABELS.not_assessed },
   { value: "reflection_noted", label: "Reflection noted (not judged)" },
 ];
 
-export function ReviewForm({ attemptId, isReflection }: { attemptId: string; isReflection: boolean }) {
+/** Placement Test multiple choice: the same stored outcome values, named for a right/wrong check. */
+const PLACEMENT_MC_OUTCOMES = [
+  { value: "clear", label: "Correct" },
+  { value: "revisit", label: "Incorrect" },
+  { value: "not_assessed", label: "Didn't know" },
+];
+
+export function ReviewForm({ attemptId, isReflection, placement }: { attemptId: string; isReflection: boolean; placement?: "multiple_choice" | "other" }) {
   const [state, action, pending] = useActionState(reviewAction, null);
   const kept = state && !state.ok ? state : null;
+  const options =
+    placement === "multiple_choice"
+      ? PLACEMENT_MC_OUTCOMES
+      : OUTCOMES.filter((option) => (isReflection ? option.value === "reflection_noted" || option.value === "not_assessed" : option.value !== "reflection_noted"));
   return (
     <form action={action} className="space-y-3" key={kept?.latestAttemptId ?? "review"}>
       <input type="hidden" name="attemptId" value={attemptId} />
       <fieldset>
         <legend className="font-medium">Outcome</legend>
         <div className="flex flex-wrap gap-3">
-          {OUTCOMES.filter((option) => (isReflection ? option.value === "reflection_noted" || option.value === "not_assessed" : option.value !== "reflection_noted")).map((option) => (
+          {options.map((option) => (
             <label key={option.value} className="flex items-center gap-2">
               <input type="radio" name="outcome" value={option.value} required defaultChecked={kept?.outcome === option.value} />
               {option.label}
@@ -32,7 +44,9 @@ export function ReviewForm({ attemptId, isReflection }: { attemptId: string; isR
         </div>
       </fieldset>
       <div className="space-y-1">
-        <label htmlFor={`comments-${attemptId}`} className="block font-medium">Feedback for Lauren</label>
+        <label htmlFor={`comments-${attemptId}`} className="block font-medium">
+          {placement ? "Private note — Lauren never sees this" : "Feedback for Lauren"}
+        </label>
         <Textarea id={`comments-${attemptId}`} name="comments" rows={4} defaultValue={kept?.comments ?? ""} />
       </div>
       <Button type="submit" disabled={pending}>Save review</Button>

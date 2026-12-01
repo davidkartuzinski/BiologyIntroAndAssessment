@@ -19,12 +19,16 @@ import { supersededBy } from "@/lib/attempts/progress";
 import { sectionHref } from "@/lib/content";
 import { findQuestion } from "@/lib/content/questions";
 import { getMarkingGuidance } from "@/lib/content/tutor-guide";
+import { PlacementAttemptReview } from "@/components/placement/placement-attempt-review";
+import { NewLabel } from "@/components/new-label";
+import { isPlacementQuestionId } from "@/lib/placement/logic";
 
 export default async function ReviewDetailPage({ params }: PageProps<"/study/review/[attemptId]">) {
   const viewer = await requireRole("reviewer");
   const { attemptId } = await params;
   const attempt = await attemptForReviewer(viewer.userId, attemptId);
   if (!attempt) notFound(); // also covers "not assigned to you", so existence is not revealed
+  if (isPlacementQuestionId(attempt.questionId)) return <PlacementAttemptReview viewer={viewer} attempt={attempt} />;
   const found = findQuestion(attempt.questionId);
   if (!found) notFound();
   const { unit, question } = found;
@@ -70,6 +74,7 @@ export default async function ReviewDetailPage({ params }: PageProps<"/study/rev
       <section className="space-y-2 rounded-xl border p-5">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-lg font-semibold">Lauren’s answer — attempt {attempt.attemptNumber}{newer ? "" : " (latest submission)"}</h2>
+          {!newer && attempt.humanReviews.length === 0 ? <NewLabel>{attempt.attemptNumber > 1 ? "Revised answer — not reviewed yet" : "New answer — not reviewed yet"}</NewLabel> : null}
           <StatusBadge attempt={attempt} />
         </div>
         <p className="text-sm">Submitted {new Date(attempt.submittedAt).toLocaleString()}</p>

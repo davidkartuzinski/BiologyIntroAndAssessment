@@ -51,3 +51,6 @@ docs/sources/
 
 # one-off maintenance output (manifests, backups contain private paths/photos)
 scripts/maintenance/output/
+
+# Placement Test chapter files: they contain the private answer keys
+/content-private/

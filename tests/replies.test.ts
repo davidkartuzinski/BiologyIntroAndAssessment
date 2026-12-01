@@ -215,7 +215,7 @@ test("replies: rendered as escaped text with line breaks kept", () => {
 
 test("replies: the learner's thread carries only reply fields and never marking guidance", () => {
   const view = buildThreadView([reply("reviewer", "2026-11-29T08:00:00Z")], LAUREN, undefined, new Map([[DAVID, "David"]]), new Map());
-  assert.deepEqual(Object.keys(view.items[0]).sort(), ["attemptNumber", "body", "id", "mine", "senderLabel", "sentAt"]);
+  assert.deepEqual(Object.keys(view.items[0]).sort(), ["attemptNumber", "body", "id", "isNew", "mine", "senderLabel", "sentAt"]);
   for (const file of [
     "../src/components/replies/reply-thread.tsx",
     "../src/lib/replies/logic.ts",
@@ -252,8 +252,8 @@ test("export: reply threads appear with their question, after the answer and rev
   const q9 = markdown.slice(markdown.indexOf("## Question 9:"), markdown.indexOf("## Question 10:"));
   const heading = "### Reply thread — conversation only, not part of the submitted answer or its review";
   assert.ok(q9.includes(heading));
-  assert.ok(q9.indexOf("Answer:") < q9.indexOf("Review outcome: Clear"));
-  assert.ok(q9.indexOf("Review outcome: Clear") < q9.indexOf(heading)); // separate from and after answer and review
+  assert.ok(q9.indexOf("Answer:") < q9.indexOf("Review outcome: Correct"));
+  assert.ok(q9.indexOf("Review outcome: Correct") < q9.indexOf(heading)); // separate from and after answer and review
   assert.match(q9, /- Lauren, 30 Nov 2026, 00:11 \(about attempt 1\):\n\n> Yes, I completely understand what you meant !!\n> Thank you\./);
   assert.match(q9, /- David \(reviewer\), 30 Nov 2026, 01:27:\n\n> Great!/);
   assert.match(markdown, /- Reply threads included: yes/);
@@ -272,4 +272,38 @@ test("export: the export never marks replies as read or changes them", () => {
   const route = source("../src/app/api/review/export/route.ts");
   assert.doesNotMatch(route, /markThreadRead|sendReply/);
   assert.match(route, /loadThreads\(/);
+});
+
+// New items are clearly labelled (2026-12-02) --------------------------------------------
+
+test("new items: each new message is marked and stays marked for the visit; threads with new messages open by themselves", () => {
+  const thread = [reply("learner", "2026-12-02T08:00:00Z"), reply("reviewer", "2026-12-02T09:00:00Z"), reply("reviewer", "2026-12-02T10:00:00Z")];
+  const view = buildThreadView(thread, LAUREN, "2026-12-02T09:30:00Z", new Map(), new Map());
+  assert.deepEqual(view.items.map((item) => item.isNew), [false, false, true]); // only David's message after she last read
+  assert.equal(view.unread, 1);
+  const component = source("../src/components/replies/reply-thread.tsx");
+  assert.match(component, /useState\(\(\) => new Set\(props\.view\.items\.filter\(\(item\) => item\.isNew\)/); // kept after it is marked read
+  assert.match(component, /<NewLabel>New message<\/NewLabel>/);
+  assert.match(component, /useState\(props\.view\.unread > 0\)/);
+});
+
+test("new items: one shared red 'New' label (text, not colour alone) on messages, feedback, results and answers", () => {
+  const label = source("../src/components/new-label.tsx");
+  assert.match(label, /bg-red-600/);
+  const uses: [string, RegExp][] = [
+    ["../src/components/attempts/attempt-history.tsx", /<NewLabel>New feedback<\/NewLabel>/],
+    ["../src/app/study/units/[unitId]/assessment/page.tsx", /<NewLabel>New feedback<\/NewLabel>/],
+    ["../src/app/study/progress/page.tsx", /<NewLabel>New feedback<\/NewLabel>/],
+    ["../src/components/attempts/progress-table.tsx", /<NewLabel>New feedback<\/NewLabel>/],
+    ["../src/app/study/placement/page.tsx", /<NewLabel>New result<\/NewLabel>/],
+    ["../src/app/study/review/page.tsx", /"New answer"/],
+    ["../src/app/study/review/page.tsx", /Revised answer · attempt/],
+    ["../src/app/study/review/placement/page.tsx", /New answer — to review/],
+    ["../src/app/study/review/[attemptId]/page.tsx", /New answer — not reviewed yet/],
+    ["../src/components/placement/placement-attempt-review.tsx", /New answer — not reviewed yet/],
+  ];
+  for (const [file, pattern] of uses) assert.match(source(file), pattern, file);
+  // The queue's "new answer" label uses the existing pending rule; counts and queue logic are unchanged.
+  assert.match(source("../src/app/study/review/page.tsx"), /\{pending \? <NewLabel>/);
+  assert.match(source("../src/app/study/review/page.tsx"), /Awaiting review \(\{awaiting\.length\}\)/);
 });
