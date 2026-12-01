@@ -297,3 +297,208 @@ As **David**:
 13. The red dot is beside Messages in the sidebar. The Review Queue page's Messages button shows the red dot and a "1". The **Review Queue badge count and the Awaiting review count are the same as before** the message.
 14. Open the thread. After a refresh, both dots are gone.
 15. Lauren's dot and David's dot never show each other's unread messages. Lauren reading her messages does not clear David's dot.
+
+## Round 10: Placement Test phase A — format, importer, migration 0008 (branch only)
+
+Automated: `npm test` (150 tests). `tests/placement.test.ts` covers:
+- the file format and every validation rule;
+- private fields refused outside `private`;
+- the split into learner-visible rows and private keys;
+- content hashing;
+- the import plan (new, new version, unchanged, refused, never deleted);
+- the branch-only target check;
+- importer safety;
+- the migration's safeguards;
+- no app code reading `placement_answer_keys`;
+- the git-ignore rule.
+
+Manual (owner), **on the `placement-test-dev` branch only**:
+
+1. In the branch's SQL editor, run `supabase/migrations/0008_placement_test.sql`. Re-running it is safe.
+2. In `.env.development.local`, add `PLACEMENT_IMPORT_ALLOWED_HOST=` followed by the branch host. This is the host part of the branch URL, with no `https://`.
+3. Run `npm run placement:import -- scripts/placement/sample/placement-ch01.sample.json --allow-sample`. Expect "DRY RUN against <branch host>", "✔ … valid, chapter 1, 2 question(s)", both questions "new", and "Nothing was written".
+4. Run the same command with `--apply` added. It must refuse: "sample files are never applied".
+5. Temporarily set `PLACEMENT_IMPORT_ALLOWED_HOST` to the production host (`oupvhcgrklbedjixxjwv.supabase.co`) and run step 3 again. It must refuse with "production database". Then set it back.
+6. Copy the sample to `content-private/placement/placement-ch01.json` and break it: move `"correctOptionId"` out of `"private"`, or set it to `"z"`. The dry run lists the problem and writes nothing. Delete the copy afterwards.
+7. The site still works as before on the branch: the introductory assessment still asks for support used, and an introductory answer still cannot be submitted without it.
+8. When real chapter content is ready: put it in `content-private/placement/`, dry-run it, read the report, then apply. Apply the same file again: everything is "unchanged".
+
+**Before migration 0008 ever goes to production: back up production first** (Supabase dashboard → Database → Backups, or a `pg_dump`), and confirm the backup completed.
+
+## Round 11: Placement Test phase B — branch only (2026-12-02)
+
+Automated: `npm test` (162 tests). `tests/placement.test.ts` covers:
+- the v2 format, including tiers, types, skills, `syllabus_ref`, images, credits and private fields;
+- import rows and hashing;
+- the import plan and importer safety;
+- migration 0008 and the reset script;
+- answers, including "I don't know" on every type;
+- the section headings;
+- release and reopen logic;
+- what Lauren can see;
+- privacy of keys and labels;
+- "Confirm all that match";
+- summaries, the export columns, test accounts and the menu.
+
+### Set-up (owner, branch only — never production)
+
+1. Confirm you are in the **placement-test-dev** branch's SQL editor, then run `supabase/maintenance/branch-only-reset-0008.sql`. Expect the final list to show no `placement_*` tables. If it says "STOPPED", nothing changed. Tell Claude.
+2. In the same branch SQL editor, run `supabase/migrations/0008_placement_test.sql`.
+3. Run `npm run placement:import -- scripts/placement/sample/placement-ch07.sample.json --allow-sample`. Expect: valid, 2 questions, 2 images, both "new", "Nothing was written".
+4. To try the screens, copy the sample to `content-private/placement/placement-ch07.json`, together with its `images/` folder. In the copy, set `"sample": false` and remove "[Sample]" if you like. Dry-run it, then run it with `--apply`. **These rows are permanent on the branch**: later real Chapter 7 content will need higher versions. Prefer real Chapter 7 content when you have it.
+
+### As the test learner (local, branch)
+
+5. The sidebar shows Student Dashboard → Messages → **Placement Test** → COURSES. Placement Test opens 21 chapters. Chapters without questions say "Not available yet".
+6. Chapter 7 shows "Quick questions" and "Thinking it through" headings, and **no tier, skill or syllabus labels**. Pictures show with their credits ("Original diagram"; title · source · licence).
+7. Choose an option. It saves at once. Type in the written box: "Saved …" appears. Tick "I don't know": the box clears and greys out.
+8. Press "Submit chapter" with one question unanswered. The warning lists it. Answer it, then submit. The status becomes "Submitted · results not released yet", the answers are locked, and **no result is shown**.
+9. The Progress badge, the dashboard and the Progress page show **nothing new** for placement answers.
+10. Send "Message David" on a question. It reaches David.
+
+### As the test reviewer
+
+11. The sidebar shows Coach Dashboard → Messages → **Placement Results** → Review Queue. The Review Queue lists the placement answers as "Placement · Ch 7 · Q1" (and so on), with a **Test account** label if the learner is flagged.
+12. Placement Results → Chapter 7: tier, type, skill, syllabus and first-principles labels; the private key; the "Matches the key" hint; and counts with correct, incorrect and "I don't know" kept separate.
+13. "Confirm all that match the key" asks for confirmation, then records only matching multiple-choice answers as Correct. A mismatch, or an "I don't know", stays "to review".
+14. Open "Review this answer" for a mismatch. The outcomes are Correct / Incorrect / Didn't know, and the box says **"Private note — Lauren never sees this"**. Save with a note.
+15. "Release results" warns about unreviewed answers. Release.
+16. As the learner: each multiple-choice question shows only "You answered: right", "You answered: wrong" or "You didn't know", **never the correct option**. Written questions show only the outcome label, and **never your note**, model answer, key points or teaching note.
+17. As the reviewer: "Withdraw results". As the learner: the results disappear. As the reviewer: "Reopen chapter". As the learner: the answers can be edited and submitted again.
+18. Export (Markdown and ZIP): the "Placement Test" section has the per-question columns, including the teaching note marked private. The ZIP contains `placement.csv`. A learner flagged as a test account is not exported.
+
+### Test accounts on production (later, after a production backup)
+
+19. In the production Clerk instance, set `"testAccount": true` (alongside `"role"`) in the **public** metadata of the two production test users. Their answers then carry a "Test account" label in the queue and are left out of exports and placement summaries.
+
+### Round 11b: enlarging placement pictures (branch)
+
+1. On Placement Test → Chapter 1, each picture has an "Enlarge" badge. Click (or tap) a diagram, such as the arthropods diagram on q20. A viewer opens over the page, with the picture fitted to the screen and noticeably sharper than on the page.
+2. Choose "Actual size". The picture shows at its original pixel size (for example 1935 px wide), and you can scroll sideways. Choose "Fit to screen" to return.
+3. "Open in new tab" opens the original file. Browser zoom works there.
+4. The viewer closes with Close, the Esc key, or a click on the dark area around it.
+5. On a multiple-choice question with option pictures, enlarging an option's picture does **not** select that option.
+6. Keyboard only: Tab to a picture, press Enter, and the viewer opens with focus on Close. Esc closes it, and focus returns to the page.
+7. On a phone: tap to open, pinch-zoom inside the viewer, and Close.
+8. The same works on David's Placement Results and placement review pages.
+
+## Round 12: placement results released per question (branch only, 2026-12-02)
+
+Automated: `npm test` (171 tests). The new tests cover:
+- the per-question release rule;
+- withdraw and "show again" (the latest event wins);
+- migration 0009's safeguards;
+- reviewer-only, append-only actions, with the chapter release control removed;
+- the Placement Test red dot.
+
+The existing privacy tests still pass unchanged in strictness: no correct option, key fields or private notes reach Lauren.
+
+**Before testing:** in the **placement-test-dev** SQL editor, run `supabase/migrations/0009_placement_result_visibility.sql`. Until you do, results still appear per question, but "Withdraw result" says it needs migration 0009.
+
+Manual checks:
+
+1. **Confirm one multiple-choice answer.** As the test reviewer: Placement Results → Chapter 1 → open "Review this answer" on one multiple-choice question → choose Correct (or Incorrect) → Save. As the test learner, reload Placement Test:
+   - the menu item has a red dot;
+   - Chapter 1 shows "1 new result" and "Submitted · 1 of 36 results available";
+   - that question shows "You answered: right" (or "wrong") and a "New" label, and **no correct option** anywhere.
+
+   Open the chapter, then reload: the dot and the "New" labels are gone.
+2. **"Confirm all that match the key".** Each matching answer shows "You answered: right" for the learner straight away. Mismatches and "I don't know" answers stay hidden until reviewed one by one.
+3. **Mark one written answer.** Save Developing with a private note. The learner sees only "Developing" on that question, and **never the note**, the model answer, key points, misconceptions, descriptors or teaching note.
+4. **Withdraw one.** As the reviewer, press "Withdraw result" on a visible result and confirm. Its status changes to "Withdrawn — hidden". As the learner, reload: that result has gone, and the chapter count drops by one. As the reviewer, press "Show result again", or save a new review: it reappears.
+5. **Correct option never shown.** As the learner, check several multiple-choice results, including a wrong one. Only "You answered: right / wrong" or "You didn't know" is shown; the right option is never marked or named.
+6. **Answers stay locked** after submission. If the reviewer reopens the chapter, its results are hidden until the learner submits again.
+7. **No chapter "Release results" button** remains on Placement Results. The export's "Visible to learner" column and `visible_to_learner` CSV column match what the learner sees.
+
+## Round 13: new items clearly labelled (branch, 2026-12-02)
+
+Every "new" item now has the same red **New** label (with text) and a red outline. It stays marked for the visit in which it is first seen, even after it is recorded as read. How items become read is unchanged.
+
+As the **test learner**, after the reviewer acts:
+1. **Message from David.** The Messages dot shows. Open the question, Messages, or Placement Test. The thread opens by itself, the new message is outlined with "New message", and the question header shows "New message".
+2. **New feedback on an introductory question.** The question shows "New feedback" in its header, and its review panel is outlined with "New feedback". On the Progress page, the table row and the feedback panel are both labelled.
+3. **New placement result.** The Placement Test dot shows. The chapter opens with "N new results", and the question card is outlined with "New result".
+
+As the **test reviewer**, after the learner acts:
+4. **New or revised answer.** In the Review Queue, the awaiting item is outlined and labelled "New answer" (or "Revised answer · attempt N"). Its review page says "New answer — not reviewed yet". The label clears once you save a review.
+5. **Placement answers.** Each chapter header on Placement Results shows "N new answers to review", and each unreviewed question is outlined and labelled "New answer — to review".
+6. **Message from the learner.** The thread opens by itself with the new message outlined. Messages → "Placement Test" lists "N new messages".
+7. Reload after reading: the labels for items you have read are gone. Review queue and dashboard counts are unchanged.
+
+## Round 14: renamed outcome labels and Lauren's messages (branch, 2026-12-02)
+
+Display text only. Stored values (`clear`, `developing`, `revisit`, `not_assessed`), colours, the JSON field names (`descriptors.clear` / `developing` / `revisit`) and behaviour are unchanged. Earlier rounds above keep the old words, because they record what was tested at the time. Old → new: Clear → **Correct**; Developing → **Incomplete, needs more**; Revisit → **Incorrect, needs restudy**; Not assessed → **Not graded, not applicable**. "Submitted — awaiting review" is unchanged.
+
+Automated: `npm test` (179 tests). `tests/outcome-labels.test.ts` covers:
+- one source for the labels;
+- colours unchanged, and a text label on every status;
+- Lauren's exact messages, where they appear and where they don't;
+- no outcome label leaking into the multiple-choice wording;
+- the export wording, with placement counts made by category;
+- no old display words left in the app.
+
+Manual checks:
+1. **Grade one answer of each outcome.** As the test reviewer, the grading form shows Correct, Incomplete, needs more, Incorrect, needs restudy, and Not graded, not applicable. Save one introductory answer with each. Confirm the label on the review page, the Review Queue ("Reviewed: …") and the dashboard counts.
+2. **Lauren's label and message.** As the test learner, on each of those questions (assessment page and Progress, both the panel and the table row), check the label, plus exactly:
+   - Correct: "This answer was correctly answered."
+   - Incomplete, needs more: "Review your answer and see what additional information you can add."
+   - Incorrect, needs restudy: "You will need to restudy this section."
+   - Not graded, not applicable: "This answer was not graded."
+3. **Placement written answer.** Grade one placement written answer. The learner sees the label and message, and never David's private note or any key field. Multiple-choice results still read "You answered: right / wrong" or "You didn't know", with no correct option.
+4. **Colours and text.** Correct is green, Incomplete is yellow, Incorrect is orange, Not graded is grey, and Awaiting review is a blue dashed outline. Each shows its words, not just a colour.
+5. **Private descriptors.** On Placement Results and a placement review page, the private descriptors appear under "Correct:", "Incomplete, needs more:" and "Incorrect, needs restudy:".
+6. **Export wording.** Download the export. "Review outcome:" lines and the placement "Result" column use the new words. The placement counts line is still correct; a written "Correct" is not counted as a multiple-choice correct.
+
+## Round 15: export improvements (branch, 2026-12-02)
+
+Automated: `npm test` (184 tests). The tests cover:
+- the Question column (prompt, parts, options and picture descriptions);
+- the private columns;
+- the multiple-choice and written counts;
+- the header warnings;
+- test-account handling in the route and form;
+- the CSV columns.
+
+Manual checks (as the test reviewer):
+1. **Export page.** A **Learner** picker offers real learners only. If a learner is flagged as a test account (Clerk public metadata `"testAccount": true`), it appears only after ticking **"Export a test account (for testing only…)"**. Your dev test learner is **not** flagged yet; until it is, it is exported as an ordinary learner.
+2. **Download the Markdown report.**
+   - The top says **"PRIVATE — REVIEWER ONLY … Do not share it with the learner."**
+   - The header line reads "Private reviewer guidance for the introductory questions: not included" (or "included").
+   - The next line says the **Placement Test section includes private reviewer guidance** and must not be shared.
+   - There is no line saying "Private reviewer guidance included: no".
+3. **Placement Test section.**
+   - The bold warning is at the top.
+   - The headline and per-chapter counts are split into "Multiple choice (N): … correct · … incorrect · … I don't know" and "Written (N): … Correct · … Incomplete, needs more · … Incorrect, needs restudy · … Not graded, not applicable · … I don't know · … not yet reviewed".
+4. **Each chapter table.**
+   - **ID** and **Question** columns. The question includes parts, options and "[Picture: …]" descriptions.
+   - Columns headed "Private reviewer guidance: correct option / model answer / key points / teaching note". The correct option is filled for multiple choice only.
+5. **ZIP.** `placement.csv` has `question`, `correct_option_private`, `model_answer_private`, `key_points_private` and `teaching_note_private` columns.
+6. **Test account on purpose.** After flagging a test learner in Clerk, the export page offers it only after ticking the test-account option. Its report starts with "TEST ACCOUNT — not a real learner", and the learner line says "(TEST ACCOUNT)". Without that option, the export refuses it.
+
+## Round 16: production release test script (plan only, 2026-12-02)
+
+The production test script, using the test reviewer and test learner only and never Lauren's account, is in `RELEASE-PLAN.md`, section 6. It starts and ends by checking that Lauren's attempt, review and message counts are unchanged. Nothing has been run against production.
+
+## Round 17: per-learner chapter visibility, override marker, production import mode (branch, 2026-12-02)
+
+Automated: `npm test` (193 tests). The new tests cover:
+- the 0010 safeguards and the visibility rule;
+- server-side refusal for hidden chapters (saving, submitting, messaging);
+- the hidden Placement Test menu item;
+- David's per-learner switch;
+- the override marker (both directions; none for agreement, "I don't know", written or unreviewed answers; count; CSV);
+- the production mode's pure checks and refusal rules.
+
+The production mode was **never run against production**. It was checked only for its refusals (no settings file; samples), which stop before any network contact.
+
+**Set-up:** in the **placement-test-dev** SQL editor, run `begin;`, then all of `supabase/migrations/0010_placement_chapter_visibility.sql`, then `commit;`. Until then, every chapter is hidden from every learner on the branch (hidden is the default).
+
+Manual checks (branch):
+1. **Test learner, nothing open.** The sidebar has **no Placement Test** item, and `/study/placement` says no chapters are open.
+2. **Test reviewer, the switch.** Placement Results → Chapter 1 shows "Hidden from <test learner>". Press **Make visible to <test learner>** and confirm. The badge turns "Visible to <test learner>".
+3. **Test learner, after the switch.** Reload. The Placement Test item is back, only Chapter 1 is listed, and the earlier answers and results are still there.
+4. **Hide again.** As the reviewer, "Hide from <test learner>". As the learner, the chapter and the menu item disappear. Answers and reviews are kept, and are back when it is made visible again.
+5. **Override marker.** As the reviewer, open a multiple-choice answer that does **not** match the key and grade it Correct, or grade a matching one Incorrect. Export (test account ticked): the Result cell says "… — Overridden by David (key: …)", the multiple-choice line counts it, and `placement.csv` has `overridden_by_david`.
+6. **Production importer refusals (safe; no production contact).** In your Terminal, without a `.env.production-import.local` file, `npm run placement:import -- content-private/placement/placement-ch01.json --target=production` refuses with "NEXT_PUBLIC_SUPABASE_URL is missing…". With `--allow-sample` it refuses samples.
+
+The production steps are in `RELEASE-PLAN.md`, section 6 (one release session after one backup).

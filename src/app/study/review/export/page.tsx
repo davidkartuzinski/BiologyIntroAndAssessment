@@ -3,16 +3,19 @@ import { ExportForm } from "@/components/attempts/export-form";
 import { PageShell } from "@/components/page-shell";
 import { requireRole } from "@/lib/auth/viewer";
 import { learnerDisplayName, reviewableLearners } from "@/lib/attempts/store";
+import { testAccountIds } from "@/lib/auth/test-accounts";
 
 export default async function ExportPage() {
   const viewer = await requireRole("reviewer");
-  const learners = await reviewableLearners(viewer.userId).catch(() => [] as string[]);
-  const learnerName = learners[0] ? await learnerDisplayName(learners[0]) : null;
+  const assigned = await reviewableLearners(viewer.userId).catch(() => [] as string[]);
+  const tests = await testAccountIds(assigned);
+  // Real learners are offered by default; test accounts only behind an explicit "test account" choice.
+  const learners = await Promise.all(assigned.map(async (id) => ({ id, name: await learnerDisplayName(id), test: tests.has(id) })));
   return (
     <PageShell title="Export assessment for course planning" intro="A manual download of the assessment evidence. Nothing is sent anywhere.">
       <Link href="/study/review" className="underline underline-offset-4">← Review queue</Link>
-      {learnerName ? (
-        <ExportForm learnerName={learnerName} />
+      {learners.length ? (
+        <ExportForm learners={learners} />
       ) : (
         <p>There is no learner you can export. A learner must be assigned to you and have turned on reviewer access.</p>
       )}

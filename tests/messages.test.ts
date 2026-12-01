@@ -57,7 +57,8 @@ test("messages: the reply box keeps its 'Reply to feedback' wording, and review 
 
 test("messages: Lauren's Messages link is under Student Dashboard, above COURSES", () => {
   const lines = outline(buildNav("learner"));
-  assert.deepEqual(lines.slice(0, 3), ["Student Dashboard", "  Messages", "  COURSES"]);
+  // Placement Test (approved 2026-12-02) sits between Messages and COURSES; Messages stays first.
+  assert.deepEqual(lines.slice(0, 4), ["Student Dashboard", "  Messages", "  Placement Test", "  COURSES"]);
   assert.equal(lines.filter((line) => line.trim() === "Messages").length, 1);
   assert.ok(hrefs(buildNav("learner")).includes("/study/messages"));
   assert.ok(!hrefs(buildNav("learner")).includes("/study/review/replies"));
@@ -66,7 +67,8 @@ test("messages: Lauren's Messages link is under Student Dashboard, above COURSES
 test("messages: David's Messages link is in Coach Dashboard directly above Review Queue, and only there", () => {
   const lines = outline(buildNav("reviewer"));
   const coach = lines.indexOf("Coach Dashboard");
-  assert.deepEqual(lines.slice(coach, coach + 3), ["Coach Dashboard", "  Messages", "  Review Queue"]);
+  // Placement Results (approved 2026-12-02) sits between Messages and Review Queue; Messages stays first.
+  assert.deepEqual(lines.slice(coach, coach + 4), ["Coach Dashboard", "  Messages", "  Placement Results", "  Review Queue"]);
   assert.equal(lines.filter((line) => line.trim() === "Messages").length, 1); // not also in Student Dashboard
   assert.ok(hrefs(buildNav("reviewer")).includes("/study/review/replies"));
   assert.ok(!hrefs(buildNav("reviewer")).includes("/study/messages"));
@@ -149,7 +151,8 @@ test("messages: both menu links carry the unread-messages dot, and the sidebar d
   assert.equal((find(buildNav("learner"), "learner-messages") as { badge?: string }).badge, "unread-messages");
   assert.equal((find(buildNav("reviewer"), "coach-messages") as { badge?: string }).badge, "unread-messages");
   const nav = code("src/components/nav/study-nav.tsx");
-  assert.match(nav, /<NewMessagesDot count=\{counts\["unread-messages"\]\} \/> : null\}\s*<span>\{node\.label\}<\/span>/);
+  // Dots are drawn before the label (Messages, and new Placement Test results).
+  assert.match(nav, /<NewMessagesDot count=\{counts\["unread-messages"\]\} \/> : null\}\s*\{node\.badge === "new-placement-results" \? <NewMessagesDot count=\{counts\["new-placement-results"\]\} \/> : null\}\s*<span>\{node\.label\}<\/span>/);
   assert.match(nav, /if \(badge === "unread-messages"\) return <NewMessagesText count=\{n\} \/>/);
   // The same menu tree is used for the desktop sidebar and the phone menu.
   assert.match(read("src/components/ui/sidebar.tsx"), /isMobile[\s\S]*<Sheet/);

@@ -147,7 +147,8 @@ export type AttemptSummary = {
   attemptNumber: number;
   revisesAttemptId: string | null;
   answer: AnswerContent;
-  assistance: Assistance;
+  /** Null only on Placement Test attempts (support used is not asked there). */
+  assistance: Assistance | null;
   unclearWords: string;
   submittedAt: string;
   aiFeedback: { id: string; status: AiStatus; feedback: unknown; modelId: string; createdAt: string }[];
@@ -163,7 +164,7 @@ type AttemptRow = {
   attempt_number: number;
   revises_attempt_id: string | null;
   answer: AnswerContent;
-  assistance: Assistance;
+  assistance: Assistance | null;
   unclear_words: string | null;
   submitted_at: string;
   ai_feedback: { id: string; status: AiStatus; feedback: unknown; model_id: string; created_at: string }[];
@@ -212,7 +213,8 @@ export async function submitAttempt(input: {
   questionVersion: number;
   contentVersion: number;
   answer: AnswerContent;
-  assistance: Assistance;
+  /** Required for the introductory assessment; null only for Placement Test questions (the database enforces this). */
+  assistance: Assistance | null;
   unclearWords: string;
 }): Promise<string> {
   const client = db();

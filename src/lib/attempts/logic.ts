@@ -9,7 +9,8 @@ export const DEFAULT_MAX_ATTACHMENTS_PER_QUESTION = 5;
 
 export type ImageType = "image/jpeg" | "image/png" | "image/webp";
 export type Assistance = "I" | "N" | "H";
-export type AnswerContent = { text: string; parts: Record<string, string> };
+/** choice: Placement Test multiple choice or "I don't know" only; absent on every other answer. */
+export type AnswerContent = { text: string; parts: Record<string, string>; choice?: string };
 
 /** Detects the image type from the file's first bytes. Extensions and browser-reported types are ignored. */
 export function sniffImageType(bytes: Uint8Array): ImageType | null {
@@ -149,12 +150,31 @@ export function displayStatus(latestHuman: ReviewOutcome | null, latestAi: AiSta
   return { source: "none", status: "awaiting_feedback" };
 }
 
-export const statusLabel: Record<ReviewOutcome | AiStatus | "awaiting_feedback", string> = {
-  clear: "Clear",
-  developing: "Developing",
-  revisit: "Revisit",
-  not_assessed: "Not assessed",
+/**
+ * The displayed name of each review outcome — the ONE place these words live.
+ * Stored values (clear, developing, revisit, not_assessed) never change.
+ */
+export const OUTCOME_LABELS: Record<ReviewOutcome, string> = {
+  clear: "Correct",
+  developing: "Incomplete, needs more",
+  revisit: "Incorrect, needs restudy",
+  not_assessed: "Not graded, not applicable",
   reflection_noted: "Reflection noted",
+};
+
+/** What Lauren is told alongside an outcome label. Never includes David's notes or any marking guidance. */
+export const LEARNER_OUTCOME_MESSAGE: Partial<Record<ReviewOutcome, string>> = {
+  clear: "This answer was correctly answered.",
+  developing: "Review your answer and see what additional information you can add.",
+  revisit: "You will need to restudy this section.",
+  not_assessed: "This answer was not graded.",
+};
+
+/** Headings for the private marking descriptors (keys stay clear / developing / revisit). */
+export const DESCRIPTOR_LABELS = { clear: OUTCOME_LABELS.clear, developing: OUTCOME_LABELS.developing, revisit: OUTCOME_LABELS.revisit } as const;
+
+export const statusLabel: Record<ReviewOutcome | AiStatus | "awaiting_feedback", string> = {
+  ...OUTCOME_LABELS,
   needs_human_review: "Needs human review",
   awaiting_feedback: "Submitted — awaiting review",
 };

@@ -5,7 +5,9 @@
  * state or feedback-read state.
  */
 import type { ContentBlock, MarkingGuidance, Question, Unit } from "../../content/schema.ts";
-import type { Assistance, ReviewOutcome } from "../attempts/logic.ts";
+import { OUTCOME_LABELS, type Assistance, type ReviewOutcome } from "../attempts/logic.ts";
+import type { PlacementExportRow } from "../placement/logic.ts";
+import { placementMarkdown } from "./placement.ts";
 
 export type ExportReview = { id: string; reviewerName: string; outcome: ReviewOutcome; comments: string | null; reviewedAt: string };
 export type ExportImage = {
@@ -39,15 +41,14 @@ export type ExportInput = {
   imagesIncluded: boolean;
   /** Reply threads by question id, oldest first. Omitted when replies are not set up. */
   replies?: Map<string, ExportReply[]>;
+  /** Placement Test rows (reviewer-only data, including private teaching notes). Omitted when none. */
+  placement?: PlacementExportRow[];
+  placementChapterTitles?: Map<number, string>;
+  /** True only when a test account was exported on purpose. */
+  testAccount?: boolean;
 };
 
-const OUTCOME: Record<ReviewOutcome, string> = {
-  clear: "Clear",
-  developing: "Developing",
-  revisit: "Revisit",
-  not_assessed: "Not assessed",
-  reflection_noted: "Reflection noted",
-};
+const OUTCOME: Record<ReviewOutcome, string> = OUTCOME_LABELS;
 const SUPPORT: Record<Assistance, string> = { I: "Independent", N: "Used notes or dictionary", H: "Discussed with someone" };
 
 function when(iso: string, timeZone: string) {
@@ -162,16 +163,22 @@ export function buildExportMarkdown(input: ExportInput): string {
   const awaiting = latest.filter((attempt) => attempt && attempt.reviews.length === 0).length;
   const complete = unanswered === 0 && awaiting === 0;
 
+  const hasPlacement = Boolean(input.placement?.length);
   const header = [
     `# ${assessment.title} — assessment evidence for course planning`,
     "",
-    `- Learner: ${input.learnerLabel}`,
+    ...(input.testAccount ? ["> **TEST ACCOUNT — not a real learner. For testing only; not evidence for course planning.**", ""] : []),
+    ...(hasPlacement || input.guidance ? ["> **PRIVATE — REVIEWER ONLY. This report contains private reviewer guidance. Do not share it with the learner.**", ""] : []),
+    `- Learner: ${input.learnerLabel}${input.testAccount ? " (TEST ACCOUNT)" : ""}`,
     `- Unit: ${unit.subtitle}: ${unit.title} (content version ${unit.version})`,
     `- Assessment: ${assessment.title} (version ${assessment.version})`,
     `- Exported: ${when(input.exportedAt.toISOString(), timeZone)} (${timeZone})`,
     `- Status: ${complete ? "All questions submitted and reviewed" : "INCOMPLETE — not a final record"}`,
     `- Questions: ${assessment.questions.length} · not answered: ${unanswered} · awaiting review: ${awaiting}`,
-    `- Private reviewer guidance included: ${input.guidance ? "yes" : "no"}`,
+    `- Private reviewer guidance for the introductory questions: ${input.guidance ? "included" : "not included"}`,
+    ...(hasPlacement
+      ? ["- Placement Test section: **includes private reviewer guidance** (answer key, model answers, key points, teaching notes). Do not share with the learner."]
+      : []),
     `- Images included in this download: ${input.imagesIncluded ? "yes" : "no"}`,
     `- Reply threads included: ${input.replies ? "yes, shown separately under each question" : "no (not available)"}`,
     "",
@@ -242,7 +249,8 @@ export function buildExportMarkdown(input: ExportInput): string {
       .replace(/\n(#{2,4} )/g, "\n\n$1");
   });
 
-  return [...header, "", ...context, "", ...questions, ""].join("\n");
+  const placement = input.placement?.length ? placementMarkdown(input.placement, input.placementChapterTitles ?? new Map()) : "";
+  return [...header, "", ...context, "", ...questions, ...(placement ? ["", "---", "", placement] : []), ""].join("\n");
 }
 
 /** Access rule: only a reviewer, and only for an assigned learner who consented. */

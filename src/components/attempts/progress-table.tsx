@@ -1,3 +1,5 @@
+import { LEARNER_OUTCOME_MESSAGE } from "@/lib/attempts/logic";
+import { NewLabel } from "@/components/new-label";
 import Link from "next/link";
 import { ReviewStatusBadge } from "@/components/attempts/review-status";
 import type { QuestionProgress } from "@/lib/attempts/progress";
@@ -38,8 +40,9 @@ export function ProgressTable({ rows, assessmentHref, unread = [], reviewIdByQue
                 <td className="space-y-1 px-3 py-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <ReviewStatusBadge state={rowState(row)} prefix={row.state === "reviewed" ? "Reviewed: " : undefined} />
-                    {isNew ? <span className="rounded-md bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">New feedback</span> : null}
+                    {isNew ? <NewLabel>New feedback</NewLabel> : null}
                   </div>
+                  {row.state === "reviewed" && row.outcome && LEARNER_OUTCOME_MESSAGE[row.outcome] ? <p className="text-sm">{LEARNER_OUTCOME_MESSAGE[row.outcome]}</p> : null}
                   {row.anotherAttemptSuggested ? <p className="text-sm font-medium">Another attempt suggested</p> : null}
                 </td>
                 <td className="px-3 py-2 text-right tabular-nums">{row.attempts}</td>

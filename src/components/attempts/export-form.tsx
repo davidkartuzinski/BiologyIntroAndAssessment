@@ -4,14 +4,61 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 
 /** Options and a plain-language summary shown before the download starts. */
-export function ExportForm({ learnerName }: { learnerName: string }) {
+export type ExportLearner = { id: string; name: string; test: boolean };
+
+export function ExportForm({ learners }: { learners: ExportLearner[] }) {
+  const real = learners.filter((learner) => !learner.test);
+  const testAccounts = learners.filter((learner) => learner.test);
   const [images, setImages] = useState(false);
   const [guidance, setGuidance] = useState(false);
   const [neutral, setNeutral] = useState(false);
+  // Test accounts are excluded unless chosen on purpose.
+  const [useTest, setUseTest] = useState(real.length === 0 && testAccounts.length > 0);
+  const choices = useTest ? testAccounts : real;
+  const [learnerId, setLearnerId] = useState(choices[0]?.id ?? "");
+  const selected = choices.find((learner) => learner.id === learnerId) ?? choices[0];
+  const learnerName = selected?.name ?? "the learner";
 
   return (
     <form method="get" action="/api/review/export" className="space-y-5">
       <input type="hidden" name="format" value={images ? "zip" : "md"} />
+      {useTest ? <input type="hidden" name="test" value="1" /> : null}
+      <fieldset className="space-y-3">
+        <legend className="font-semibold">Learner</legend>
+        {choices.length ? (
+          <label className="flex flex-wrap items-center gap-3">
+            <span>Export</span>
+            <select
+              name="learner"
+              value={selected?.id ?? ""}
+              onChange={(event) => setLearnerId(event.target.value)}
+              className="rounded-md border bg-background px-2 py-1"
+            >
+              {choices.map((learner) => (
+                <option key={learner.id} value={learner.id}>
+                  {learner.name}{learner.test ? " (test account)" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <p className="text-sm">{useTest ? "No test accounts are assigned to you." : "No real learners are assigned to you."}</p>
+        )}
+        {testAccounts.length ? (
+          <label className="flex gap-3">
+            <input
+              type="checkbox"
+              checked={useTest}
+              onChange={(event) => {
+                setUseTest(event.target.checked);
+                setLearnerId((event.target.checked ? testAccounts : real)[0]?.id ?? "");
+              }}
+              className="mt-1 size-4"
+            />
+            <span>Export a test account (for testing only — the report is marked TEST ACCOUNT)</span>
+          </label>
+        ) : null}
+      </fieldset>
       <fieldset className="space-y-3">
         <legend className="font-semibold">Options</legend>
         <label className="flex gap-3">
@@ -24,7 +71,7 @@ export function ExportForm({ learnerName }: { learnerName: string }) {
         </label>
         <label className="flex gap-3">
           <input type="checkbox" checked={guidance} onChange={(event) => setGuidance(event.target.checked)} name="guidance" value="1" className="mt-1 size-4" />
-          <span>Include private reviewer guidance — not learner-facing course content</span>
+          <span>Include private reviewer guidance for the introductory questions — not learner-facing</span>
         </label>
       </fieldset>
 
@@ -33,12 +80,17 @@ export function ExportForm({ learnerName }: { learnerName: string }) {
         <ul className="list-disc space-y-1 pl-6">
           <li>Learner shown as: {neutral ? "Learner A" : learnerName}</li>
           <li>Every question in order, with the full question wording and section</li>
-          <li>Lauren’s latest submitted answer, word for word, with support used, unclear words, and submission date</li>
+          <li>The learner’s latest submitted answer, word for word, with support used, unclear words, and submission date</li>
           <li>Review outcomes, reviewer name and date, and your full written feedback</li>
           <li>Earlier attempts and their own reviews, in a separate history section for each question</li>
           <li>Unsubmitted drafts: not included</li>
           <li>Images: {images ? "included as files in the ZIP" : "listed by name only, not included"}</li>
-          <li>Private reviewer guidance: {guidance ? "included and clearly labelled" : "not included"}</li>
+          <li>Private reviewer guidance for the introductory questions: {guidance ? "included and clearly labelled" : "not included"}</li>
+          <li>
+            <strong>Placement Test section: always includes private reviewer guidance</strong> (answer key, model answers, key points, teaching
+            notes). <strong>Do not share this file with the learner.</strong>
+          </li>
+          {useTest ? <li><strong>Test account:</strong> the report is marked TEST ACCOUNT and is not evidence for course planning.</li> : null}
           <li>Not included: email addresses, account IDs, passwords, tokens, or viewing links</li>
         </ul>
         <p className="text-sm">
@@ -46,7 +98,7 @@ export function ExportForm({ learnerName }: { learnerName: string }) {
           exactly as they are. Treat the file as private and store it securely.
         </p>
       </section>
-      <Button type="submit">{images ? "Download ZIP" : "Download Markdown report"}</Button>
+      <Button type="submit" disabled={!selected}>{images ? "Download ZIP" : "Download Markdown report"}</Button>
     </form>
   );
 }

@@ -104,3 +104,48 @@ Decisions made by the project owner. Check here before asking again.
 - **Owner's choice:** Lauren's menu link opens a new learner-only page, `/study/messages`, listing her threads for every question with the same thread box. David sees only one Messages link (Coach Dashboard, above Review Queue), not one in Student Dashboard. No permissions changed: each page keeps its own `requireRole`, and the menu hides each link from roles that can't open it.
 - Red dot: shown left of the Messages label when the signed-in person has unread messages from the other person, using the existing read markers. It has text for screen readers ("New messages: N unread") and is hidden at zero. The Review Queue page's Messages link is now an outlined button with the dot and a count. It clears through the existing open-the-thread behaviour and page refresh. No polling or email.
 - No database changes.
+
+## Placement Test — phase A (2026-12-02)
+
+- **Content:** one JSON file per chapter, `placement-chNN.json`, matching the 21 syllabus topics. Questions are `multiple-choice` (2–6 options, with "I don't know" added automatically) or `written` (optional parts). Each question has one `private` object: correct option, model answer, key points, misconceptions, Clear/Developing/Revisit descriptors and a teaching note. Ids are `pt-chNN-qNN`, stable and in order. Any change needs a higher `version`.
+- **Files:** real chapter files live in the git-ignored `content-private/placement/`, because they contain the keys. The format (`src/lib/placement/format.ts`), the generated JSON Schema, the importer and one "[Sample]" file are committed. Samples can be checked but never imported.
+- **Importer** (`npm run placement:import`): validates everything first, dry-runs by default, and `--apply` writes. It reads only `.env.development.local`, refuses unless the host equals `PLACEMENT_IMPORT_ALLOWED_HOST`, and always refuses the production host. It is insert-only, in one transaction, through `placement_import`, and never updates or deletes.
+- **Migration 0008:** `placement_questions` (learner-visible fields), `placement_answer_keys` (reviewer-only; only `src/lib/placement/answer-keys.ts` may read it, enforced by a test) and `placement_chapter_submissions`. All have RLS on with no policies, browser access revoked, and are permanent history. `placement_import` runs with the caller's permissions, and only the server role may execute it.
+- **Support used (owner):** not asked on Placement Test questions; the introductory assessment is unchanged. `question_attempts.assistance` may now be empty only for `pt-` questions, enforced by a check constraint. Existing rows are untouched.
+- **Visibility (owner):** per chapter. Lauren presses "Submit chapter". David reviews every answer, including multiple choice, where he sees the correct option and a "matches the key" hint and confirms. Lauren sees a chapter's reviews only once the chapter is submitted and every question in it has been reviewed. There is no separate Release switch. Multiple-choice results count Correct, Incorrect and "I don't know" separately. This is built in phase B.
+- **Test accounts (owner):** labelled "Test account" in David's queue, and excluded from exports and summaries. Read-only production checks are allowed; always ask before deleting anything, and remind the owner to back up production before any production change.
+
+## Placement Test — phase B (2026-12-02)
+
+- **Format v2:** adds `tier`, five `type`s, the `first_principles` flag (allowed on any type), `skill` from an approved list, `syllabus_ref`, and images with alt text and an optional credit on questions and options. "I don't know" is on by default for every type. The private fields are `correct_option`, `model_answer`, `key_points`, `misconceptions`, `descriptors` and `teaching_note`. Images are at most 2 MB and stored in a private bucket under their content hash.
+- **Migration 0008 (revised):** the first draft was applied on the branch only, with empty tables. It is removed by `supabase/maintenance/branch-only-reset-0008.sql`, which refuses production and any data. Adds `placement_chapter_releases` (append-only; off by default; reviewer only) and `submitted`/`reopened` events. Database triggers check that only the learner submits, and only her assigned, consented reviewer reopens or releases.
+- **Results (owner):**
+  - Lauren sees nothing for a chapter until David releases it.
+  - After release she sees only "You answered: right / wrong / you didn't know" for multiple choice, or the outcome label for other types.
+  - She never sees the correct option, model answer, key points, misconceptions, descriptors, teaching note, or David's note.
+  - Placement reviews never appear in her Progress, badge or dashboard counts.
+- **Comments (owner):** Option A. On placement answers, the review box is "Private note — Lauren never sees this". Messages are allowed on placement questions.
+- **Multiple choice:** David reviews every answer. "Confirm all that match the key" (one explicit click, per chapter) records only unreviewed matching answers as Correct. Mismatches and "I don't know" are reviewed one by one, as Correct, Incorrect or Didn't know, stored as the existing outcomes clear, revisit and not_assessed, so the queue works unchanged.
+- **Learner page:** no tier grouping. Section headings by type: Words to explain, Quick questions, In your own words, Thinking it through, Where might this help you? Tier, skill, `first_principles` and `syllabus_ref` are never selected for Lauren.
+- **Answers:** saved as drafts. "Submit chapter" needs every question answered, with "I don't know" allowed. It creates attempts and locks the chapter. David can reopen it.
+- **Export:** a Placement Test section, one table per chapter, with: chapter, tier, type, `first_principles`, skill, `syllabus_ref`, answer, result (with "I don't know" separate), released, and teaching note (marked private). The ZIP also includes `placement.csv`.
+- **Test accounts:** Clerk public metadata `testAccount: true` (exact). Labelled in the queue and on Placement Results; excluded from exports and placement summaries. Queue counts are unchanged.
+- **Menu:** Lauren: Student Dashboard → Messages → Placement Test → COURSES. David: Coach Dashboard → Messages → Placement Results → Review Queue.
+- **Known limit:** David's views show the key for the question's latest version. If a question is re-imported at a new version after Lauren answered, his review page shows which version she answered.
+
+## Placement results released per question (2026-12-02)
+
+- A placement result becomes visible to Lauren **as soon as David reviews that answer**, but only once she has submitted the chapter. This covers multiple choice, including "Confirm all that match the key", and written outcomes. Answers stay locked after submit. If David reopens a chapter, its results are hidden until she submits again.
+- **Withdraw result**, per question, is append-only, using migration 0009's `placement_result_visibility` table (`withdrawn` / `shown` rows). A review counts as "shown", and the latest event wins, so a new review or "Show result again" brings a withdrawn result back. The database checks that only her assigned, consented reviewer can add a row. Branch only until production is approved.
+- **Chapter-level release removed from the screens.** Under per-question release, "release everything now" has nothing left to release. The `placement_chapter_releases` table and its history are kept, untouched, and no longer decide anything.
+- **What Lauren sees is unchanged:** "right / wrong / you didn't know" or the outcome label. Never the correct option, key fields or David's notes.
+- **New results:** a red dot on the Placement Test menu item, "N new results" on the chapter, and "New" on the question. They clear when she opens the chapter, using the existing `feedback_views` record. Her Progress page and its badge stay limited to the introductory unit, because Placement results live on the Placement Test page.
+- **Export:** the per-question column is now "Visible to learner" (`visible_to_learner` in the CSV).
+
+## Outcome labels renamed (2026-12-02)
+
+- **Display only.** Clear → Correct; Developing → Incomplete, needs more; Revisit → Incorrect, needs restudy; Not assessed → Not graded, not applicable. Stored values, colours, JSON keys and behaviour are unchanged. There is no migration.
+- **One source:** `OUTCOME_LABELS`, `LEARNER_OUTCOME_MESSAGE` and `DESCRIPTOR_LABELS` in `src/lib/attempts/logic.ts`. Badges, panels, the grading form, Progress, Placement Results, the private descriptor headings and both exports read from these.
+- **Lauren sees each reviewed outcome with its agreed message.** This applies to her assessment review panel, the Progress panel, the Progress table row, and Placement Test written results. Summary count badges and "reviewed then" history show the label only. Her introductory review panel still shows David's feedback, as before (that box is "Feedback for Lauren"). Placement notes stay private.
+- **Multiple choice:** "right / wrong / you didn't know" is unchanged, and there was no leak of outcome labels into it.
+- **Exports:** nothing outside the app reads them. Inside the app, the Placement Test export counted results by matching label text, so it now counts by stored category. The private tutor guide's category labels are updated to match, with ids unchanged; they are not shown anywhere.

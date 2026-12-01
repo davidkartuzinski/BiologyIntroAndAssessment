@@ -111,10 +111,10 @@ export const introductionTutorGuide: TutorGuideInput = {
     },
   ],
   feedbackCategories: [
-    { id: "clear", label: "Clear", meaning: "Accurate explanation with the important relationship included." },
-    { id: "developing", label: "Developing", meaning: "Partly correct, but a distinction or detail needs clarification." },
-    { id: "revisit", label: "Revisit", meaning: "The central idea is missing, confused, or not yet explained." },
-    { id: "not-assessed", label: "Not assessed", meaning: "Unanswered, unclear submission, or interrupted attempt." },
+    { id: "clear", label: "Correct", meaning: "Accurate explanation with the important relationship included." },
+    { id: "developing", label: "Incomplete, needs more", meaning: "Partly correct, but a distinction or detail needs clarification." },
+    { id: "revisit", label: "Incorrect, needs restudy", meaning: "The central idea is missing, confused, or not yet explained." },
+    { id: "not-assessed", label: "Not graded, not applicable", meaning: "Unanswered, unclear submission, or interrupted attempt." },
   ],
   feedbackCategoryNote: [
     "Record support separately: I, N, or H.",

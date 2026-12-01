@@ -10,6 +10,7 @@ import { AttemptHistory } from "@/components/attempts/attempt-history";
 import { MarkFeedbackSeen } from "@/components/attempts/mark-seen";
 import { FreshOnShow } from "@/components/fresh-on-show";
 import { ReplyThread } from "@/components/replies/reply-thread";
+import { NewLabel } from "@/components/new-label";
 import { learnerProgress, type LearnerProgress } from "@/lib/attempts/learner-progress";
 import { answerFormStart } from "@/lib/attempts/logic";
 import { getViewer } from "@/lib/auth/viewer";
@@ -69,6 +70,9 @@ export default async function AssessmentPage({ params }: PageProps<"/study/units
     }
   }
 
+  // Reviews new to her on this visit (recorded as seen on load, but still labelled "New" here).
+  const newFeedback = new Set(work?.progress.ok ? (work.progress.unread ?? []) : []);
+
   return (
     <PageShell eyebrow={unit.subtitle} title={assessment.title}>
       <p role="status" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">{notice}</p>
@@ -93,6 +97,7 @@ export default async function AssessmentPage({ params }: PageProps<"/study/units
       {assessment.questions.map((question) => {
         const questionAttempts = work?.attempts.filter((attempt) => attempt.questionId === question.id) ?? [];
         const latestAttempt = questionAttempts.reduce<AttemptSummary | null>((best, attempt) => (!best || attempt.attemptNumber > best.attemptNumber ? attempt : best), null);
+        const latestReview = work?.progress.ok ? work.progress.latestReviews.get(question.id) : undefined;
         const thread = work && threads
           ? buildThreadView(
               threads.replies.filter((reply) => reply.questionId === question.id),
@@ -107,7 +112,8 @@ export default async function AssessmentPage({ params }: PageProps<"/study/units
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-lg font-semibold">{question.number}. {question.title}</h3>
             {question.isReflection ? <Badge variant="secondary">Not marked right or wrong</Badge> : null}
-            {thread?.unread ? <span className="rounded-full bg-violet-700 px-2 py-0.5 text-xs font-semibold text-white">New message</span> : null}
+            {latestReview && newFeedback.has(latestReview.id) ? <NewLabel>New feedback</NewLabel> : null}
+            {thread?.unread ? <NewLabel>New message</NewLabel> : null}
           </div>
           <ContentBlocks blocks={question.prompt} unit={unit} linker={linker} />
           {question.parts.length > 0 ? (
@@ -136,7 +142,8 @@ export default async function AssessmentPage({ params }: PageProps<"/study/units
                 attempts={work.attempts.filter((attempt) => attempt.questionId === question.id)}
                 question={question}
                 attachments={work.photos}
-                latestReview={work.progress.ok ? work.progress.latestReviews.get(question.id) : undefined}
+                latestReview={latestReview}
+                latestReviewIsNew={Boolean(latestReview && newFeedback.has(latestReview.id))}
                 renderFeedback={(comments) => linker.render(comments)}
               />
               {thread ? (

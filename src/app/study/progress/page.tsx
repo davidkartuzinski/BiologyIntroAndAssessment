@@ -1,6 +1,7 @@
 import { MarkFeedbackSeen } from "@/components/attempts/mark-seen";
 import { ProgressTable } from "@/components/attempts/progress-table";
 import { ReviewResultPanel } from "@/components/attempts/review-status";
+import { NEW_OUTLINE, NewLabel } from "@/components/new-label";
 import { FreshOnShow } from "@/components/fresh-on-show";
 import { PageShell } from "@/components/page-shell";
 import { getViewer } from "@/lib/auth/viewer";
@@ -45,12 +46,14 @@ export default async function ProgressPage() {
                 .filter((row) => progress.latestReviews.has(row.questionId))
                 .map((row) => {
                   const review = progress.latestReviews.get(row.questionId)!;
+                  const isNew = (progress.unread ?? []).includes(review.id);
                   return (
-                    <div key={row.questionId} className="space-y-1">
-                      <h3 className="font-medium">
+                    <div key={row.questionId} className={`space-y-1 rounded-lg ${isNew ? `${NEW_OUTLINE} p-2` : ""}`}>
+                      <h3 className="flex flex-wrap items-center gap-2 font-medium">
+                        {isNew ? <NewLabel>New feedback</NewLabel> : null}
                         Question {row.number}: {row.title} (attempt {review.attemptNumber})
                       </h3>
-                      <ReviewResultPanel outcome={review.outcome} reviewerName={review.reviewerName} reviewedAt={review.reviewedAt} comments={review.comments} renderComments={(text) => linker.render(text)} />
+                      <ReviewResultPanel outcome={review.outcome} reviewerName={review.reviewerName} reviewedAt={review.reviewedAt} comments={review.comments} renderComments={(text) => linker.render(text)} learnerMessage />
                     </div>
                   );
                 })}

@@ -7,6 +7,8 @@ import { StoreError, listOwnAttempts, reviewerNames, type AttemptSummary } from 
 import { assessmentHref, getCourse } from "@/lib/content";
 import { buildThreadView } from "@/lib/replies/logic";
 import { loadThreads, type LearnerThreads } from "@/lib/replies/store";
+import { PlacementConversations, placementConversations } from "@/components/placement/placement-conversations";
+import { learnerQuestions } from "@/lib/placement/store";
 
 /**
  * Learner view of her own message threads, one per question, in one place.
@@ -41,6 +43,12 @@ export default async function LearnerMessagesPage() {
       })
     : [];
   const unread = rows.filter((row) => row.view.unread > 0);
+  const placementLabels = threads?.replies.some((reply) => reply.questionId.startsWith("pt-"))
+    ? new Map(((await learnerQuestions().catch(() => null)) ?? []).map((question) => [question.id, `Chapter ${question.chapter}, question ${question.position}`]))
+    : new Map<string, string>();
+  const placement = threads
+    ? placementConversations(threads.replies, viewer.userId, threads.reads, (id) => placementLabels.get(id) ?? id, (id) => `/study/placement#${id}`)
+    : [];
 
   return (
     <PageShell
@@ -65,6 +73,7 @@ export default async function LearnerMessagesPage() {
           <p className="text-sm text-muted-foreground">No new messages.</p>
         )
       ) : null}
+      <PlacementConversations items={placement} />
       {rows.length ? (
         <ol className="space-y-3">
           {rows.map(({ question, latest, view }) => (

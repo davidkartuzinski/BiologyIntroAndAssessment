@@ -25,6 +25,7 @@ const badgeText: Record<BadgeKey, (n: number) => string> = {
   "unread-feedback": (n) => `${n} new review${n === 1 ? "" : "s"} to read`,
   "pending-review": (n) => `${n} question${n === 1 ? "" : "s"} awaiting review`,
   "unread-messages": (n) => `${n} new message${n === 1 ? "" : "s"}`,
+  "new-placement-results": (n) => `New results: ${n}`,
 };
 
 function Icon({ id }: { id: string }) {
@@ -37,6 +38,8 @@ function Count({ badge, counts }: { badge?: BadgeKey; counts: NavCounts }) {
   if (!badge || n <= 0) return null;
   // Unread messages use the red dot before the label, with this text for screen readers.
   if (badge === "unread-messages") return <NewMessagesText count={n} />;
+  // New placement results: the red dot before the label, with this text for screen readers.
+  if (badge === "new-placement-results") return <span className="sr-only">, {badgeText[badge](n)}</span>;
   return (
     <span className="ml-auto rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
       <span aria-hidden>{n}</span>
@@ -45,8 +48,8 @@ function Count({ badge, counts }: { badge?: BadgeKey; counts: NavCounts }) {
   );
 }
 
-function Tree({ pathname, role, counts }: { pathname: string | null; role: NavRole; counts: NavCounts }) {
-  const nav = buildNav(role);
+function Tree({ pathname, role, counts, hiddenIds = [] }: { pathname: string | null; role: NavRole; counts: NavCounts; hiddenIds?: string[] }) {
+  const nav = buildNav(role, hiddenIds);
   const active = pathname ? activeHref(pathname, nav) : null;
   const revealed = new Set(ancestorGroups(active, nav));
   // Collapsed groups are remembered per page; moving to a page inside a
@@ -80,6 +83,7 @@ function Tree({ pathname, role, counts }: { pathname: string | null; role: NavRo
             <SidebarMenuSubButton asChild isActive={active === node.href}>
               <Link href={node.href} aria-current={active === node.href ? "page" : undefined}>
                 {node.badge === "unread-messages" ? <NewMessagesDot count={counts["unread-messages"]} /> : null}
+                {node.badge === "new-placement-results" ? <NewMessagesDot count={counts["new-placement-results"]} /> : null}
                 <span>{node.label}</span>
                 {node.placeholder && node.id !== "library" ? <span className="ml-auto text-xs text-sidebar-foreground/70">Coming soon</span> : null}
                 {node.id === "library" ? <span className="ml-auto text-xs text-sidebar-foreground/70">Later</span> : null}
@@ -162,15 +166,15 @@ function Tree({ pathname, role, counts }: { pathname: string | null; role: NavRo
   );
 }
 
-function ActiveTree(props: { role: NavRole; counts: NavCounts }) {
+function ActiveTree(props: { role: NavRole; counts: NavCounts; hiddenIds?: string[] }) {
   return <Tree pathname={usePathname()} {...props} />;
 }
 
 /** Sidebar hierarchy. The path-aware version streams in behind Suspense. */
-export function StudyNav({ role, counts }: { role: NavRole; counts: NavCounts }) {
+export function StudyNav({ role, counts, hiddenIds = [] }: { role: NavRole; counts: NavCounts; hiddenIds?: string[] }) {
   return (
-    <Suspense fallback={<Tree pathname={null} role={role} counts={counts} />}>
-      <ActiveTree role={role} counts={counts} />
+    <Suspense fallback={<Tree pathname={null} role={role} counts={counts} hiddenIds={hiddenIds} />}>
+      <ActiveTree role={role} counts={counts} hiddenIds={hiddenIds} />
     </Suspense>
   );
 }

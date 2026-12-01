@@ -6,6 +6,7 @@ import { latestAttempts, progressSummary, questionProgress } from "@/lib/attempt
 import { unreadReviewIds } from "@/lib/attempts/review-status";
 import { StoreError, getDrafts, getSeenReviewIds, listOwnAttempts, reviewerNames, type AttemptSummary } from "@/lib/attempts/store";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
+import { isPlacementQuestionId } from "@/lib/placement/logic";
 
 export type LatestReview = { id: string; outcome: AttemptSummary["humanReviews"][number]["outcome"]; reviewedAt: string; comments: string | null; reviewerName: string; attemptNumber: number };
 
@@ -26,7 +27,9 @@ export async function learnerProgress(viewer: Viewer, unit: Unit): Promise<Learn
   if (viewer.role !== "learner") return { ok: false, message: "Progress is shown for the learner account." };
   if (!isSupabaseConfigured()) return { ok: false, message: "Demo mode: progress is not recorded until saving is connected." };
   try {
-    const [attempts, drafts, seen] = await Promise.all([listOwnAttempts(viewer.userId), getDrafts(viewer.userId), getSeenReviewIds(viewer.userId)]);
+    const [allAttempts, drafts, seen] = await Promise.all([listOwnAttempts(viewer.userId), getDrafts(viewer.userId), getSeenReviewIds(viewer.userId)]);
+    // Placement Test reviews are shown only on the Placement Test page, and only after David releases them.
+    const attempts = allAttempts.filter((attempt) => !isPlacementQuestionId(attempt.questionId));
     const draftIds = new Set(
       [...drafts.values()].filter((draft) => draft.answer.text || Object.values(draft.answer.parts).some(Boolean)).map((draft) => draft.questionId),
     );

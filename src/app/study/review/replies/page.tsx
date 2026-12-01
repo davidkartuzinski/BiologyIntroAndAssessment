@@ -7,6 +7,8 @@ import { StoreError, learnerDisplayName, reviewQueue, reviewableLearners, review
 import { getCourse } from "@/lib/content";
 import { buildThreadView } from "@/lib/replies/logic";
 import { loadThreads } from "@/lib/replies/store";
+import { PlacementConversations, placementConversations, type PlacementConversation } from "@/components/placement/placement-conversations";
+import { reviewerQuestions } from "@/lib/placement/store";
 
 /**
  * Reviewer view of every reply thread for each assigned learner, including
@@ -17,13 +19,15 @@ export default async function RepliesPage() {
   const viewer = await requireRole("reviewer");
   const unit = getCourse().units[0];
   let problem: string | null = null;
-  let learners: { id: string; name: string; notSetUp: boolean; sections: React.ReactNode[]; unread: { number: number; title: string; id: string }[] }[] = [];
+  let learners: { id: string; name: string; notSetUp: boolean; sections: React.ReactNode[]; unread: { number: number; title: string; id: string }[]; placement: PlacementConversation[] }[] = [];
+  const placementQuestions = await reviewerQuestions(viewer).catch(() => null);
+  const placementLabel = new Map((placementQuestions ?? []).map((question) => [question.id, `Placement · Ch ${question.chapter} · Q${question.position}`]));
   try {
     const [ids, allAttempts] = await Promise.all([reviewableLearners(viewer.userId), reviewQueue(viewer.userId)]);
     learners = await Promise.all(
       ids.map(async (learnerId) => {
         const [threads, name] = await Promise.all([loadThreads(viewer, learnerId), learnerDisplayName(learnerId)]);
-        if (!threads) return { id: learnerId, name, notSetUp: true, sections: [], unread: [] };
+        if (!threads) return { id: learnerId, name, notSetUp: true, sections: [], unread: [], placement: [] };
         const names = new Map([...(await reviewerNames(threads.replies.filter((reply) => reply.senderRole === "reviewer").map((reply) => reply.senderId))), [learnerId, name] as const]);
         const unread: { number: number; title: string; id: string }[] = [];
         const sections = unit.assessment.questions.map((question) => {
@@ -61,7 +65,13 @@ export default async function RepliesPage() {
             );
           });
         unread.sort((a, b) => a.number - b.number);
-        return { id: learnerId, name, notSetUp: false, sections, unread };
+        const latestAttemptId = (questionId: string) =>
+          allAttempts.filter((attempt) => attempt.learnerId === learnerId && attempt.questionId === questionId).sort((a, b) => b.attemptNumber - a.attemptNumber)[0]?.id;
+        const placement = placementConversations(threads.replies, viewer.userId, threads.reads, (id) => placementLabel.get(id) ?? id, (id) => {
+          const attemptId = latestAttemptId(id);
+          return attemptId ? `/study/review/${attemptId}` : "/study/review/placement";
+        });
+        return { id: learnerId, name, notSetUp: false, sections, unread, placement };
       }),
     );
   } catch (error) {
@@ -99,6 +109,7 @@ export default async function RepliesPage() {
             ) : (
               <p className="text-sm text-muted-foreground">No new messages.</p>
             )}
+            <PlacementConversations items={learner.placement} />
             <ol className="space-y-3">{learner.sections}</ol>
           </section>
         ) : null,

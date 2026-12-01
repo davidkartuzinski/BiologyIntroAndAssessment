@@ -69,7 +69,7 @@ export function formatReplyTime(iso: string) {
   return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: REPLY_TIME_ZONE }).format(new Date(iso));
 }
 
-export type ThreadItem = { id: string; senderLabel: string; mine: boolean; body: string; sentAt: string; attemptNumber: number | null };
+export type ThreadItem = { id: string; senderLabel: string; mine: boolean; body: string; sentAt: string; attemptNumber: number | null; isNew: boolean };
 export type ThreadView = { items: ThreadItem[]; unread: number; latestAt: string | null };
 
 /**
@@ -84,6 +84,7 @@ export function buildThreadView(
   attemptNumbers: Map<string, number>,
 ): ThreadView {
   const ordered = [...replies].sort((a, b) => time(a.createdAt) - time(b.createdAt));
+  const unread = new Set(unreadReplies(replies, viewerId, lastReadAt).map((reply) => reply.id));
   return {
     items: ordered.map((reply) => ({
       id: reply.id,
@@ -92,8 +93,9 @@ export function buildThreadView(
       body: reply.body,
       sentAt: formatReplyTime(reply.createdAt),
       attemptNumber: reply.attemptId ? (attemptNumbers.get(reply.attemptId) ?? null) : null,
+      isNew: unread.has(reply.id),
     })),
-    unread: unreadReplies(replies, viewerId, lastReadAt).length,
+    unread: unread.size,
     latestAt: ordered.at(-1)?.createdAt ?? null,
   };
 }

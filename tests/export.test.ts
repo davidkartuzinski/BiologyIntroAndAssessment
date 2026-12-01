@@ -64,7 +64,7 @@ test("export: latest submission is the main answer; earlier attempt keeps its ow
   assert.match(latest, /Word or phrase found unclear: None recorded/);
   const history = q2.slice(q2.indexOf("### Earlier attempts"));
   assert.match(history, /#### Attempt 1/);
-  assert.match(history, /Review outcome: Revisit/);
+  assert.match(history, /Review outcome: Incorrect, needs restudy/);
   assert.match(history, /Reviewed by: David/);
   assert.match(history, /> Add the bacterium\./);
   assert.match(history, /Support used: Used notes or dictionary \(N\)/);
@@ -88,7 +88,8 @@ test("export: private guidance only when selected, clearly labelled", () => {
   const guidance = new Map(guide.markingGuidance.map((entry) => [entry.questionId, entry]));
   const md = buildExportMarkdown({ ...base, guidance });
   assert.match(md, /### Private reviewer guidance — not learner-facing course content/);
-  assert.match(md, /Private reviewer guidance included: yes/);
+  assert.match(md, /Private reviewer guidance for the introductory questions: included/);
+  assert.match(md, /PRIVATE — REVIEWER ONLY/);
 });
 
 test("export: report links use the canonical path, and missing images are not shown as links", () => {

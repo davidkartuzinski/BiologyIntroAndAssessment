@@ -1,0 +1,77 @@
+{
+  "$schema": "../placement-chapter.schema.json",
+  "format": "placement-chapter/v2",
+  "chapter": 7,
+  "title": "Human nutrition",
+  "sample": true,
+  "questions": [
+    {
+      "id": "pt-ch07-q01",
+      "version": 1,
+      "tier": "core",
+      "type": "multiple_choice",
+      "first_principles": false,
+      "skill": "recall",
+      "syllabus_ref": "7.1",
+      "prompt": "[Sample] Which nutrient is the body's main source of energy?",
+      "image": {
+        "file": "images/ch07/plate.png",
+        "alt": "[Sample] A plain yellow square standing in for a photo of a meal",
+        "credit": { "original": true }
+      },
+      "options": [
+        { "id": "a", "text": "Carbohydrate" },
+        { "id": "b", "text": "Vitamin C" },
+        {
+          "id": "c",
+          "text": "Fibre",
+          "image": {
+            "file": "images/ch07/bran.png",
+            "alt": "[Sample] A plain brown square standing in for a bowl of bran cereal",
+            "credit": {
+              "title": "[Sample] Bran cereal",
+              "author": "[Sample] A. Photographer",
+              "source_url": "https://example.org/sample-image",
+              "licence": "CC BY 4.0"
+            }
+          }
+        }
+      ],
+      "allow_dont_know": true,
+      "private": {
+        "correct_option": "a",
+        "model_answer": "[Sample] Carbohydrate is broken down to glucose, which is used in respiration.",
+        "key_points": ["[Sample] Carbohydrate provides most of the body's energy."],
+        "misconceptions": ["[Sample] Thinking fibre gives energy."],
+        "descriptors": {
+          "clear": "[Sample] Chooses a.",
+          "developing": "[Sample] Chooses c.",
+          "revisit": "[Sample] Chooses b."
+        },
+        "teaching_note": "[Sample] Link to respiration in Chapter 12."
+      }
+    },
+    {
+      "id": "pt-ch07-q02",
+      "version": 1,
+      "tier": "supplement",
+      "type": "first_principles",
+      "first_principles": true,
+      "skill": "reasoning",
+      "syllabus_ref": "7.3",
+      "prompt": "[Sample] Without looking it up, explain why food is chewed before it is swallowed.",
+      "allow_dont_know": true,
+      "private": {
+        "model_answer": "[Sample] Chewing breaks food into smaller pieces, giving a larger surface area for enzymes to act on.",
+        "key_points": ["[Sample] Smaller pieces.", "[Sample] Larger surface area for enzymes."],
+        "misconceptions": [],
+        "descriptors": {
+          "clear": "[Sample] Links smaller pieces to enzymes working faster.",
+          "developing": "[Sample] Mentions smaller pieces only.",
+          "revisit": "[Sample] No reason given."
+        },
+        "teaching_note": "[Sample] Build on surface area from Chapter 3."
+      }
+    }
+  ]
+}
