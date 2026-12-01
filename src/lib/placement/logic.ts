@@ -143,13 +143,14 @@ export function visibleChapters(rows: { chapter: number; visible: boolean; chang
 export type VisibilityEvent = { event: "withdrawn" | "shown"; changedAt: string };
 
 /**
- * Whether the learner sees the result of her latest attempt on a question.
- * Only after she has submitted the chapter, and only once David has reviewed
- * it. Each review counts as "shown"; David can withdraw it (and show it again)
- * with append-only events. The latest of all of these wins.
+ * Whether the learner sees the result of her latest attempt on a question:
+ * as soon as David has saved a review of that one answer — even mid-chapter,
+ * with other answers still ungraded. Each review counts as "shown"; David can
+ * withdraw it (and show it again) with append-only events (0009). The latest
+ * of all of these wins. (Hidden chapters, 0010, are filtered out before this.)
  */
-export function resultVisible(chapterSubmitted: boolean, reviews: { reviewedAt: string }[], events: VisibilityEvent[]): boolean {
-  if (!chapterSubmitted || reviews.length === 0) return false;
+export function resultVisible(reviews: { reviewedAt: string }[], events: VisibilityEvent[]): boolean {
+  if (reviews.length === 0) return false;
   const timeline = [
     ...reviews.map((review) => ({ at: Date.parse(review.reviewedAt), shown: true })),
     ...events.map((entry) => ({ at: Date.parse(entry.changedAt), shown: entry.event === "shown" })),

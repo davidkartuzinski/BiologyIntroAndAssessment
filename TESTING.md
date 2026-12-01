@@ -512,3 +512,11 @@ A. **Answers reach the reviewer one at a time.**
 4. **Test reviewer.** Reload the Review Queue. The answer appears as **New answer** at once, without "Submit chapter". Placement Results → Chapter 1 shows "1 of 36 submitted". Unanswered questions show **Not answered**, and the export works for the partly answered chapter.
 5. **Test reviewer.** **Reopen chapter** is available, even though the chapter was not submitted. Press it. As the learner, that answer can be edited and submitted again.
 6. **Submit chapter (optional)** still works as a last step and locks everything.
+
+B. **A graded answer shows at once** (same round, test accounts only):
+7. **Test reviewer.** Grade the one submitted answer (for example Correct), with the chapter **not** submitted and other answers ungraded.
+8. **Test learner.** Reload. That question shows its result straight away with **New result**, the menu has the red dot, and the header shows "… · 1 result available". Ungraded and unsubmitted questions show no result.
+9. **Test reviewer.** Press **Withdraw result**. As the learner, the result disappears. **Show result again** brings it back.
+10. The learner never sees the correct option, model answer, key points, descriptors, teaching note or private note.
+11. **Export (test account ticked).** "Results visible to the learner" counts that answer, and drops it while it is withdrawn.
+12. **Hidden chapter.** "Hide from <test learner>": the result is no longer shown to her.

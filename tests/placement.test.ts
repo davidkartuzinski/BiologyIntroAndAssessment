@@ -612,19 +612,19 @@ import { newResultsLabel } from "../src/components/nav/nav-config.ts";
 
 const at = (minute: number) => `2026-12-02T10:${String(minute).padStart(2, "0")}:00Z`;
 
-test("per-question release: a result shows as soon as David reviews it, only after the chapter is submitted", () => {
-  assert.equal(resultVisible(true, [], []), false); // not reviewed yet
-  assert.equal(resultVisible(true, [{ reviewedAt: at(1) }], []), true); // confirmed or marked -> visible at once
-  assert.equal(resultVisible(false, [{ reviewedAt: at(1) }], []), false); // chapter not submitted (or reopened) -> hidden
-  assert.equal(resultVisible(true, [], [{ event: "shown", changedAt: at(2) }]), false); // "show" cannot reveal an unreviewed answer
+test("per-question release: a result shows as soon as David reviews it", () => {
+  assert.equal(resultVisible([], []), false); // not reviewed yet
+  assert.equal(resultVisible([{ reviewedAt: at(1) }], []), true); // confirmed or marked -> visible at once
+  // Since 2026-12-02 a graded answer shows at once, even mid-chapter (no chapter submission needed).
+  assert.equal(resultVisible([], [{ event: "shown", changedAt: at(2) }]), false); // "show" cannot reveal an unreviewed answer
 });
 
 test("per-question withdraw: latest event wins; a new review or 'show again' brings it back", () => {
   const reviewed = [{ reviewedAt: at(1) }];
-  assert.equal(resultVisible(true, reviewed, [{ event: "withdrawn", changedAt: at(2) }]), false);
-  assert.equal(resultVisible(true, reviewed, [{ event: "withdrawn", changedAt: at(2) }, { event: "shown", changedAt: at(3) }]), true);
-  assert.equal(resultVisible(true, [...reviewed, { reviewedAt: at(4) }], [{ event: "withdrawn", changedAt: at(2) }]), true); // re-marked later
-  assert.equal(resultVisible(true, [...reviewed, { reviewedAt: at(2) }], [{ event: "withdrawn", changedAt: at(3) }]), false); // withdrawn after re-marking
+  assert.equal(resultVisible(reviewed, [{ event: "withdrawn", changedAt: at(2) }]), false);
+  assert.equal(resultVisible(reviewed, [{ event: "withdrawn", changedAt: at(2) }, { event: "shown", changedAt: at(3) }]), true);
+  assert.equal(resultVisible([...reviewed, { reviewedAt: at(4) }], [{ event: "withdrawn", changedAt: at(2) }]), true); // re-marked later
+  assert.equal(resultVisible([...reviewed, { reviewedAt: at(2) }], [{ event: "withdrawn", changedAt: at(3) }]), false); // withdrawn after re-marking
 });
 
 test("per-question migration 0009: append-only, private, and only her reviewer may act", () => {
@@ -900,4 +900,45 @@ test("per-answer submit: a partly answered chapter works for the reviewer and th
   assert.match(counts.written, /1 not answered/);
   // Reopening works for answers submitted one by one, not only after Submit chapter.
   assert.match(read("src/app/study/placement-review-actions.ts"), /if \(!anyLocked\) return \{ ok: false, message: "No submitted answers in this chapter to reopen\." \}/);
+});
+
+// 15. A graded answer shows to the learner at once (2026-12-02) ------------------------------------
+
+test("graded at once: a reviewed answer is visible before the chapter is submitted; others stay hidden", () => {
+  assert.equal(resultVisible([{ reviewedAt: at(1) }], []), true); // graded mid-chapter
+  assert.equal(resultVisible([], []), false); // submitted but not graded yet
+  assert.equal(resultVisible([{ reviewedAt: at(1) }], [{ event: "withdrawn", changedAt: at(2) }]), false); // withdrawn stays hidden
+  assert.equal(resultVisible([{ reviewedAt: at(1) }], [{ event: "withdrawn", changedAt: at(2) }, { event: "shown", changedAt: at(3) }]), true);
+  // The rule no longer looks at chapter submission anywhere it is used.
+  for (const file of ["src/lib/placement/learner-results.ts", "src/app/study/review/placement/page.tsx", "src/components/placement/placement-attempt-review.tsx", "src/app/api/review/export/route.ts"]) {
+    const text = read(file);
+    assert.match(text, /resultVisible\(\s*(attempt\.humanReviews|row|[a-z.]+humanReviews)/, file);
+    assert.doesNotMatch(text, /resultVisible\([^)]*submitted/, file);
+  }
+});
+
+test("graded at once: hidden chapters still show nothing, and only her own results count", () => {
+  const helper = read("src/lib/placement/learner-results.ts");
+  assert.match(helper, /if \(!chapterOf\.has\(questionId\)\) continue; \/\/ chapter hidden from her \(0010\)/);
+  assert.match(helper, /listOwnAttempts\(viewer\.userId\)/);
+  assert.match(helper, /learnerVisibleChapters\(viewer, viewer\.userId\)/);
+  // Other learners are still refused: every placement read checks the viewer.
+  assert.match(read("src/lib/placement/store.ts"), /async function assertAccess\(viewer: Viewer, learnerId: string\)/);
+  assert.match(read("src/lib/placement/store.ts"), /export async function resultEvents\(viewer: Viewer, learnerId: string\)[\s\S]*?await assertAccess\(viewer, learnerId\)/);
+});
+
+test("graded at once: the learner still sees only the outcome — never key fields or the private note", () => {
+  const written = learnerResult("written", { text: "x", parts: {} }, "developing");
+  assert.deepEqual(Object.keys(written).sort(), ["kind", "label", "message"]);
+  const mc = learnerResult("multiple_choice", { text: "", parts: {}, choice: "b" }, "revisit");
+  assert.deepEqual(mc, { kind: "mc", result: "wrong" });
+  const page = read("src/app/study/placement/page.tsx");
+  assert.doesNotMatch(page, /comments|answer-keys|descriptors|teaching|model_answer|modelAnswer|correctOption|key_points|keyPoints/);
+  assert.match(page, /const result = visible\.has\(question\.id\) \? learnerResult\(question\.type, submitted\?\.answer, latestOutcome\(submitted\)\) : null/);
+});
+
+test("graded at once: the export's 'visible to learner' follows the same rule (and hidden chapters)", () => {
+  const route = read("src/app/api/review/export/route.ts");
+  assert.match(route, /released: Boolean\(attempt && open\.has\(question\.chapter\) && resultVisible\(attempt\.humanReviews, events\.get\(attempt\.id\) \?\? \[\]\)\)/);
+  assert.match(route, /learnerVisibleChapters\(viewer, learnerId\)/);
 });

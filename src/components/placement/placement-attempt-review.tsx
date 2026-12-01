@@ -15,7 +15,7 @@ import { testAccountIds } from "@/lib/auth/test-accounts";
 import type { Viewer } from "@/lib/auth/viewer";
 import { answerKeys } from "@/lib/placement/answer-keys";
 import { describeAnswer, keyMatch, resultVisible } from "@/lib/placement/logic";
-import { chapterStates, imageLinks, imagePathsOf, resultEvents, reviewerQuestions } from "@/lib/placement/store";
+import { imageLinks, imagePathsOf, resultEvents, reviewerQuestions } from "@/lib/placement/store";
 import { buildThreadView } from "@/lib/replies/logic";
 import { loadThreadsQuietly } from "@/lib/replies/store";
 
@@ -27,18 +27,16 @@ import { loadThreadsQuietly } from "@/lib/replies/store";
 export async function PlacementAttemptReview({ viewer, attempt }: { viewer: Viewer; attempt: AttemptSummary }) {
   const question = (await reviewerQuestions(viewer))?.find((candidate) => candidate.id === attempt.questionId);
   if (!question) notFound();
-  const [keys, history, learnerName, tests, urls, threads, states, events] = await Promise.all([
+  const [keys, history, learnerName, tests, urls, threads, events] = await Promise.all([
     answerKeys(viewer, [{ id: question.id, version: question.version }]),
     attemptsForQuestion(attempt.learnerId, attempt.questionId),
     learnerDisplayName(attempt.learnerId),
     testAccountIds([attempt.learnerId]),
     imageLinks(imagePathsOf([question])).catch(() => new Map<string, string>()),
     loadThreadsQuietly(viewer, attempt.learnerId),
-    chapterStates(viewer, attempt.learnerId),
     resultEvents(viewer, attempt.learnerId),
   ]);
-  const submitted = states.get(question.chapter)?.submitted ?? false;
-  const visible = resultVisible(submitted, attempt.humanReviews, events.get(attempt.id) ?? []);
+  const visible = resultVisible(attempt.humanReviews, events.get(attempt.id) ?? []);
   const key = keys.get(question.id);
   const names = await reviewerNames(history.flatMap((other) => other.humanReviews.map((review) => review.reviewerId)));
   const newer = supersededBy(attempt, history);
@@ -114,10 +112,10 @@ export async function PlacementAttemptReview({ viewer, attempt }: { viewer: View
       <section className="space-y-3 rounded-xl border p-5">
         <h2 className="text-lg font-semibold">Your review</h2>
         <p className="text-sm text-muted-foreground">
-          When you save a review, {learnerName} sees it straight away{submitted ? "" : ` (once Chapter ${question.chapter} is submitted)`} — only{" "}
+          When you save a review, {learnerName} sees it straight away (if this chapter is visible to her) — only{" "}
           {question.type === "multiple_choice" ? "right / wrong / didn't know" : "the outcome label"}. Your note stays private.
         </p>
-        {submitted && attempt.humanReviews.length ? (
+        {attempt.humanReviews.length ? (
           <div className="flex flex-wrap items-start gap-3">
             <p className="w-fit rounded border px-2 py-0.5 text-sm">{visible ? `Visible to ${learnerName}` : "Withdrawn — hidden from her"}</p>
             {latest ? null : <ResultVisibilityButton attemptId={attempt.id} visible={visible} />}

@@ -26,8 +26,8 @@ export async function learnerPlacementResults(viewer: Viewer, attempts?: Attempt
   /** question id -> newest review id, for results she can see now */
   const visible = new Map<string, string>();
   for (const [questionId, attempt] of latest) {
-    const submitted = states.get(chapterOf.get(questionId) ?? 0)?.submitted ?? false;
-    if (!resultVisible(submitted, attempt.humanReviews, events.get(attempt.id) ?? [])) continue;
+    if (!chapterOf.has(questionId)) continue; // chapter hidden from her (0010)
+    if (!resultVisible(attempt.humanReviews, events.get(attempt.id) ?? [])) continue;
     const newest = [...attempt.humanReviews].sort((a, b) => b.reviewedAt.localeCompare(a.reviewedAt))[0];
     if (newest) visible.set(questionId, newest.id);
   }
