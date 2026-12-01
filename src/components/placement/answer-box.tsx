@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { savePlacementAnswerAction, type PlacementResult } from "@/app/study/placement-actions";
+import { savePlacementAnswerAction, submitPlacementAnswerAction, type PlacementResult } from "@/app/study/placement-actions";
+import { Button } from "@/components/ui/button";
 import { PlacementImage } from "@/components/placement/placement-image";
 import { Textarea } from "@/components/ui/textarea";
-import { DONT_KNOW, type LearnerQuestion, type PlacementAnswer } from "@/lib/placement/logic";
+import { DONT_KNOW, isAnswered, type LearnerQuestion, type PlacementAnswer } from "@/lib/placement/logic";
 
 /**
  * Lauren's answer to one placement question. Saves automatically. Contains
@@ -131,12 +132,64 @@ export function PlacementAnswerBox({
         </div>
       )}
       {locked ? (
-        <p className="text-sm text-muted-foreground">Submitted — this answer is locked.</p>
-      ) : status ? (
+        <p role="status" className="w-fit rounded-md border border-sky-700 bg-sky-50 px-2 py-0.5 text-sm font-medium text-sky-950">
+          Answer submitted
+        </p>
+      ) : (
+        <SubmitAnswer
+          disabled={pending || !isAnswered({ text, parts, choice: choice || undefined }, question)}
+          onSubmit={async () => {
+            // Save what is in the box now, then submit that saved answer.
+            if (timer.current) clearTimeout(timer.current);
+            const saved = await savePlacementAnswerAction({ questionId: question.id, choice, text, parts });
+            if (!saved.ok) return saved;
+            setDirty(false);
+            return submitPlacementAnswerAction(question.id);
+          }}
+        />
+      )}
+      {!locked && status ? (
         <p role={status.ok ? "status" : "alert"} className={status.ok ? "text-sm text-muted-foreground" : "text-sm font-medium text-destructive"}>
           {pending ? "Saving…" : status.message}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+/** "Submit answer" with one confirmation. Once submitted, the answer reaches David and is locked. */
+function SubmitAnswer({ disabled, onSubmit }: { disabled: boolean; onSubmit: () => Promise<PlacementResult> }) {
+  const [asking, setAsking] = useState(false);
+  const [result, setResult] = useState<PlacementResult | null>(null);
+  const [pending, startTransition] = useTransition();
+  return (
+    <div className="space-y-1">
+      {asking ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-400 bg-amber-50 p-2 text-sm text-amber-950">
+          <span>Submit this answer? You cannot change it afterwards.</span>
+          <Button
+            type="button"
+            size="sm"
+            disabled={pending}
+            onClick={() =>
+              startTransition(async () => {
+                setResult(await onSubmit());
+                setAsking(false);
+              })
+            }
+          >
+            {pending ? "Submitting…" : "Yes, submit"}
+          </Button>
+          <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => setAsking(false)}>
+            Cancel
+          </Button>
+        </div>
+      ) : (
+        <Button type="button" size="sm" disabled={disabled} onClick={() => { setResult(null); setAsking(true); }}>
+          Submit answer
+        </Button>
+      )}
+      {result && !result.ok ? <p role="alert" className="text-sm font-medium text-destructive">{result.message}</p> : null}
     </div>
   );
 }

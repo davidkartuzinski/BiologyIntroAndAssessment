@@ -502,3 +502,13 @@ Manual checks (branch):
 6. **Production importer refusals (safe; no production contact).** In your Terminal, without a `.env.production-import.local` file, `npm run placement:import -- content-private/placement/placement-ch01.json --target=production` refuses with "NEXT_PUBLIC_SUPABASE_URL is missing…". With `--allow-sample` it refuses samples.
 
 The production steps are in `RELEASE-PLAN.md`, section 6 (one release session after one backup).
+
+## Round 18: placement answers submitted one at a time (branch, test accounts only, 2026-12-02)
+
+A. **Answers reach the reviewer one at a time.**
+1. **Test learner.** Placement Test → Chapter 1. Each question has a **Submit answer** button. Type an answer but do **not** submit it.
+2. **Test reviewer.** The Review Queue has **no** item for that question (drafts are private).
+3. **Test learner.** Press **Submit answer**, then **Yes, submit**. The question shows **Answer submitted**, its box is locked, and the chapter header reads "In progress · 1 of 36 submitted".
+4. **Test reviewer.** Reload the Review Queue. The answer appears as **New answer** at once, without "Submit chapter". Placement Results → Chapter 1 shows "1 of 36 submitted". Unanswered questions show **Not answered**, and the export works for the partly answered chapter.
+5. **Test reviewer.** **Reopen chapter** is available, even though the chapter was not submitted. Press it. As the learner, that answer can be edited and submitted again.
+6. **Submit chapter (optional)** still works as a last step and locks everything.

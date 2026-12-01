@@ -354,11 +354,11 @@ test("placement learner page: friendly section headings by type, in order", () =
 });
 
 test("placement results: shown per question; only right / wrong / didn't know or an outcome label", () => {
-  assert.equal(chapterStatusText(learnerChapterStatus(5, 5, true, 0)), "Submitted · no results yet");
-  assert.equal(chapterStatusText(learnerChapterStatus(5, 5, true, 2)), "Submitted · 2 of 5 results available");
-  assert.equal(chapterStatusText(learnerChapterStatus(5, 5, true, 5)), "All results available");
-  assert.equal(chapterStatusText(learnerChapterStatus(0, 0, false, 0)), "Not available yet");
-  assert.equal(chapterStatusText(learnerChapterStatus(5, 2, false, 3)), "In progress · 2 of 5 answered"); // nothing shows before submission
+  assert.equal(chapterStatusText(learnerChapterStatus(5, 5, 5, true, 0)), "Submitted · no results yet");
+  assert.equal(chapterStatusText(learnerChapterStatus(5, 5, 5, true, 2)), "Submitted · 2 of 5 results available");
+  assert.equal(chapterStatusText(learnerChapterStatus(5, 5, 5, true, 5)), "All results available");
+  assert.equal(chapterStatusText(learnerChapterStatus(0, 0, 0, false, 0)), "Not available yet");
+  assert.equal(chapterStatusText(learnerChapterStatus(5, 2, 2, false, 0)), "In progress · 2 of 5 submitted");
   assert.equal(learnerResultText(learnerResult("multiple_choice", { text: "", parts: {}, choice: "a" }, "clear")), "You answered: right");
   assert.equal(learnerResultText(learnerResult("multiple_choice", { text: "", parts: {}, choice: "b" }, "revisit")), "You answered: wrong");
   assert.equal(learnerResultText(learnerResult("multiple_choice", { text: "", parts: {}, choice: "dont-know" }, "not_assessed")), "You didn't know");
@@ -757,7 +757,7 @@ test("chapter visibility migration 0010: per learner, append-only, private, and 
 
 test("chapter visibility: enforced on the server for the learner, not just hidden on screen", () => {
   const actions = read("src/app/study/placement-actions.ts");
-  assert.equal(actions.match(/learnerVisibleChapters\(viewer, viewer\.userId\)\)\.has\(/g)?.length, 2); // saving and submitting
+  assert.equal(actions.match(/learnerVisibleChapters\(viewer, viewer\.userId\)\)\.has\(/g)?.length, 3); // saving, submitting one answer, submitting the chapter
   assert.match(actions, /This chapter is not open yet\./);
   assert.match(read("src/app/study/reply-actions.ts"), /viewer\.role === "learner" && !\(await learnerMaySeeQuestion\(viewer, placement\)/);
   const page = read("src/app/study/placement/page.tsx");
@@ -843,4 +843,61 @@ test("production mode: opt-in, own settings file, URL only, typed at a terminal,
   assert.match(source, /if \(file\.sample && production\)/);
   // Branch mode unchanged: production is still refused there.
   assert.match(source, /checkImportTarget\(env\.NEXT_PUBLIC_SUPABASE_URL, env\.PLACEMENT_IMPORT_ALLOWED_HOST\)/);
+});
+
+// 14. Answers submitted one at a time (2026-12-02) --------------------------------------------
+
+import { RESULT_LABEL, answerLocked, lastReopenedAt } from "../src/lib/placement/logic.ts";
+
+test("per-answer submit: a submitted answer is final until the reviewer reopens; drafts are never locked", () => {
+  assert.equal(answerLocked(false, undefined, null), false); // only a draft: still hers to change
+  assert.equal(answerLocked(false, at(1), null), true); // submitted on its own
+  assert.equal(answerLocked(true, undefined, null), true); // whole chapter submitted
+  assert.equal(answerLocked(false, at(1), at(2)), false); // reopened after it was submitted
+  assert.equal(answerLocked(false, at(3), at(2)), true); // submitted again after the reopen
+  assert.equal(lastReopenedAt([{ event: "submitted", createdAt: at(1) }, { event: "reopened", createdAt: at(2) }, { event: "reopened", createdAt: at(4) }]), at(4));
+  assert.equal(lastReopenedAt([{ event: "submitted", createdAt: at(1) }]), null);
+});
+
+test("per-answer submit: progress counts submitted answers; Submit chapter is not required", () => {
+  assert.equal(chapterStatusText(learnerChapterStatus(36, 10, 7, false, 0)), "In progress · 7 of 36 submitted");
+  assert.equal(chapterStatusText(learnerChapterStatus(36, 10, 7, false, 3)), "In progress · 7 of 36 submitted · 3 results available");
+  assert.equal(chapterStatusText(learnerChapterStatus(36, 0, 0, false, 0)), "Not started · 36 questions");
+  assert.match(read("src/components/placement/chapter-buttons.tsx"), /label="Submit chapter \(optional\)"/);
+});
+
+test("per-answer submit: the submit action creates an attempt (reaches the queue) without a chapter submission", () => {
+  const actions = read("src/app/study/placement-actions.ts");
+  const submitOne = actions.slice(actions.indexOf("export async function submitPlacementAnswerAction"), actions.indexOf("export async function submitChapterAction"));
+  assert.match(submitOne, /if \(viewer\.role !== "learner"\)/);
+  assert.match(submitOne, /learnerVisibleChapters\(viewer, viewer\.userId\)\)\.has\(question\.chapter\)/); // hidden chapters refused
+  assert.match(submitOne, /if \(await isLocked\(viewer, question\)\) return \{ ok: false, message: "This answer has already been submitted\." \}/);
+  assert.match(submitOne, /await submitAttempt\(\{ userId: viewer\.userId, questionId: question\.id/); // the attempt is what the queue lists
+  assert.doesNotMatch(submitOne, /addChapterEvent/); // no chapter submission involved
+  // Saving a draft is refused once that answer is locked; drafts are never attempts.
+  const save = actions.slice(actions.indexOf("export async function savePlacementAnswerAction"), actions.indexOf("export async function submitPlacementAnswerAction"));
+  assert.match(save, /if \(await isLocked\(viewer, question\)\) return \{ ok: false, message: "This answer has been submitted, so it is locked\." \}/);
+  assert.doesNotMatch(save, /submitAttempt/);
+});
+
+test("per-answer submit: drafts stay private — the reviewer reads attempts only, never drafts", () => {
+  for (const file of ["src/app/study/review/placement/page.tsx", "src/components/placement/placement-attempt-review.tsx", "src/app/study/review/page.tsx", "src/app/api/review/export/route.ts"]) {
+    assert.doesNotMatch(read(file), /getDrafts|answer_drafts/, file);
+  }
+  // The queue is built from submitted attempts, so a submitted answer appears there as "New answer".
+  assert.match(read("src/app/study/review/page.tsx"), /reviewQueueItems\(await reviewQueue\(viewer\.userId\)\)/);
+  assert.match(read("src/app/study/review/page.tsx"), /"New answer"/);
+});
+
+test("per-answer submit: a partly answered chapter works for the reviewer and the export", () => {
+  const page = read("src/app/study/review/placement/page.tsx");
+  assert.match(page, /\{submittedCount\} of \{rows\.length\} submitted/);
+  assert.match(page, /\{submittedCount > 0 \? <ReopenButton/);
+  assert.equal(reviewerResult("written", undefined), "not_answered");
+  assert.equal(RESULT_LABEL.not_answered, "Not answered");
+  const counts = placementCounts([exportRow({ type: "multiple_choice", category: "not_answered" }), exportRow({ type: "written", category: "not_answered", result: "Not answered" })]);
+  assert.match(counts.multipleChoice, /1 not answered/);
+  assert.match(counts.written, /1 not answered/);
+  // Reopening works for answers submitted one by one, not only after Submit chapter.
+  assert.match(read("src/app/study/placement-review-actions.ts"), /if \(!anyLocked\) return \{ ok: false, message: "No submitted answers in this chapter to reopen\." \}/);
 });

@@ -2,10 +2,10 @@
 
 import { refresh } from "next/cache";
 import type { PlacementResult } from "@/app/study/placement-actions";
-import { NewerAttemptError, StoreError, addHumanReview, attemptsForQuestion } from "@/lib/attempts/store";
+import { NewerAttemptError, StoreError, addHumanReview, attemptsForQuestion, listOwnAttempts } from "@/lib/attempts/store";
 import { getViewer } from "@/lib/auth/viewer";
 import { answerKeys } from "@/lib/placement/answer-keys";
-import { confirmableMatches, latestAttemptByQuestion } from "@/lib/placement/logic";
+import { answerLocked, confirmableMatches, latestAttemptByQuestion } from "@/lib/placement/logic";
 import { addChapterEvent, addResultEvent, chapterStates, reviewerQuestions, setChapterVisibility } from "@/lib/placement/store";
 
 /** Reviewer-only Placement Test actions. Never import this file from learner pages or components. */
@@ -97,7 +97,11 @@ export async function reopenChapterAction(learnerId: string, chapterValue: numbe
     const viewer = await reviewer();
     const chapter = chapterNumber(chapterValue);
     if (!chapter) return { ok: false, message: "Unknown chapter." };
-    if (!(await chapterStates(viewer, String(learnerId))).get(chapter)?.submitted) return { ok: false, message: "This chapter is not submitted." };
+    const state = (await chapterStates(viewer, String(learnerId))).get(chapter); // also checks access to this learner
+    const chapterIds = new Set(((await reviewerQuestions(viewer)) ?? []).filter((question) => question.chapter === chapter).map((question) => question.id));
+    const latest = latestAttemptByQuestion((await listOwnAttempts(String(learnerId))).filter((attempt) => chapterIds.has(attempt.questionId)));
+    const anyLocked = [...latest.values()].some((attempt) => answerLocked(state?.submitted ?? false, attempt.submittedAt, state?.reopenedAt ?? null));
+    if (!anyLocked) return { ok: false, message: "No submitted answers in this chapter to reopen." };
     await addChapterEvent(viewer, String(learnerId), chapter, "reopened");
     refresh();
     return { ok: true, message: "Chapter reopened. Lauren can change her answers and submit again." };
