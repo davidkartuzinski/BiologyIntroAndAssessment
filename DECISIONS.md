@@ -66,3 +66,9 @@ Decisions made by the project owner. Check here before asking again.
 - Coach Dashboard → Review Queue. Glossary and Settings are top level. Administrator Dashboard → Glossary Editor.
 - Coach and Administrator are navigation groups, not pages. No new roles were added. The Administrator group shows for the existing reviewer role, because that role already owns the Glossary Editor. A separate administrator role would be a future change.
 - All existing URLs are unchanged.
+
+## Resubmission diff spacing (2026-12-01)
+
+- **Cause:** the reviewer's "Changes since attempt N" diff matched bare space tokens between unrelated words. Its tidy step then gave those spaces to the deleted side, so added wording rendered as `Yes,Icompletelyunderstand…`. The stored text was always correct.
+- **Fix:** `word-diff.ts` now compares words only. Each word keeps the whitespace that follows it, so spaces and line breaks stay with their own segment. Display only; stored attempts are untouched.
+- **Not a bug:** the answer box already pre-fills from the draft, which submission sets to the submitted answer. For intro-q9, attempt 2 kept parts A and B unchanged and replaced part C, and intro-q1 shows an append. So the "all deleted" marking for part C is correct, and the answer box was not changed.

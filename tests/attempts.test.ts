@@ -259,3 +259,46 @@ test("diff: never alters either answer — joining sides reproduces them", () =>
   assert.equal(side("added").replace(/\s+/g, " "), after.replace(/\s+/g, " "));
   assert.equal(side("removed").replace(/\s+/g, " ").trim(), before.replace(/\s+/g, " ").trim());
 });
+
+// Each side of a diff must rebuild that answer exactly, spaces and line breaks included.
+const sideOf = (segments: ReturnType<typeof wordDiff>, keep: "added" | "removed") =>
+  segments.filter((s) => s.type === "same" || s.type === keep).map((s) => s.text).join("");
+
+test("diff: a fully replaced answer keeps the spaces in its added wording (intro-q9 part C)", () => {
+  const before = "Not really, since it only looked at two water amounts in one set of condition. We will need to test different kind of seeds and do more tests before we can assume that it's the best amount.";
+  const after = "Yes, I completely understand what you meant !!";
+  const segments = wordDiff(before, after);
+  assert.equal(sideOf(segments, "added"), after);
+  assert.equal(sideOf(segments, "removed").trim(), before);
+  assert.equal(render(segments), `[-${before} ][+${after}]`);
+});
+
+test("diff: added wording next to deleted and unchanged text keeps its spaces", () => {
+  const before = "The membrane controls what enters and leaves, so you meant it is selective.";
+  const after = "Yes, I completely understand what you meant!!";
+  const segments = wordDiff(before, after);
+  assert.equal(sideOf(segments, "added"), after);
+  for (const s of segments.filter((s) => s.type === "added")) assert.doesNotMatch(s.text, /[a-z,][A-Z]|Icompletely/);
+});
+
+test("diff: an answer extended by appending text marks only the addition (intro-q1)", () => {
+  const before = "The definition of biology is the study of living organisms and its functions.";
+  const after = `${before} What makes human cells different from other types of cells? How do plants respond and grow toward a light source?`;
+  assert.equal(
+    render(wordDiff(before, after)),
+    `${before} [+What makes human cells different from other types of cells? How do plants respond and grow toward a light source?]`,
+  );
+});
+
+test("diff: spaces and paragraph breaks are preserved in added, deleted, and unchanged text", () => {
+  const before = "First idea.\n\nSecond  idea, old ending.";
+  const after = "First idea.\n\nNew opening line.\nSecond  idea, new ending.";
+  const segments = wordDiff(before, after);
+  assert.equal(sideOf(segments, "added"), after);
+  assert.equal(sideOf(segments, "removed"), before);
+  assert.equal(render(segments), "First idea.\n\n[+New opening line.\n]Second  idea, [-old ][+new ]ending.");
+});
+
+test("diff: a deletion at the end stays separated from the unchanged text", () => {
+  assert.equal(render(wordDiff("Cells are small. Very small.", "Cells are small.")), "Cells are small. [-Very small.]");
+});

@@ -4,47 +4,53 @@
  */
 export type DiffSegment = { type: "same" | "added" | "removed"; text: string };
 
-function tokenize(text: string): string[] {
-  return text.split(/(\s+)/).filter((token) => token.length > 0);
+type Word = { word: string; space: string };
+
+/**
+ * Splits text into words, each carrying the whitespace that follows it, so
+ * spaces and line breaks travel with their word and are never matched on
+ * their own (a bare " " matching between unrelated words is what used to
+ * strip the spaces out of added wording).
+ */
+function tokenize(text: string): { lead: string; words: Word[] } {
+  const lead = /^\s*/.exec(text)?.[0] ?? "";
+  const words = [...text.slice(lead.length).matchAll(/(\S+)(\s*)/g)].map((match) => ({ word: match[1], space: match[2] }));
+  return { lead, words };
 }
 
 export function wordDiff(previous: string, current: string): DiffSegment[] {
-  const a = tokenize(previous);
-  const b = tokenize(current);
-  // Longest common subsequence table over tokens (answers are capped at 5000 characters).
+  const before = tokenize(previous);
+  const after = tokenize(current);
+  const a = before.words;
+  const b = after.words;
+  // Longest common subsequence table over words (answers are capped at 5000 characters).
   const lcs: number[][] = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
   for (let i = a.length - 1; i >= 0; i -= 1) {
     for (let j = b.length - 1; j >= 0; j -= 1) {
-      lcs[i][j] = a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+      lcs[i][j] = a[i].word === b[j].word ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
     }
   }
-  const raw: DiffSegment[] = [];
+  // Unchanged words show the current answer's spacing; if the current word ends
+  // the answer, keep the earlier spacing so a following deletion stays separated.
+  const lead = after.lead || before.lead;
+  const tidy: DiffSegment[] = lead ? [{ type: "same", text: lead }] : [];
   let i = 0;
   let j = 0;
   while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) {
-      raw.push({ type: "same", text: a[i] });
+    if (a[i].word === b[j].word) {
+      tidy.push({ type: "same", text: b[j].word + (b[j].space || a[i].space) });
       i += 1;
       j += 1;
     } else if (lcs[i + 1][j] >= lcs[i][j + 1]) {
-      raw.push({ type: "removed", text: a[i++] });
+      tidy.push({ type: "removed", text: a[i].word + a[i].space });
+      i += 1;
     } else {
-      raw.push({ type: "added", text: b[j++] });
+      tidy.push({ type: "added", text: b[j].word + b[j].space });
+      j += 1;
     }
   }
-  while (i < a.length) raw.push({ type: "removed", text: a[i++] });
-  while (j < b.length) raw.push({ type: "added", text: b[j++] });
-
-  // A lone whitespace "same" between two changes belongs to the change, so
-  // "fuse" → "damaged plug" reads as one replacement rather than fragments.
-  const tidy = raw.map((segment, index) => {
-    if (segment.type === "same" && /^\s+$/.test(segment.text)) {
-      const before = raw[index - 1]?.type;
-      const after = raw[index + 1]?.type;
-      if (before && after && before !== "same" && after !== "same") return { ...segment, type: after };
-    }
-    return segment;
-  });
+  for (; i < a.length; i += 1) tidy.push({ type: "removed", text: a[i].word + a[i].space });
+  for (; j < b.length; j += 1) tidy.push({ type: "added", text: b[j].word + b[j].space });
 
   // Group all removals before additions inside each changed run, then merge neighbours.
   const ordered: DiffSegment[] = [];
