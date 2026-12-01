@@ -6,6 +6,7 @@ import { requireRole } from "@/lib/auth/viewer";
 import { reviewQueueItems, type QueueItem } from "@/lib/attempts/progress";
 import { StoreError, reviewQueue, type AttemptSummary } from "@/lib/attempts/store";
 import { findQuestion } from "@/lib/content/questions";
+import { unreadReplySummary } from "@/lib/replies/store";
 
 export default async function ReviewQueuePage() {
   const viewer = await requireRole("reviewer");
@@ -16,6 +17,7 @@ export default async function ReviewQueuePage() {
   } catch (error) {
     problem = error instanceof StoreError ? error.message : "The queue could not be loaded.";
   }
+  const replies = await unreadReplySummary(viewer);
   const awaiting = items.filter((item) => item.pending);
   const reviewed = items.filter((item) => !item.pending);
 
@@ -46,6 +48,10 @@ export default async function ReviewQueuePage() {
       <div className="flex flex-wrap items-center gap-3">
         <FreshOnShow label="Check for new submissions" />
         <Link href="/study/review/export" className="underline underline-offset-4">Export assessment for course planning</Link>
+        {/* Replies are counted apart from the queue; they never add or remove queue items. */}
+        <Link href="/study/review/replies" className="underline underline-offset-4">
+          Replies{replies?.total ? ` (${replies.total} new)` : ""}
+        </Link>
       </div>
       {problem ? <p role="alert">{problem}</p> : null}
       <section className="space-y-2">

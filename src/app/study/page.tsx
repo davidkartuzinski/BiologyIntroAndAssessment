@@ -10,6 +10,8 @@ import { getViewer } from "@/lib/auth/viewer";
 import { learnerProgress } from "@/lib/attempts/learner-progress";
 import { reviewQueueItems } from "@/lib/attempts/progress";
 import { reviewQueue } from "@/lib/attempts/store";
+import { findQuestion } from "@/lib/content/questions";
+import { unreadReplySummary } from "@/lib/replies/store";
 
 export default async function DashboardPage() {
   const viewer = await getViewer();
@@ -23,6 +25,12 @@ export default async function DashboardPage() {
           .then((attempts) => reviewQueueItems(attempts).filter((item) => item.pending).length)
           .catch(() => null)
       : null;
+
+  const replies = await unreadReplySummary(viewer);
+  const firstReplyQuestion = replies?.questionIds
+    .map((id) => findQuestion(id)?.question)
+    .filter((question) => question !== undefined)
+    .sort((a, b) => a.number - b.number)[0];
 
   return (
     <PageShell eyebrow={course.qualification} title="Dashboard">
@@ -62,6 +70,26 @@ export default async function DashboardPage() {
             </Button>
             <FreshOnShow label="Check for new submissions" />
           </div>
+        </section>
+      ) : null}
+      {replies ? (
+        // Replies are messages, not answers or reviews: shown apart from the review and queue counts.
+        <section className="space-y-2 rounded-xl border-2 border-violet-300 bg-violet-50/60 p-5 text-violet-950 dark:bg-violet-100" aria-labelledby="replies-heading">
+          <h2 id="replies-heading" className="text-xl font-semibold">Replies</h2>
+          {replies.total === 0 ? (
+            <p>No new replies.</p>
+          ) : (
+            <p className="text-lg font-semibold">
+              {replies.total} new repl{replies.total === 1 ? "y" : "ies"} {viewer.role === "reviewer" ? "from Lauren" : "from David"}
+            </p>
+          )}
+          {viewer.role === "reviewer" ? (
+            <Link href="/study/review/replies" className="underline underline-offset-4">Open replies</Link>
+          ) : replies.total > 0 && firstReplyQuestion ? (
+            <Link href={`${assessmentHref(unit.id)}#${firstReplyQuestion.id}`} className="underline underline-offset-4">
+              Open Question {firstReplyQuestion.number}
+            </Link>
+          ) : null}
         </section>
       ) : null}
       {progress.ok ? (

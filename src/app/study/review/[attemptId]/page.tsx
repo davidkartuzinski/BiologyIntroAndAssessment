@@ -10,7 +10,10 @@ import { FlagForm, ReviewForm } from "@/components/attempts/review-forms";
 import { ContentBlocks } from "@/components/content/blocks";
 import { PageShell } from "@/components/page-shell";
 import { requireRole } from "@/lib/auth/viewer";
-import { attachmentsForAttempt, attemptForReviewer, attemptsForQuestion, reviewerNames } from "@/lib/attempts/store";
+import { attachmentsForAttempt, attemptForReviewer, attemptsForQuestion, learnerDisplayName, reviewerNames } from "@/lib/attempts/store";
+import { ReplyThread } from "@/components/replies/reply-thread";
+import { buildThreadView } from "@/lib/replies/logic";
+import { loadThreadsQuietly } from "@/lib/replies/store";
 import { statusLabel } from "@/lib/attempts/logic";
 import { supersededBy } from "@/lib/attempts/progress";
 import { sectionHref } from "@/lib/content";
@@ -31,6 +34,16 @@ export default async function ReviewDetailPage({ params }: PageProps<"/study/rev
   const newer = supersededBy(attempt, history);
   const latest = newer ? history.find((other) => other.attemptNumber === newer) : undefined;
   const previous = history.filter((other) => other.attemptNumber < attempt.attemptNumber).reverse();
+  const threads = await loadThreadsQuietly(viewer, attempt.learnerId);
+  const questionReplies = threads?.replies.filter((reply) => reply.questionId === question.id) ?? [];
+  const learnerName = await learnerDisplayName(attempt.learnerId);
+  const replyNames = new Map([
+    ...(await reviewerNames(questionReplies.filter((reply) => reply.senderRole === "reviewer").map((reply) => reply.senderId))),
+    [attempt.learnerId, learnerName] as const,
+  ]);
+  const thread = threads
+    ? buildThreadView(questionReplies, viewer.userId, threads.reads.get(question.id), replyNames, new Map(history.map((other) => [other.id, other.attemptNumber])))
+    : null;
 
   return (
     <PageShell eyebrow={newer ? `Attempt ${attempt.attemptNumber} — superseded by attempt ${newer}` : `Attempt ${attempt.attemptNumber} — latest submission`} title={`Q${question.number}. ${question.title}`}>
@@ -137,6 +150,18 @@ export default async function ReviewDetailPage({ params }: PageProps<"/study/rev
           <ReviewForm attemptId={attempt.id} isReflection={question.isReflection} />
         )}
       </section>
+      {thread ? (
+        <section className="space-y-2" aria-label="Conversation about this question">
+          <ReplyThread
+            learnerId={attempt.learnerId}
+            questionId={question.id}
+            attemptId={attempt.id}
+            view={thread}
+            label={`Reply to ${learnerName}`}
+            intro={`Conversation with ${learnerName} about this question, across all attempts. Replies are separate from reviews: sending one does not record a review, change the outcome, or affect the queue. ${learnerName} never sees the private marking guidance.`}
+          />
+        </section>
+      ) : null}
     </PageShell>
   );
 }

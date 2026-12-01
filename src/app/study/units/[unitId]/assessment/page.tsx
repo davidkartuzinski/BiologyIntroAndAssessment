@@ -9,6 +9,7 @@ import { AnswerForm } from "@/components/attempts/answer-form";
 import { AttemptHistory } from "@/components/attempts/attempt-history";
 import { MarkFeedbackSeen } from "@/components/attempts/mark-seen";
 import { FreshOnShow } from "@/components/fresh-on-show";
+import { ReplyThread } from "@/components/replies/reply-thread";
 import { learnerProgress, type LearnerProgress } from "@/lib/attempts/learner-progress";
 import { answerFormStart } from "@/lib/attempts/logic";
 import { getViewer } from "@/lib/auth/viewer";
@@ -18,12 +19,15 @@ import {
   listOwnAttachments,
   listOwnAttempts,
   maxAttachmentsPerQuestion,
+  reviewerNames,
   type Attachment,
   type AttemptSummary,
   type Draft,
 } from "@/lib/attempts/store";
 import { getUnit, sectionHref } from "@/lib/content";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
+import { buildThreadView } from "@/lib/replies/logic";
+import { loadThreadsQuietly, type LearnerThreads } from "@/lib/replies/store";
 
 /** Learner view of the assessment. Uses learner content only; tutor guidance is never loaded here. */
 export default async function AssessmentPage({ params }: PageProps<"/study/units/[unitId]/assessment">) {
@@ -36,6 +40,8 @@ export default async function AssessmentPage({ params }: PageProps<"/study/units
 
   // Learner work is loaded only for the learner's own verified id.
   let work: { drafts: Map<string, Draft>; attempts: AttemptSummary[]; photos: Attachment[]; progress: LearnerProgress } | null = null;
+  // Reply threads: null when not set up (migration 0007) or not loadable; the rest of the page still works.
+  let threads: (LearnerThreads & { names: Map<string, string> }) | null = null;
   let notice: string;
   if (viewer.role !== "learner") {
     notice = viewer.role === "reviewer"
@@ -52,6 +58,11 @@ export default async function AssessmentPage({ params }: PageProps<"/study/units
         learnerProgress(viewer, unit),
       ]);
       work = { drafts, attempts, photos, progress };
+      const loaded = await loadThreadsQuietly(viewer, viewer.userId);
+      if (loaded) {
+        const names = await reviewerNames(loaded.replies.filter((reply) => reply.senderRole === "reviewer").map((reply) => reply.senderId));
+        threads = { ...loaded, names };
+      }
       notice = "Drafts save automatically a few seconds after you stop typing. Submitting never replaces an earlier attempt.";
     } catch (error) {
       notice = error instanceof StoreError ? error.message : "Your saved work could not be loaded. Please refresh the page.";
@@ -79,11 +90,24 @@ export default async function AssessmentPage({ params }: PageProps<"/study/units
         <Citations citations={[{ kind: "syllabus", refId: assessment.commandWords.syllabusReferenceId }]} unit={unit} />
       </section>
       <h2 className="text-2xl font-semibold">Questions</h2>
-      {assessment.questions.map((question) => (
+      {assessment.questions.map((question) => {
+        const questionAttempts = work?.attempts.filter((attempt) => attempt.questionId === question.id) ?? [];
+        const latestAttempt = questionAttempts.reduce<AttemptSummary | null>((best, attempt) => (!best || attempt.attemptNumber > best.attemptNumber ? attempt : best), null);
+        const thread = work && threads
+          ? buildThreadView(
+              threads.replies.filter((reply) => reply.questionId === question.id),
+              viewer.userId,
+              threads.reads.get(question.id),
+              threads.names,
+              new Map(questionAttempts.map((attempt) => [attempt.id, attempt.attemptNumber])),
+            )
+          : null;
+        return (
         <article key={question.id} id={question.id} className="scroll-mt-20 space-y-3 rounded-xl border p-5">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-lg font-semibold">{question.number}. {question.title}</h3>
             {question.isReflection ? <Badge variant="secondary">Not marked right or wrong</Badge> : null}
+            {thread?.unread ? <span className="rounded-full bg-violet-700 px-2 py-0.5 text-xs font-semibold text-white">New reply</span> : null}
           </div>
           <ContentBlocks blocks={question.prompt} unit={unit} linker={linker} />
           {question.parts.length > 0 ? (
@@ -115,6 +139,16 @@ export default async function AssessmentPage({ params }: PageProps<"/study/units
                 latestReview={work.progress.ok ? work.progress.latestReviews.get(question.id) : undefined}
                 renderFeedback={(comments) => linker.render(comments)}
               />
+              {thread ? (
+                <ReplyThread
+                  learnerId={viewer.userId}
+                  questionId={question.id}
+                  attemptId={latestAttempt?.id ?? null}
+                  view={thread}
+                  label="Reply to feedback"
+                  intro="Talk with David about this question here. A reply is a message, not an answer: it does not change your submitted answer, its review or its status. To change your answer, use the answer box below."
+                />
+              ) : null}
               <AnswerForm
                 questionId={question.id}
                 questionNumber={question.number}
@@ -122,19 +156,15 @@ export default async function AssessmentPage({ params }: PageProps<"/study/units
                 isReflection={question.isReflection}
                 hasAttempts={work.attempts.some((attempt) => attempt.questionId === question.id)}
                 draft={answerFormStart(work.drafts.get(question.id))}
-                previous={(() => {
-                  const latest = work.attempts
-                    .filter((attempt) => attempt.questionId === question.id)
-                    .reduce<AttemptSummary | null>((best, attempt) => (!best || attempt.attemptNumber > best.attemptNumber ? attempt : best), null);
-                  return latest ? { answer: latest.answer, assistance: latest.assistance, unclearWords: latest.unclearWords } : null;
-                })()}
+                previous={latestAttempt ? { answer: latestAttempt.answer, assistance: latestAttempt.assistance, unclearWords: latestAttempt.unclearWords } : null}
                 draftPhotos={work.photos.filter((photo) => photo.questionId === question.id && photo.attemptId === null).map((photo) => ({ id: photo.id, createdAt: photo.createdAt }))}
                 maxPhotos={maxAttachmentsPerQuestion()}
               />
             </>
           ) : null}
         </article>
-      ))}
+        );
+      })}
       <p className="font-medium">{assessment.closingNote}</p>
     </PageShell>
   );

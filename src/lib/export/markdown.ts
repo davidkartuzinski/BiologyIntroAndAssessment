@@ -26,6 +26,9 @@ export type ExportAttempt = {
   images: ExportImage[];
 };
 
+/** One message in a question's reply thread. Not an answer and not a review. */
+export type ExportReply = { senderLabel: string; sentAt: string; body: string; attemptNumber: number | null };
+
 export type ExportInput = {
   unit: Unit;
   learnerLabel: string;
@@ -34,6 +37,8 @@ export type ExportInput = {
   timeZone: string;
   guidance?: Map<string, MarkingGuidance>; // only when the reviewer opts in
   imagesIncluded: boolean;
+  /** Reply threads by question id, oldest first. Omitted when replies are not set up. */
+  replies?: Map<string, ExportReply[]>;
 };
 
 const OUTCOME: Record<ReviewOutcome, string> = {
@@ -112,6 +117,21 @@ function reviewMarkdown(review: ExportReview | undefined, timeZone: string) {
   ].join("\n");
 }
 
+function repliesMarkdown(replies: ExportReply[], timeZone: string) {
+  return [
+    "### Reply thread — conversation only, not part of the submitted answer or its review",
+    "",
+    "These messages were exchanged about the question. They are not answers, did not change any attempt, and are not review outcomes.",
+    "",
+    ...replies.flatMap((reply) => [
+      `- ${reply.senderLabel}, ${when(reply.sentAt, timeZone)}${reply.attemptNumber ? ` (about attempt ${reply.attemptNumber})` : ""}:`,
+      "",
+      quoted(reply.body),
+      "",
+    ]),
+  ].join("\n");
+}
+
 function attemptDetails(question: Question, attempt: ExportAttempt, input: ExportInput) {
   const latestReview = [...attempt.reviews].sort((a, b) => b.reviewedAt.localeCompare(a.reviewedAt))[0];
   const olderReviews = attempt.reviews.filter((review) => review !== latestReview);
@@ -153,6 +173,7 @@ export function buildExportMarkdown(input: ExportInput): string {
     `- Questions: ${assessment.questions.length} · not answered: ${unanswered} · awaiting review: ${awaiting}`,
     `- Private reviewer guidance included: ${input.guidance ? "yes" : "no"}`,
     `- Images included in this download: ${input.imagesIncluded ? "yes" : "no"}`,
+    `- Reply threads included: ${input.replies ? "yes, shown separately under each question" : "no (not available)"}`,
     "",
     "Answers are reproduced exactly as submitted. Review outcomes are the reviewer's recorded judgements; “Reviewed” does not by itself mean mastered.",
   ];
@@ -185,6 +206,7 @@ export function buildExportMarkdown(input: ExportInput): string {
       .filter((section) => section !== undefined)
       .map((section) => `Section ${section.letter} — ${section.title}`);
     const guidance = input.guidance?.get(question.id);
+    const replies = input.replies?.get(question.id) ?? [];
     return [
       `## Question ${question.number}: ${question.title}`,
       "",
@@ -203,6 +225,7 @@ export function buildExportMarkdown(input: ExportInput): string {
       ...(earlier.length
         ? ["", `### Earlier attempts — history only (${earlier.length})`, "", ...earlier.flatMap((attempt) => [`#### Attempt ${attempt.attemptNumber}`, "", attemptDetails(question, attempt, input), ""])]
         : []),
+      ...(replies.length ? ["", repliesMarkdown(replies, timeZone)] : []),
       ...(guidance
         ? [
             "",

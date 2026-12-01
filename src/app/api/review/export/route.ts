@@ -11,7 +11,8 @@ import {
 import { getCourse } from "@/lib/content";
 import { getMarkingGuidance } from "@/lib/content/tutor-guide";
 import { manifestCsv, planExportImages, verifyPackage, type PlannedImageInput } from "@/lib/export/images";
-import { buildExportMarkdown, canExport, type ExportAttempt } from "@/lib/export/markdown";
+import { buildExportMarkdown, canExport, type ExportAttempt, type ExportReply } from "@/lib/export/markdown";
+import { loadThreads } from "@/lib/replies/store";
 import { createZip } from "@/lib/export/zip";
 
 const TIME_ZONE = "Asia/Kuala_Lumpur";
@@ -80,6 +81,27 @@ export async function GET(request: Request) {
         .map((image) => ({ attachmentId: image.attachmentId, path: image.path, status: image.status })),
     }));
 
+    // Reply threads (read-only: exporting never marks replies as read).
+    const learnerLabel = neutral ? "Learner A" : await learnerDisplayName(learnerId);
+    const threads = await loadThreads({ userId, role }, learnerId).catch(() => null);
+    let replies: Map<string, ExportReply[]> | undefined;
+    if (threads) {
+      const replyNames = await reviewerNames(threads.replies.filter((reply) => reply.senderRole === "reviewer").map((reply) => reply.senderId));
+      const attemptNumbers = new Map(attempts.map((attempt) => [attempt.id, attempt.attemptNumber]));
+      replies = new Map();
+      for (const reply of threads.replies) {
+        replies.set(reply.questionId, [
+          ...(replies.get(reply.questionId) ?? []),
+          {
+            senderLabel: reply.senderRole === "learner" ? learnerLabel : `${replyNames.get(reply.senderId) ?? "Reviewer"} (reviewer)`,
+            sentAt: reply.createdAt,
+            body: reply.body,
+            attemptNumber: reply.attemptId ? (attemptNumbers.get(reply.attemptId) ?? null) : null,
+          },
+        ]);
+      }
+    }
+
     const guidance = includeGuidance
       ? new Map(unit.assessment.questions.flatMap((question) => {
           const entry = getMarkingGuidance(question.id);
@@ -89,12 +111,13 @@ export async function GET(request: Request) {
 
     const markdown = buildExportMarkdown({
       unit,
-      learnerLabel: neutral ? "Learner A" : await learnerDisplayName(learnerId),
+      learnerLabel,
       attempts: exportAttempts,
       exportedAt: new Date(),
       timeZone: TIME_ZONE,
       guidance,
       imagesIncluded: format === "zip",
+      replies,
     });
     const stamp = new Date().toISOString().slice(0, 10);
     const base = `assessment-evidence-${unit.id}-${stamp}`;

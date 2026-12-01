@@ -218,3 +218,51 @@ As **David**:
 9. The sidebar also shows Coach Dashboard → Review Queue (with the pending count) and Administrator Dashboard → Glossary Editor. There is only one "Glossary" link (for reading).
 10. The Review Queue and the Glossary Editor open and work as before. On the Glossary Editor page, only "Glossary Editor" is highlighted, not "Review Queue".
 11. Old bookmarks (`/study/course`, `/study/review`, `/study/review/glossary`, and so on) still open the same pages.
+
+## Round 8: revising answers and reply threads (2026-12-01)
+
+Automated: `npm test` (118 tests). `tests/attempts.test.ts` covers the previous answer and pre-fill, choosing between a draft and a submission, and small edits showing as small diff marks. `tests/replies.test.ts` covers validation, access, attribution, the migration's safeguards, a reply not touching attempts, reviews, queue or progress, replies at every status, unread indicators in both directions, safe rendering, no marking-guidance leak, and the export.
+
+**Before testing replies, apply migration `supabase/migrations/0007_answer_replies.sql`** in the Supabase SQL editor. It is additive only. Until it is applied, reply threads are hidden and every other page works as before.
+
+### Revising an answer (Lauren)
+
+1. Open Question 9. Above each of the A, B and C boxes there is a dashed panel, **"Your previous answer"**, showing attempt 2. Each box below it is pre-filled with the same text. A line explains that the panel is for reference and the boxes are what she will submit.
+2. Open a question she has never answered. There is no "Your previous answer" panel.
+3. Change one word in part C only. Wait for "Draft saved", then reload. A yellow notice says the saved draft differs from the submitted answer, the boxes are hidden, and Save and Submit are disabled. Choose "Continue my saved draft": the edited word is there. Reload and choose "Start from my submitted answer": the boxes show attempt 2 again.
+4. Clear all three boxes, wait for "Draft saved", then reload. The same notice appears, so blank boxes never silently replace her answer.
+5. On a phone, the panel and box stack, and long text wraps.
+
+### Reviewer diff after a small correction (use a test learner, or Lauren only if a real new attempt is wanted)
+
+6. Make a one-word correction to part C and submit. In David's review page, part C shows only that word as deleted (red, struck through) and added (green). Parts A and B show no marks. The existing legend is shown.
+
+### Reply threads
+
+As **Lauren**:
+
+7. Under each question's answer and review there is a separate purple box, **"Reply to feedback"**, apart from the answer box. It is there on reviewed (including Clear), awaiting-review and never-answered questions.
+8. On Question 9 (Clear), send "Yes, I understand.\nThank you." The message appears with "You", the date and time, "about attempt 2", and the line break kept. Check that **no new attempt** appears, the status still says Clear, and the dashboard progress counts are unchanged.
+9. Try sending an empty reply ("Write a reply before sending."), then a reply over 4,000 characters (the counter turns red and Send is disabled).
+10. Send `<b>bold</b>`. It shows as plain text, not bold.
+
+As **David**:
+
+11. The Dashboard has a separate purple **Replies** panel ("1 new reply from Lauren"). The "Awaiting review" panel and the sidebar Review Queue count are **unchanged** by the reply.
+12. The Review queue page has a "Replies (1 new)" link. The Awaiting review and Reviewed lists and counts are unchanged.
+13. Open Replies, or open Q9's review page. The thread box shows "1 new reply". Open it: Lauren's message is shown, and after a refresh the "new" indicators are gone (thread, dashboard, queue link).
+14. Reply "Great!". No review is recorded, and the outcome stays Clear. The private marking guidance stays only in its own amber section.
+15. On the Replies page, start a thread on a question Lauren has not answered yet.
+
+As **Lauren** again:
+
+16. The dashboard has a separate **Replies** panel ("New replies from David") linking to the question. The question shows a "New reply" badge, and the thread shows "1 new reply". Open the thread, then refresh: the indicators clear. The sidebar and review badges are unchanged.
+17. A sent reply has no edit or delete control.
+
+Export (David):
+
+18. Export as Markdown. Under Question 9, after the answer and review, there is a section headed "Reply thread — conversation only, not part of the submitted answer or its review", listing the messages with names, times and quoted text. With "neutral label", Lauren's messages are labelled "Learner A". After exporting, the reply indicators are unchanged.
+
+Access:
+
+19. A signed-in account with no role, or another learner, cannot see Lauren's threads. The server refuses access, and the database has no browser access to the reply tables.
