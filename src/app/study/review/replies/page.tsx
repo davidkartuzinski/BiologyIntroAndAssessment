@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageShell } from "@/components/page-shell";
 import { FreshOnShow } from "@/components/fresh-on-show";
 import { ReplyThread } from "@/components/replies/reply-thread";
+import { Alert } from "@/components/ui/alert";
 import { requireRole } from "@/lib/auth/viewer";
 import { StoreError, learnerDisplayName, reviewQueue, reviewableLearners, reviewerNames } from "@/lib/attempts/store";
 import { getCourse } from "@/lib/content";
@@ -44,11 +45,11 @@ export default async function RepliesPage() {
             );
             if (view.unread) unread.push({ number: question.number, title: question.title, id: `${learnerId}-${question.id}` });
             return (
-              <li key={question.id} id={`${learnerId}-${question.id}`} className="scroll-mt-20 space-y-2 rounded-xl border p-4">
+              <li key={question.id} id={`${learnerId}-${question.id}`} className="scroll-mt-20 space-y-3 rounded-2xl border border-border bg-card p-5 shadow-2xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-semibold">Q{question.number}. {question.title}</h3>
+                  <h3 className="font-heading text-xl font-semibold">Q{question.number}. {question.title}</h3>
                   {latest ? (
-                    <Link href={`/study/review/${latest.id}`} className="text-sm underline underline-offset-4">Open the answer and review (attempt {latest.attemptNumber})</Link>
+                    <Link href={`/study/review/${latest.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4">Open the answer and review (attempt {latest.attemptNumber})</Link>
                   ) : (
                     <span className="text-sm text-muted-foreground">No answer submitted yet</span>
                   )}
@@ -85,32 +86,32 @@ export default async function RepliesPage() {
       title="Messages"
       intro="Conversations with each learner, one per question. These are messages, not answers or reviews, and they are kept separate from the review queue."
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href="/study/review" className="underline underline-offset-4">← Review queue</Link>
+      <div className="flex flex-wrap items-center gap-4">
+        <Link href="/study/review" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">← Review queue</Link>
         <FreshOnShow label="Check for new messages" />
       </div>
-      {problem ? <p role="alert">{problem}</p> : null}
-      {notSetUp ? <p role="status">Messages are not set up yet. Apply database migration 0007 to turn them on.</p> : null}
-      {!problem && learners.length === 0 ? <p>No learners are assigned to you, or a learner has not allowed reviewer access.</p> : null}
+      {problem ? <Alert tone="error" role="alert">{problem}</Alert> : null}
+      {notSetUp ? <Alert tone="info" role="status">Messages are not set up yet. Apply database migration 0007 to turn them on.</Alert> : null}
+      {!problem && learners.length === 0 ? <p className="text-muted-foreground">No learners are assigned to you, or a learner has not allowed reviewer access.</p> : null}
       {learners.map((learner) =>
         learner.sections.length ? (
-          <section key={learner.id} className="space-y-3">
-            <h2 className="text-xl font-semibold">{learner.name}</h2>
+          <section key={learner.id} className="space-y-4">
+            <h2 className="font-heading text-2xl font-semibold">{learner.name}</h2>
             {learner.unread.length ? (
-              <p className="font-medium">
-                New messages on:{" "}
+              <Alert tone="info">
+                <span className="font-semibold">New messages on: </span>
                 {learner.unread.map((item, index) => (
                   <span key={item.id}>
                     {index > 0 ? ", " : ""}
-                    <a href={`#${item.id}`} className="underline underline-offset-4">Q{item.number}</a>
+                    <a href={`#${item.id}`} className="font-semibold underline underline-offset-4">Q{item.number}</a>
                   </span>
                 ))}
-              </p>
+              </Alert>
             ) : (
               <p className="text-sm text-muted-foreground">No new messages.</p>
             )}
             <PlacementConversations items={learner.placement} />
-            <ol className="space-y-3">{learner.sections}</ol>
+            <ol className="space-y-4">{learner.sections}</ol>
           </section>
         ) : null,
       )}

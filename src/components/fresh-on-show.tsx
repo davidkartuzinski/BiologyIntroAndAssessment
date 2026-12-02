@@ -1,7 +1,9 @@
 "use client";
 
+import { RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { StatusToast } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -30,7 +32,7 @@ export function FreshOnShow({ label = "Check for new reviews" }: { label?: strin
   }, [router]);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-3">
       <Button
         type="button"
         variant="outline"
@@ -43,9 +45,10 @@ export function FreshOnShow({ label = "Check for new reviews" }: { label?: strin
           })
         }
       >
+        <RefreshCw className={pending ? "animate-spin" : undefined} aria-hidden />
         {pending ? "Checking…" : label}
       </Button>
-      {checkedAt ? <span className="text-sm text-muted-foreground" role="status">Checked at {checkedAt}</span> : null}
+      {checkedAt ? <StatusToast tone="info">Checked at {checkedAt}</StatusToast> : null}
     </div>
   );
 }

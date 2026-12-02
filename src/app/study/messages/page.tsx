@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageShell } from "@/components/page-shell";
 import { FreshOnShow } from "@/components/fresh-on-show";
 import { ReplyThread } from "@/components/replies/reply-thread";
+import { Alert } from "@/components/ui/alert";
 import { requireRole } from "@/lib/auth/viewer";
 import { StoreError, listOwnAttempts, reviewerNames, type AttemptSummary } from "@/lib/attempts/store";
 import { assessmentHref, getCourse } from "@/lib/content";
@@ -56,31 +57,31 @@ export default async function LearnerMessagesPage() {
       intro="Your conversations with David, one per question. Messages are not answers: they never change your submitted answers, reviews or progress."
     >
       <FreshOnShow label="Check for new messages" />
-      {problem ? <p role="alert">{problem}</p> : null}
-      {!problem && !threads ? <p role="status">Messages are not set up yet.</p> : null}
+      {problem ? <Alert tone="error" role="alert">{problem}</Alert> : null}
+      {!problem && !threads ? <Alert tone="info" role="status">Messages are not set up yet.</Alert> : null}
       {threads ? (
         unread.length ? (
-          <p className="font-medium">
-            New messages on:{" "}
+          <Alert tone="info">
+            <span className="font-semibold">New messages on: </span>
             {unread.map((row, index) => (
               <span key={row.question.id}>
                 {index > 0 ? ", " : ""}
-                <a href={`#messages-${row.question.id}`} className="underline underline-offset-4">Q{row.question.number}</a>
+                <a href={`#messages-${row.question.id}`} className="font-semibold underline underline-offset-4">Q{row.question.number}</a>
               </span>
             ))}
-          </p>
+          </Alert>
         ) : (
           <p className="text-sm text-muted-foreground">No new messages.</p>
         )
       ) : null}
       <PlacementConversations items={placement} />
       {rows.length ? (
-        <ol className="space-y-3">
+        <ol className="space-y-4">
           {rows.map(({ question, latest, view }) => (
-            <li key={question.id} id={`messages-${question.id}`} className="scroll-mt-20 space-y-2 rounded-xl border p-4">
+            <li key={question.id} id={`messages-${question.id}`} className="scroll-mt-20 space-y-3 rounded-2xl border border-border bg-card p-5 shadow-2xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-semibold">Q{question.number}. {question.title}</h2>
-                <Link href={`${assessmentHref(unit.id)}#${question.id}`} className="text-sm underline underline-offset-4">Open the question</Link>
+                <h2 className="font-heading text-xl font-semibold">Q{question.number}. {question.title}</h2>
+                <Link href={`${assessmentHref(unit.id)}#${question.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4">Open the question</Link>
               </div>
               <ReplyThread
                 learnerId={viewer.userId}

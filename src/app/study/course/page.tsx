@@ -12,19 +12,23 @@ export default async function CourseMapPage() {
 
   return (
     <PageShell eyebrow={course.qualification} title="Course map">
-      <section className="space-y-3 rounded-xl border bg-card p-5">
-        <Badge variant="secondary">Available now</Badge>
-        <h2 className="text-xl font-semibold">
-          <Link href={unitHref(unit.id)} className="underline underline-offset-4">{unit.subtitle}: {unit.title}</Link>
+      <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-2xs">
+        <Badge variant="success">Available now</Badge>
+        <h2 className="font-heading text-2xl font-semibold">
+          <Link href={unitHref(unit.id)} className="inline-flex min-h-11 items-center text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
+            {unit.subtitle}: {unit.title}
+          </Link>
         </h2>
-        <p>{unit.sections.length} sections and a separate assessment.</p>
+        <p className="text-muted-foreground">{unit.sections.length} sections and a separate assessment.</p>
       </section>
-      <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Syllabus topics</h2>
-        <p className="text-muted-foreground">Units for these topics have not been written yet.</p>
-        <ol className="divide-y rounded-xl border">
+      <section className="space-y-4">
+        <div className="space-y-1">
+          <h2 className="font-heading text-2xl font-semibold">Syllabus topics</h2>
+          <p className="text-muted-foreground">Units for these topics have not been written yet.</p>
+        </div>
+        <ol className="divide-y divide-border rounded-2xl border border-border bg-card shadow-2xs">
           {course.syllabusTopics.map((topic) => (
-            <li key={topic.number} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+            <li key={topic.number} className="flex flex-wrap items-center justify-between gap-2.5 px-5 py-3.5">
               <span>{topic.number}. {topic.title}</span>
               <Badge variant="outline">Not yet available</Badge>
             </li>

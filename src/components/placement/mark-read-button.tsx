@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { markPlacementItemsAction, type ReadMarkResult } from "@/app/study/placement-read-actions";
+import { StatusToast } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
 export type MarkItem = { kind: "answer" | "result" | "reply"; itemId: string };
@@ -15,7 +16,7 @@ export function MarkReadButton({ learnerId, items, state = "read", label }: { le
   const [pending, startTransition] = useTransition();
   if (items.length === 0) return null;
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
+    <span className="inline-flex flex-wrap items-center gap-2.5">
       <Button
         type="button"
         size="sm"
@@ -25,7 +26,7 @@ export function MarkReadButton({ learnerId, items, state = "read", label }: { le
       >
         {pending ? "Saving…" : (label ?? (state === "read" ? "Mark as read" : "Mark as unread"))}
       </Button>
-      {result && !result.ok ? <span role="alert" className="text-sm font-medium text-destructive">{result.message}</span> : null}
+      {result && !result.ok ? <StatusToast tone="error" role="alert">{result.message}</StatusToast> : null}
     </span>
   );
 }

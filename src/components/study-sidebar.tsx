@@ -2,6 +2,7 @@
 
 import { SignOutButton, UserButton } from "@clerk/nextjs";
 import { LogOut } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
@@ -11,26 +12,29 @@ import {
   SidebarGroupContent,
   SidebarHeader,
   SidebarRail,
+  SidebarSeparator,
 } from "@/components/ui/sidebar";
 
 export function StudySidebar({ nav }: { nav: React.ReactNode }) {
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="px-4 py-4">
-        <p className="truncate text-sm font-semibold">Biology study</p>
+      <SidebarHeader className="px-4 py-5">
+        <BrandLogo compact hideWordmarkInCollapsedSidebar />
         <p className="truncate text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
-          Private desk
+          Calm study desk
         </p>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarSeparator />
+      <SidebarContent className="py-2">
         <SidebarGroup>
           <SidebarGroupContent>{nav}</SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="gap-2 p-3">
-        <div className="flex items-center gap-3 px-1">
+      <SidebarSeparator />
+      <SidebarFooter className="gap-2.5 p-3">
+        <div className="flex min-h-11 items-center gap-3 px-2">
           <UserButton />
-          <span className="truncate text-sm text-muted-foreground group-data-[collapsible=icon]:hidden">
+          <span className="truncate text-sm font-medium text-sidebar-foreground group-data-[collapsible=icon]:hidden">
             Your account
           </span>
         </div>
@@ -39,10 +43,10 @@ export function StudySidebar({ nav }: { nav: React.ReactNode }) {
             type="button"
             variant="ghost"
             size="sm"
-            className="w-full justify-start text-muted-foreground group-data-[collapsible=icon]:justify-center"
+            className="w-full justify-start text-muted-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:justify-center"
             aria-label="Log out"
           >
-            <LogOut />
+            <LogOut aria-hidden />
             <span className="group-data-[collapsible=icon]:sr-only">Log out</span>
           </Button>
         </SignOutButton>

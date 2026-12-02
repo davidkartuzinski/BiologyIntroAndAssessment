@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { savePlacementAnswerAction, submitPlacementAnswerAction, type PlacementResult } from "@/app/study/placement-actions";
+import { Alert, StatusToast } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PlacementImage } from "@/components/placement/placement-image";
 import { Textarea } from "@/components/ui/textarea";
@@ -63,11 +65,12 @@ export function PlacementAnswerBox({
   };
 
   const dontKnowButton = question.allowDontKnow ? (
-    <label className="flex w-fit items-center gap-2 rounded-md border px-3 py-1.5 text-sm">
+    <label className="inline-flex min-h-11 w-fit cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-surface-elevated px-4 py-2 text-sm text-foreground transition-colors hover:border-primary/40 has-checked:border-primary has-checked:bg-primary-soft">
       <input
         type="checkbox"
         checked={dontKnow}
         disabled={locked}
+        className="size-4 accent-primary"
         onChange={(event) => {
           const next = event.target.checked ? DONT_KNOW : "";
           setChoice(next);
@@ -78,19 +81,22 @@ export function PlacementAnswerBox({
           }
         }}
       />
-      I don&apos;t know
+      <span>I don&apos;t know</span>
     </label>
   ) : null;
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       {question.type === "multiple_choice" ? (
-        <fieldset className="space-y-2" disabled={locked}>
+        <fieldset className="space-y-2.5" disabled={locked}>
           <legend className="sr-only">Choose one answer</legend>
           {(question.options ?? []).map((option) => (
-            <label key={option.id} className="flex items-start gap-3 rounded-md border p-2">
-              <input type="radio" name={base} className="mt-1.5" checked={choice === option.id} onChange={() => pick(option.id)} />
-              <span className="space-y-1">
+            <label
+              key={option.id}
+              className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-border bg-surface-elevated p-3.5 transition-colors hover:border-primary/40 has-checked:border-primary has-checked:bg-primary-soft/60"
+            >
+              <input type="radio" name={base} className="mt-1.5 size-4 shrink-0 accent-primary" checked={choice === option.id} onChange={() => pick(option.id)} />
+              <span className="space-y-1.5">
                 <span className="block">
                   <span className="font-semibold">{option.id})</span> {option.text}
                 </span>
@@ -99,18 +105,18 @@ export function PlacementAnswerBox({
             </label>
           ))}
           {question.allowDontKnow ? (
-            <label className="flex items-center gap-3 rounded-md border border-dashed p-2">
-              <input type="radio" name={base} checked={dontKnow} onChange={() => pick(DONT_KNOW)} />
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-border bg-surface p-3.5 transition-colors hover:border-primary/40 has-checked:border-primary has-checked:bg-primary-soft/60">
+              <input type="radio" name={base} className="size-4 shrink-0 accent-primary" checked={dontKnow} onChange={() => pick(DONT_KNOW)} />
               <span>I don&apos;t know</span>
             </label>
           ) : null}
         </fieldset>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3">
           {question.parts.length ? (
             question.parts.map((part) => (
-              <div key={part.id} className="space-y-1">
-                <label htmlFor={`${base}-${part.id}`} className="block text-sm font-medium">
+              <div key={part.id} className="space-y-1.5">
+                <label htmlFor={`${base}-${part.id}`} className="block text-sm font-semibold text-foreground">
                   {part.label}. {part.prompt}
                 </label>
                 <Textarea
@@ -123,7 +129,7 @@ export function PlacementAnswerBox({
               </div>
             ))
           ) : (
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <label htmlFor={`${base}-text`} className="sr-only">Your answer</label>
               <Textarea id={`${base}-text`} value={text} disabled={locked || dontKnow} onChange={(event) => typed(setText)(event.target.value)} rows={4} />
             </div>
@@ -132,8 +138,8 @@ export function PlacementAnswerBox({
         </div>
       )}
       {locked ? (
-        <p role="status" className="w-fit rounded-md border border-sky-700 bg-sky-50 px-2 py-0.5 text-sm font-medium text-sky-950">
-          Answer submitted
+        <p role="status">
+          <Badge variant="info">Answer submitted</Badge>
         </p>
       ) : (
         <SubmitAnswer
@@ -149,9 +155,9 @@ export function PlacementAnswerBox({
         />
       )}
       {!locked && status ? (
-        <p role={status.ok ? "status" : "alert"} className={status.ok ? "text-sm text-muted-foreground" : "text-sm font-medium text-destructive"}>
+        <StatusToast tone={status.ok ? "info" : "error"} role={status.ok ? "status" : "alert"}>
           {pending ? "Saving…" : status.message}
-        </p>
+        </StatusToast>
       ) : null}
     </div>
   );
@@ -163,33 +169,35 @@ function SubmitAnswer({ disabled, onSubmit }: { disabled: boolean; onSubmit: () 
   const [result, setResult] = useState<PlacementResult | null>(null);
   const [pending, startTransition] = useTransition();
   return (
-    <div className="space-y-1">
+    <div className="space-y-2">
       {asking ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-400 bg-amber-50 p-2 text-sm text-amber-950">
-          <span>Submit this answer? You cannot change it afterwards.</span>
-          <Button
-            type="button"
-            size="sm"
-            disabled={pending}
-            onClick={() =>
-              startTransition(async () => {
-                setResult(await onSubmit());
-                setAsking(false);
-              })
-            }
-          >
-            {pending ? "Submitting…" : "Yes, submit"}
-          </Button>
-          <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => setAsking(false)}>
-            Cancel
-          </Button>
-        </div>
+        <Alert tone="warning">
+          <div className="flex flex-wrap items-center gap-3">
+            <span>Submit this answer? You cannot change it afterwards.</span>
+            <Button
+              type="button"
+              size="sm"
+              disabled={pending}
+              onClick={() =>
+                startTransition(async () => {
+                  setResult(await onSubmit());
+                  setAsking(false);
+                })
+              }
+            >
+              {pending ? "Submitting…" : "Yes, submit"}
+            </Button>
+            <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => setAsking(false)}>
+              Cancel
+            </Button>
+          </div>
+        </Alert>
       ) : (
         <Button type="button" size="sm" disabled={disabled} onClick={() => { setResult(null); setAsking(true); }}>
           Submit answer
         </Button>
       )}
-      {result && !result.ok ? <p role="alert" className="text-sm font-medium text-destructive">{result.message}</p> : null}
+      {result && !result.ok ? <StatusToast tone="error" role="alert">{result.message}</StatusToast> : null}
     </div>
   );
 }

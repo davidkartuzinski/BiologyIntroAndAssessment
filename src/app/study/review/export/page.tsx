@@ -13,11 +13,11 @@ export default async function ExportPage() {
   const learners = await Promise.all(assigned.map(async (id) => ({ id, name: await learnerDisplayName(id), test: tests.has(id) })));
   return (
     <PageShell title="Export assessment for course planning" intro="A manual download of the assessment evidence. Nothing is sent anywhere.">
-      <Link href="/study/review" className="underline underline-offset-4">← Review queue</Link>
+      <Link href="/study/review" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">← Review queue</Link>
       {learners.length ? (
         <ExportForm learners={learners} />
       ) : (
-        <p>There is no learner you can export. A learner must be assigned to you and have turned on reviewer access.</p>
+        <p className="text-muted-foreground">There is no learner you can export. A learner must be assigned to you and have turned on reviewer access.</p>
       )}
     </PageShell>
   );

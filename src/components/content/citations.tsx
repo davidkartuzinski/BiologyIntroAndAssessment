@@ -13,7 +13,7 @@ export function Citations({ citations, unit }: { citations: Citation[]; unit: Un
           href={resource.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="underline underline-offset-2 hover:text-foreground"
+          className="text-primary underline decoration-primary/50 underline-offset-4 hover:decoration-primary"
         >
           {resource.creator}, “{resource.title}”<span className="sr-only"> (opens in a new tab)</span>
         </a>
@@ -24,8 +24,8 @@ export function Citations({ citations, unit }: { citations: Citation[]; unit: Un
   });
 
   return (
-    <p className="text-sm text-muted-foreground">
-      <span className="font-medium">{citations.length > 1 ? "Sources: " : "Source: "}</span>
+    <p className="text-xs text-muted-foreground">
+      <span className="font-semibold">{citations.length > 1 ? "Sources: " : "Source: "}</span>
       {items.filter(Boolean).flatMap((item, index) => (index === 0 ? [item] : ["; ", item]))}
     </p>
   );

@@ -14,14 +14,14 @@ export function PlaceholderPage({
   description: string;
 }) {
   return (
-    <div className="flex flex-1 items-center justify-center p-6">
-      <Card className="w-full max-w-lg">
+    <div className="flex flex-1 items-center justify-center px-5 py-12 sm:px-8">
+      <Card className="w-full max-w-xl">
         <CardHeader className="gap-3">
-          <Badge variant="secondary" className="w-fit">
+          <Badge variant="info" className="w-fit">
             Coming later
           </Badge>
-          <CardTitle>{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
+          <CardTitle className="text-2xl">{title}</CardTitle>
+          <CardDescription className="text-base">{description}</CardDescription>
         </CardHeader>
       </Card>
     </div>

@@ -4,7 +4,9 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { revisionStart, type AnswerFormStart, type PreviousSubmission } from "@/lib/attempts/logic";
 import { saveDraftAction, submitAttemptAction, type ActionResult } from "@/app/study/actions";
 import { PhotoUpload } from "@/components/attempts/photo-upload";
+import { Alert, StatusToast } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 type Part = { id: string; label: string; prompt: string };
@@ -31,7 +33,7 @@ const SUPPORT = [
 /** Read-only copy of a submitted answer. React escapes the text; line breaks are kept. */
 function PreviousAnswer({ id, value }: { id: string; value: string }) {
   return (
-    <div id={id} className="rounded-md border border-dashed bg-background/60 px-3 py-2 text-sm">
+    <div id={id} className="rounded-xl border border-dashed border-border bg-surface-elevated px-4 py-3 text-sm">
       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your previous answer</p>
       <p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{value || "(left blank)"}</p>
     </div>
@@ -103,37 +105,39 @@ export function AnswerForm(props: AnswerFormProps) {
 
   return (
     <form
-      className="space-y-4 rounded-lg bg-muted/30 p-4"
+      className="space-y-5 rounded-xl border border-border bg-surface p-5"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
     >
-      <p className="text-sm font-medium">{props.hasAttempts ? "Revised answer (your earlier attempts are kept)" : "Your answer"}</p>
+      <p className="text-sm font-semibold text-foreground">{props.hasAttempts ? "Revised answer (your earlier attempts are kept)" : "Your answer"}</p>
       {previous && !choosing ? (
         <p className="text-sm text-muted-foreground">
           “Your previous answer” is shown for reference only. The box under it starts with the same words: change what you need there. Whatever is in the boxes when you submit becomes your new attempt.
         </p>
       ) : null}
       {choosing && start.kind === "choose" ? (
-        <div role="alert" className="space-y-3 rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950">
-          <p className="font-medium">
-            You have a saved draft (saved {new Date(start.draft.updatedAt).toLocaleString()}) that is different from your submitted answer. Which do you want to edit?
-          </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button type="button" variant="outline" onClick={() => setChoosing(false)}>
-              Continue my saved draft
-            </Button>
-            <Button type="button" variant="outline" onClick={startFromSubmitted}>
-              Start from my submitted answer
-            </Button>
+        <Alert tone="warning" role="alert">
+          <div className="space-y-3">
+            <p className="font-semibold">
+              You have a saved draft (saved {new Date(start.draft.updatedAt).toLocaleString()}) that is different from your submitted answer. Which do you want to edit?
+            </p>
+            <div className="flex flex-col gap-2.5 sm:flex-row">
+              <Button type="button" variant="outline" onClick={() => setChoosing(false)}>
+                Continue my saved draft
+              </Button>
+              <Button type="button" variant="outline" onClick={startFromSubmitted}>
+                Start from my submitted answer
+              </Button>
+            </div>
+            <p>Your submitted answer is kept either way.</p>
           </div>
-          <p>Your submitted answer is kept either way.</p>
-        </div>
+        </Alert>
       ) : props.parts.length > 0 ? (
         props.parts.map((part) => (
-          <div key={part.id} className="space-y-1">
-            <label htmlFor={`${base}-${part.id}`} className="block text-sm font-medium">
+          <div key={part.id} className="space-y-2">
+            <label htmlFor={`${base}-${part.id}`} className="block text-sm font-semibold text-foreground">
               {part.label}. {part.prompt}
             </label>
             {previous ? <PreviousAnswer id={`${base}-${part.id}-previous`} value={previous.answer.parts?.[part.id] ?? ""} /> : null}
@@ -147,8 +151,8 @@ export function AnswerForm(props: AnswerFormProps) {
           </div>
         ))
       ) : (
-        <div className="space-y-1">
-          <label htmlFor={`${base}-text`} className={previous ? "block text-sm font-medium" : "sr-only"}>
+        <div className="space-y-2">
+          <label htmlFor={`${base}-text`} className={previous ? "block text-sm font-semibold text-foreground" : "sr-only"}>
             {previous ? "Your revised answer" : `Answer to question ${props.questionNumber}`}
           </label>
           {previous ? <PreviousAnswer id={`${base}-text-previous`} value={previous.answer.text} /> : null}
@@ -164,31 +168,40 @@ export function AnswerForm(props: AnswerFormProps) {
 
       <PhotoUpload questionId={props.questionId} initial={props.draftPhotos} maxCount={props.maxPhotos} />
 
-      <fieldset className="space-y-1">
-        <legend className="text-sm font-medium">Support used</legend>
-        <div className="flex flex-wrap gap-3">
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-semibold text-foreground">Support used</legend>
+        <div className="flex flex-wrap gap-2.5">
           {SUPPORT.map((option) => (
-            <label key={option.code} className="flex items-center gap-2 text-sm">
-              <input type="radio" name={`${base}-support`} value={option.code} checked={assistance === option.code} onChange={() => edit(setAssistance)(option.code)} />
-              {option.label}
+            <label
+              key={option.code}
+              className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-surface-elevated px-3.5 py-2 text-sm text-foreground transition-colors hover:border-primary/40 has-checked:border-primary has-checked:bg-primary-soft"
+            >
+              <input
+                type="radio"
+                name={`${base}-support`}
+                value={option.code}
+                checked={assistance === option.code}
+                onChange={() => edit(setAssistance)(option.code)}
+                className="size-4 accent-primary"
+              />
+              <span>{option.label}</span>
             </label>
           ))}
         </div>
       </fieldset>
 
-      <div className="space-y-1">
-        <label htmlFor={`${base}-unclear`} className="block text-sm font-medium">
+      <div className="space-y-2">
+        <label htmlFor={`${base}-unclear`} className="block text-sm font-semibold text-foreground">
           A word or phrase that was unclear (optional)
         </label>
-        <input
+        <Input
           id={`${base}-unclear`}
           value={unclearWords}
           onChange={(event) => edit(setUnclearWords)(event.target.value)}
-          className="w-full rounded-md border bg-background px-3 py-2"
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 pt-1">
         <Button type="button" variant="outline" disabled={pending || choosing} onClick={() => startTransition(async () => {
           const result = await saveDraftAction(payload());
           setStatus(result.ok ? { ok: true, message: "Draft saved." } : result);
@@ -202,9 +215,9 @@ export function AnswerForm(props: AnswerFormProps) {
         <span className="text-sm text-muted-foreground">Status: {props.hasAttempts ? "submitted earlier; editing a new draft" : "draft"}</span>
       </div>
       {status ? (
-        <p role={status.ok ? "status" : "alert"} className={status.ok ? "text-sm text-muted-foreground" : "text-sm font-medium text-destructive"}>
+        <StatusToast tone={status.ok ? "info" : "error"} role={status.ok ? "status" : "alert"}>
           {status.message}
-        </p>
+        </StatusToast>
       ) : null}
     </form>
   );

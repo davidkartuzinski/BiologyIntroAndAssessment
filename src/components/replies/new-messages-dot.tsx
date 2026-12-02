@@ -7,7 +7,13 @@ import { newMessagesLabel } from "@/components/nav/nav-config";
  */
 export function NewMessagesDot({ count }: { count: number | undefined }) {
   if (!newMessagesLabel(count)) return null;
-  return <span aria-hidden data-new-messages-dot className="inline-block size-2.5 shrink-0 rounded-full bg-red-600 ring-2 ring-red-200" />;
+  return (
+    <span
+      aria-hidden
+      data-new-messages-dot
+      className="inline-block size-3 shrink-0 rounded-full border-2 border-background bg-red-600 ring-2 ring-red-500/35 dark:bg-red-500 dark:ring-red-400/45"
+    />
+  );
 }
 
 export function NewMessagesText({ count }: { count: number | undefined }) {

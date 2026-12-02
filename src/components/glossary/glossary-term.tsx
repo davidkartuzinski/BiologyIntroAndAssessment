@@ -36,7 +36,7 @@ export function GlossaryTerm({ text, term, definition }: { text: string; term: s
       <Popover.Trigger asChild>
         <button
           type="button"
-          className="inline cursor-help rounded-sm p-0 align-baseline text-inherit underline decoration-dotted decoration-2 underline-offset-4 [font:inherit] hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="inline cursor-help rounded-sm p-0 align-baseline text-inherit underline decoration-primary/70 decoration-dotted decoration-2 underline-offset-4 [font:inherit] hover:decoration-primary hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           aria-label={`${text}: show definition`}
           onPointerEnter={(event) => {
             if (event.pointerType === "mouse") hoverOpen();
@@ -52,16 +52,19 @@ export function GlossaryTerm({ text, term, definition }: { text: string; term: s
         <Popover.Content
           side="top"
           align="start"
-          sideOffset={6}
+          sideOffset={8}
           collisionPadding={12}
-          className="z-50 max-w-[min(22rem,calc(100vw-2rem))] rounded-lg border bg-popover p-3 text-popover-foreground shadow-lg"
+          className="z-50 max-w-[min(24rem,calc(100vw-2rem))] rounded-2xl border border-border bg-popover p-4 text-popover-foreground shadow-lg"
           onPointerEnter={hoverOpen}
           onPointerLeave={hoverClose}
           onOpenAutoFocus={(event) => event.preventDefault()}
         >
-          <p className="font-semibold">{term}</p>
-          <p className="mt-1 leading-6">{definition}</p>
-          <Popover.Close className="mt-2 rounded-md border px-2 py-1 text-sm" aria-label={`Close definition of ${term}`}>
+          <p className="font-heading text-lg font-semibold text-foreground">{term}</p>
+          <p className="mt-1.5 text-sm leading-relaxed text-foreground">{definition}</p>
+          <Popover.Close
+            className="mt-3 inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-border bg-secondary px-4 py-2 text-xs font-semibold text-secondary-foreground hover:bg-accent"
+            aria-label={`Close definition of ${term}`}
+          >
             Close
           </Popover.Close>
           <Popover.Arrow className="fill-popover" />

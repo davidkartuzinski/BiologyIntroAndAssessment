@@ -35,15 +35,15 @@ export default async function DashboardPage() {
   return (
     <PageShell eyebrow={course.qualification} title="Dashboard">
       <DemoBanner />
-      <section className="space-y-3 rounded-xl border bg-card p-5">
-        <h2 className="text-xl font-semibold">Next study step</h2>
-        <p>
+      <section className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-2xs">
+        <h2 className="font-heading text-2xl font-semibold text-foreground">Next study step</h2>
+        <p className="max-w-[66ch]">
           Start with {unit.subtitle.toLowerCase()}, Section {unit.sections[0].letter}: {unit.sections[0].title}
         </p>
         <p className="text-sm text-muted-foreground">
           Lessons can be studied in any order; this suggests the first section.
         </p>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-3 pt-1">
           <Button asChild>
             <Link href={sectionHref(unit.id, unit.sections[0].id)}>Open Section {unit.sections[0].letter}</Link>
           </Button>
@@ -53,8 +53,8 @@ export default async function DashboardPage() {
         </div>
       </section>
       {viewer.role === "reviewer" ? (
-        <section className="space-y-3 rounded-xl border-2 border-sky-700 bg-sky-50 p-5 text-sky-950 dark:bg-sky-200" aria-labelledby="awaiting-heading">
-          <h2 id="awaiting-heading" className="text-xl font-semibold">Awaiting review</h2>
+        <section className="space-y-4 rounded-2xl border border-info-border border-l-4 border-l-info bg-info-surface p-6 text-info-foreground shadow-2xs" aria-labelledby="awaiting-heading">
+          <h2 id="awaiting-heading" className="font-heading text-2xl font-semibold">Awaiting review</h2>
           {awaitingReview === null ? (
             <p>The queue count is unavailable right now.</p>
           ) : awaitingReview === 0 ? (
@@ -74,31 +74,31 @@ export default async function DashboardPage() {
       ) : null}
       {replies ? (
         // Replies are messages, not answers or reviews: shown apart from the review and queue counts.
-        <section className="space-y-2 rounded-xl border-2 border-violet-300 bg-violet-50/60 p-5 text-violet-950 dark:bg-violet-100" aria-labelledby="messages-heading">
-          <h2 id="messages-heading" className="text-xl font-semibold">Messages</h2>
+        <section className="space-y-3 rounded-2xl border border-primary/30 bg-primary-soft/60 p-6 text-foreground shadow-2xs" aria-labelledby="messages-heading">
+          <h2 id="messages-heading" className="font-heading text-2xl font-semibold">Messages</h2>
           {replies.total === 0 ? (
-            <p>No new messages.</p>
+            <p className="text-muted-foreground">No new messages.</p>
           ) : (
             <p className="text-lg font-semibold">
               {replies.total} new message{replies.total === 1 ? "" : "s"} {viewer.role === "reviewer" ? "from Lauren" : "from David"}
             </p>
           )}
           {viewer.role === "reviewer" ? (
-            <Link href="/study/review/replies" className="underline underline-offset-4">Open messages</Link>
+            <Link href="/study/review/replies" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">Open messages</Link>
           ) : replies.total > 0 && firstReplyQuestion ? (
-            <Link href={`${assessmentHref(unit.id)}#${firstReplyQuestion.id}`} className="underline underline-offset-4">
+            <Link href={`${assessmentHref(unit.id)}#${firstReplyQuestion.id}`} className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">
               Open Question {firstReplyQuestion.number}
             </Link>
           ) : null}
         </section>
       ) : null}
       {progress.ok ? (
-        <section className="space-y-3 rounded-xl border p-5">
-          <h2 className="text-xl font-semibold">Your progress</h2>
-          <p>
+        <section className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-2xs">
+          <h2 className="font-heading text-2xl font-semibold">Your progress</h2>
+          <p className="font-medium">
             {progress.summary.submitted} of {progress.summary.total} questions submitted
           </p>
-          <ul className="flex flex-wrap gap-2" aria-label="Question status counts">
+          <ul className="flex flex-wrap gap-2.5" aria-label="Question status counts">
             <li><ReviewStatusBadge state="awaiting_review" prefix={`${progress.summary.awaitingReview} · `} /></li>
             {(["clear", "developing", "revisit", "not_assessed", "reflection_noted"] as const).map((outcome) => {
               const count = progress.rows.filter((row) => row.state === "reviewed" && row.outcome === outcome).length;
@@ -106,36 +106,36 @@ export default async function DashboardPage() {
             })}
           </ul>
           {progress.unread?.length ? (
-            <p className="font-medium">
+            <p className="font-semibold text-primary">
               You have {progress.unread.length} new review{progress.unread.length === 1 ? "" : "s"} to read.
             </p>
           ) : null}
           <p className="text-sm text-muted-foreground">You can keep studying while answers await review.</p>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link href="/study/progress" className="underline underline-offset-4">See progress and feedback</Link>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/study/progress" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">See progress and feedback</Link>
             <FreshOnShow />
           </div>
         </section>
       ) : null}
-      <section className="space-y-2">
-        <h2 className="text-xl font-semibold">{unit.title}</h2>
-        <ol className="space-y-1">
+      <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-2xs">
+        <h2 className="font-heading text-2xl font-semibold">{unit.title}</h2>
+        <ol className="divide-y divide-border">
           {unit.sections.map((section) => (
             <li key={section.id}>
-              <Link className="underline underline-offset-4" href={sectionHref(unit.id, section.id)}>
+              <Link className="flex min-h-11 items-center py-2 font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary" href={sectionHref(unit.id, section.id)}>
                 Section {section.letter}: {section.title}
               </Link>
             </li>
           ))}
           <li>
-            <Link className="underline underline-offset-4" href={assessmentHref(unit.id)}>
+            <Link className="flex min-h-11 items-center py-2 font-semibold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary" href={assessmentHref(unit.id)}>
               {unit.assessment.title}
             </Link>
           </li>
         </ol>
       </section>
-      <section className="space-y-2 rounded-xl border p-5 text-sm">
-        <h2 className="text-base font-semibold">Pilot status</h2>
+      <section className="space-y-2.5 rounded-2xl border border-border bg-surface p-6 text-sm text-muted-foreground">
+        <h2 className="font-heading text-lg font-semibold text-foreground">Pilot status</h2>
         <p>Only the introductory unit is loaded. Full-course scheduling is not available yet, and nothing here predicts exam readiness.</p>
         <ul className="list-disc space-y-1 pl-6">
           <li>Saving answers: {status.supabase ? "connected" : "not connected"}</li>

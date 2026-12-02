@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { restoreGlossaryDefaultAction, saveGlossaryEntryAction, setGlossaryActiveAction, type GlossaryResult } from "@/app/study/glossary-actions";
 import { GlossaryTerm } from "@/components/glossary/glossary-term";
+import { StatusToast } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { filterEntries, type GlossaryEntry } from "@/lib/glossary/logic";
 
@@ -55,49 +58,48 @@ export function GlossaryManager({ entries, editable }: { entries: Entry[]; edita
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
-          <label htmlFor="glossary-search" className="block font-medium">Search</label>
-          <input
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <label htmlFor="glossary-search" className="block text-sm font-semibold text-foreground">Search</label>
+          <Input
             id="glossary-search"
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Word, alternative form, or definition"
-            className="w-full rounded-md border bg-background px-3 py-2"
           />
         </div>
         {editable ? <Button type="button" onClick={() => open(empty)}>Add a word or phrase</Button> : null}
       </div>
 
       {form ? (
-        <section className="space-y-3 rounded-xl border-2 p-4" aria-labelledby="glossary-edit-heading">
-          <h2 id="glossary-edit-heading" className="text-lg font-semibold">{form.id ? `Edit “${original?.term}”` : "Add a word or phrase"}</h2>
+        <section className="space-y-4 rounded-2xl border-2 border-primary/40 bg-card p-6 shadow-2xs" aria-labelledby="glossary-edit-heading">
+          <h2 id="glossary-edit-heading" className="font-heading text-xl font-semibold">{form.id ? `Edit “${original?.term}”` : "Add a word or phrase"}</h2>
           <form
-            className="space-y-3"
+            className="space-y-4"
             onSubmit={(event) => {
               event.preventDefault();
               save();
             }}
           >
-            <div className="space-y-1">
-              <label htmlFor="g-term" className="block font-medium">Word or phrase</label>
-              <input id="g-term" required value={form.term} onChange={(event) => setForm({ ...form, term: event.target.value })} className="w-full rounded-md border bg-background px-3 py-2" />
+            <div className="space-y-1.5">
+              <label htmlFor="g-term" className="block text-sm font-semibold">Word or phrase</label>
+              <Input id="g-term" required value={form.term} onChange={(event) => setForm({ ...form, term: event.target.value })} />
             </div>
-            <div className="space-y-1">
-              <label htmlFor="g-definition" className="block font-medium">Definition</label>
+            <div className="space-y-1.5">
+              <label htmlFor="g-definition" className="block text-sm font-semibold">Definition</label>
               <Textarea id="g-definition" required rows={3} value={form.definition} onChange={(event) => setForm({ ...form, definition: event.target.value })} />
             </div>
-            <div className="space-y-1">
-              <label htmlFor="g-aliases" className="block font-medium">Alternative forms (optional, separated by commas)</label>
-              <input id="g-aliases" value={form.aliases} onChange={(event) => setForm({ ...form, aliases: event.target.value })} placeholder="for example: cells" className="w-full rounded-md border bg-background px-3 py-2" />
+            <div className="space-y-1.5">
+              <label htmlFor="g-aliases" className="block text-sm font-semibold">Alternative forms (optional, separated by commas)</label>
+              <Input id="g-aliases" value={form.aliases} onChange={(event) => setForm({ ...form, aliases: event.target.value })} placeholder="for example: cells" />
             </div>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={form.active} onChange={(event) => setForm({ ...form, active: event.target.checked })} className="size-4" />
-              Active (shown to Lauren)
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-3">
+              <input type="checkbox" checked={form.active} onChange={(event) => setForm({ ...form, active: event.target.checked })} className="size-5 accent-primary" />
+              <span>Active (shown to Lauren)</span>
             </label>
-            <div className="rounded-lg border bg-muted/40 p-3">
-              <p className="text-sm font-medium">Preview of what Lauren sees</p>
-              <p className="mt-1">
+            <div className="rounded-xl border border-border bg-surface p-4">
+              <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Preview of what Lauren sees</p>
+              <p className="mt-1.5">
                 …a sentence using{" "}
                 {form.term.trim() && form.definition.trim() ? (
                   <GlossaryTerm text={form.term.trim()} term={form.term.trim()} definition={form.definition.trim()} />
@@ -112,34 +114,40 @@ export function GlossaryManager({ entries, editable }: { entries: Entry[]; edita
               <Button type="button" variant="outline" onClick={() => { if (!dirty || window.confirm("Discard your changes?")) { setForm(null); setOriginal(null); } }}>
                 Cancel
               </Button>
-              {dirty ? <span className="text-sm">Unsaved changes</span> : null}
+              {dirty ? <span className="text-sm text-muted-foreground">Unsaved changes</span> : null}
             </div>
-            {result ? <p role={result.ok ? "status" : "alert"} className={result.ok ? "text-sm" : "text-sm font-medium text-destructive"}>{result.message}</p> : null}
+            {result ? (
+              <StatusToast tone={result.ok ? "success" : "error"} role={result.ok ? "status" : "alert"}>
+                {result.message}
+              </StatusToast>
+            ) : null}
           </form>
         </section>
       ) : result ? (
-        <p role={result.ok ? "status" : "alert"} className="text-sm">{result.message}</p>
+        <StatusToast tone={result.ok ? "success" : "error"} role={result.ok ? "status" : "alert"}>
+          {result.message}
+        </StatusToast>
       ) : null}
 
       <p className="text-sm text-muted-foreground">{shown.length} of {entries.length} entries</p>
-      <ul className="divide-y rounded-xl border">
+      <ul className="divide-y divide-border rounded-2xl border border-border bg-card shadow-2xs">
         {shown.map((entry) => {
           const changed = entry.isDefault && (entry.term !== entry.defaultTerm || entry.definition !== entry.defaultDefinition || entry.aliases.join("|") !== (entry.defaultAliases ?? []).join("|"));
           return (
-            <li key={entry.id} className="space-y-2 px-4 py-3">
+            <li key={entry.id} className="space-y-3 px-5 py-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold">{entry.term}</span>
-                <span className="rounded-md border px-2 py-0.5 text-xs">{entry.isDefault ? (changed ? "Default, edited" : "Default") : "Added by reviewer"}</span>
-                {!entry.active ? <span className="rounded-md border border-dashed px-2 py-0.5 text-xs">Inactive — hidden from Lauren</span> : null}
+                <span className="font-heading text-lg font-semibold text-foreground">{entry.term}</span>
+                <Badge variant={changed ? "info" : "secondary"}>{entry.isDefault ? (changed ? "Default, edited" : "Default") : "Added by reviewer"}</Badge>
+                {!entry.active ? <Badge variant="warning">Inactive — hidden from Lauren</Badge> : null}
               </div>
-              <p>{entry.definition}</p>
-              {entry.aliases.length ? <p className="text-sm">Alternative forms: {entry.aliases.join(", ")}</p> : null}
+              <p className="max-w-[66ch]">{entry.definition}</p>
+              {entry.aliases.length ? <p className="text-sm text-muted-foreground">Alternative forms: {entry.aliases.join(", ")}</p> : null}
               {entry.updatedAt ? (
                 <p className="text-sm text-muted-foreground">Last changed by {entry.updatedByName ?? "a reviewer"}, {new Date(entry.updatedAt).toLocaleString()}</p>
               ) : null}
               {changed ? <p className="text-sm text-muted-foreground">Original default: “{entry.defaultDefinition}”</p> : null}
               {editable ? (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
                   <Button type="button" size="sm" variant="outline" onClick={() => open(toForm(entry))}>Edit</Button>
                   <Button
                     type="button"
