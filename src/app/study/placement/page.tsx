@@ -120,7 +120,7 @@ export default async function PlacementPage({ searchParams }: { searchParams: Pr
                 key={entry.id}
                 href={entry.id === "all" ? "/study/placement" : `/study/placement?show=${entry.id}`}
                 aria-current={filter === entry.id ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center rounded-full border px-4 py-2 font-medium transition-colors ${filter === entry.id ? "border-primary bg-primary text-primary-foreground shadow-2xs" : "border-border bg-surface-elevated text-foreground hover:border-primary/40 hover:bg-primary-soft/60"}`}
+                className={`inline-flex min-h-11 items-center rounded-xl border px-4 py-2 font-medium transition-colors ${filter === entry.id ? "border-primary bg-primary text-primary-foreground shadow-2xs" : "border-border bg-surface-elevated text-foreground hover:border-primary/40 hover:bg-primary-soft/60"}`}
               >
                 {entry.label} {tally[entry.id]}
               </Link>

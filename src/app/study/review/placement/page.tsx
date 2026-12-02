@@ -238,7 +238,7 @@ export default async function PlacementResultsPage({ searchParams }: { searchPar
                   key={entry.id}
                   href={`/study/review/placement?${reviewerViewQuery({ ...view, learner: entry.id })}`}
                   aria-current={entry.id === learner.id ? "page" : undefined}
-                  className={`inline-flex min-h-11 items-center rounded-full border px-4 py-2 font-medium transition-colors ${entry.id === learner.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-surface-elevated text-foreground hover:border-primary/40 hover:bg-primary-soft/60"}`}
+                  className={`inline-flex min-h-11 items-center rounded-xl border px-4 py-2 font-medium transition-colors ${entry.id === learner.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-surface-elevated text-foreground hover:border-primary/40 hover:bg-primary-soft/60"}`}
                 >
                   {entry.name}
                   {entry.test ? " (test account)" : ""}
@@ -282,7 +282,7 @@ export default async function PlacementResultsPage({ searchParams }: { searchPar
                     key={entry.id}
                     href={href({ filter: entry.id })}
                     aria-current={view.filter === entry.id ? "page" : undefined}
-                    className={`inline-flex min-h-11 items-center rounded-full border px-4 py-2 font-medium transition-colors ${view.filter === entry.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-surface-elevated text-foreground hover:border-primary/40 hover:bg-primary-soft/60"}`}
+                    className={`inline-flex min-h-11 items-center rounded-xl border px-4 py-2 font-medium transition-colors ${view.filter === entry.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-surface-elevated text-foreground hover:border-primary/40 hover:bg-primary-soft/60"}`}
                   >
                     {entry.label} {gradedTally[entry.id]}
                   </Link>

@@ -72,7 +72,7 @@ export default async function ReviewQueuePage() {
           <Link href="/study/review/replies">
             <NewMessagesDot count={replies?.total} />
             Messages
-            {replies?.total ? <span aria-hidden className="inline-flex min-w-6 items-center justify-center rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">{replies.total}</span> : null}
+            {replies?.total ? <span aria-hidden className="inline-flex min-w-6 items-center justify-center rounded-sm bg-red-600 px-2 py-0.5 text-xs font-bold text-white">{replies.total}</span> : null}
             <NewMessagesText count={replies?.total} />
           </Link>
         </Button>

@@ -65,7 +65,7 @@ export default function HomePage() {
           />
           <div className="relative mx-auto w-full max-w-4xl px-5 py-16 sm:px-8 sm:py-24">
             <div className="max-w-3xl space-y-7">
-              <p className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary-soft px-4 py-1.5 text-xs font-semibold tracking-wide text-primary uppercase">
+              <p className="inline-flex items-center gap-2 rounded-sm border border-primary/25 bg-primary-soft px-4 py-1.5 text-xs font-semibold tracking-wide text-primary uppercase">
                 Quiet, thoughtful study
               </p>
               <h1 className="font-heading text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">

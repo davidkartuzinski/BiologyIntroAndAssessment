@@ -7,7 +7,7 @@ import { Sparkles } from "lucide-react";
  */
 export function NewLabel({ children = "New" }: { children?: React.ReactNode }) {
   return (
-    <span className="inline-flex min-h-7 w-fit shrink-0 items-center gap-1.5 rounded-full border border-red-700/80 bg-red-600 px-3 py-0.5 text-xs font-bold tracking-tight text-white shadow-2xs dark:border-red-300/60">
+    <span className="inline-flex min-h-7 w-fit shrink-0 items-center gap-1.5 rounded-sm border border-red-700/80 bg-red-600 px-3 py-0.5 text-xs font-bold tracking-tight text-white shadow-2xs dark:border-red-300/60">
       <Sparkles className="size-3.5 shrink-0" aria-hidden />
       <span>{children}</span>
     </span>

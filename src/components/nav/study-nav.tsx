@@ -42,7 +42,7 @@ function Count({ badge, counts }: { badge?: BadgeKey; counts: NavCounts }) {
   // New placement results: the red dot before the label, with this text for screen readers.
   if (badge === "new-placement-results") return <span className="sr-only">, {badgeText[badge](n)}</span>;
   return (
-    <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-primary px-2 py-0.5 text-xs font-semibold tabular-nums text-primary-foreground">
+    <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-sm bg-primary px-2 py-0.5 text-xs font-semibold tabular-nums text-primary-foreground">
       <span aria-hidden>{n}</span>
       <span className="sr-only">{badgeText[badge](n)}</span>
     </span>
