@@ -157,3 +157,9 @@ Decisions made by the project owner. Check here before asking again.
 - **New until Mark as read.** Opening, viewing, reloading or signing in never clears it. Items: David — new answer (an answer waiting in To review) and new reply; Lauren — new result (keyed by review id, so a re-grade is new again) and new reply. Mark as read per item, Mark all as read per list, Mark as unread for David's answers. Menu dots use the same state.
 - **Migration 0011 `read_marks` was necessary:** nothing recorded the reviewer reading an answer; `feedback_views` can only point at reviews and allows one row per review; `reply_reads` is updated in place. 0011 is append-only (latest row wins), RLS on, no policies, browser privileges revoked, insert-checked by trigger. The old tables are still read as the starting point, so items already seen stay read.
 - **List state** is in the link and remembered in a small cookie (the list choice only) so David returns to the same list.
+
+## Signed-in home page removed; profile menu in the header (2026-12-02)
+
+- **The "welcome" page** was the signed-in view of the home page ("/": Continue studying + Clerk avatar). It had no consent, role or onboarding logic. It is removed: a signed-in visitor to "/" is redirected by `src/proxy.ts` (learner → `/study`, reviewer → `/study/review`, David's choice; no role yet → `/study`, as before). Signed-out visitors still see the home page.
+- **After sign-in/sign-up** Clerk returns to "/" (ClerkProvider fallback props), so the same rule decides the landing page.
+- **Profile settings:** Clerk's standard `UserButton` (Manage account → Clerk's account page, Sign out) at the top right of the dashboard header, the one place for profile settings. Reviewer-access and AI consent stay on Settings, unchanged.

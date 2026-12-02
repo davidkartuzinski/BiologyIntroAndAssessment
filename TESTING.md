@@ -538,3 +538,15 @@ Use only the test reviewer and the test learner. On Placement Results, pick the 
 9. **Shared Review queue.** It shows a "Placement Test: To review N · Graded N" line with a link. Introductory answers are listed as before.
 10. **Learner side.** As the test learner, each question shows **Not answered**, **Submitted, waiting for David** or **Graded**. After a grade: **New result** in bold with a red edge, and the menu dot. Opening the chapter, reloading or signing in again does not clear it; **Mark as read** (or **Mark all as read**) does. Filters **All / New / Graded / Waiting** show counts. A re-grade by David makes it **New** again.
 11. **Privacy.** The learner never sees the correct option, model answer, key points, descriptors, teaching note or David's note. Withdrawn or hidden-chapter results never appear.
+
+## Round 20: no signed-in home page; profile menu in the header (local, test accounts only, 2026-12-02)
+
+**Set-up:** Terminal: stop the dev server, `rm -rf .next/dev`, `npm run dev`. Use a private browser window for each account.
+
+1. **Signed out.** Open `http://localhost:3000/`. The home page shows "Private study space … Biology study" with **Sign in** and **Create account**.
+2. **Test learner sign-in.** Sign in from the home page. You land on the **Dashboard** (`/study`), not on the home page. There is no "Continue studying" page.
+3. **Signed-in learner opens the home page.** Type `http://localhost:3000/` in the address bar. You are sent straight to `/study`.
+4. **Test reviewer.** Sign in (another private window). You land on the **Review queue** (`/study/review`). Typing `/` sends you there again.
+5. **Profile menu.** In the dashboard header, top right (next to the text-size buttons), the avatar opens a menu with **Manage account** and **Sign out**. Manage account opens Clerk's account page (name, photo, email, password, security). Sign out returns to the signed-out home page.
+6. **Consent unchanged.** As the test learner, **Settings** still shows the sharing and AI choices, as before.
+7. **Navigation unchanged.** The learner and reviewer sidebars show the same items as before.
