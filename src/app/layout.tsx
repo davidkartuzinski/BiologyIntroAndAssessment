@@ -29,8 +29,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <ClerkProvider
           appearance={{ theme: shadcn }}
-          signInFallbackRedirectUrl="/study"
-          signUpFallbackRedirectUrl="/study"
+          // Back to "/" after sign-in or sign-up: src/proxy.ts then sends each person to their dashboard by role.
+          signInFallbackRedirectUrl="/"
+          signUpFallbackRedirectUrl="/"
         >
           <TooltipProvider>{children}</TooltipProvider>
         </ClerkProvider>

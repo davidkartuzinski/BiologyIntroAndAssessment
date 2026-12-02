@@ -8,6 +8,7 @@ import { StudySidebar } from "@/components/study-sidebar";
 import { TextSizeControl } from "@/components/text-size-control";
 import { NavData } from "@/components/nav/nav-data";
 import { StudyNav } from "@/components/nav/study-nav";
+import { UserButton } from "@clerk/nextjs";
 import { Suspense } from "react";
 
 export default function StudyLayout({
@@ -23,8 +24,12 @@ export default function StudyLayout({
           <SidebarTrigger />
           <Separator orientation="vertical" className="h-4" />
           <p className="text-sm font-medium">Biology study</p>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-3">
             <TextSizeControl />
+            {/* Clerk's standard profile menu: avatar, Manage account (Clerk's account page) and Sign out. */}
+            <Suspense fallback={<div className="size-7" />}>
+              <UserButton />
+            </Suspense>
           </div>
         </header>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>

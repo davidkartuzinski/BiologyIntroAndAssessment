@@ -1,9 +1,9 @@
-import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
-import Link from "next/link";
+import { Show, SignInButton, SignUpButton } from "@clerk/nextjs";
 import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
+/** Signed-out home page. Signed-in visitors never see it: src/proxy.ts sends them to their dashboard. */
 export default function HomePage() {
   return (
     <main className="flex flex-1 items-center justify-center px-6 py-16">
@@ -27,12 +27,6 @@ export default function HomePage() {
               <SignUpButton>
                 <Button variant="outline">Create account</Button>
               </SignUpButton>
-            </Show>
-            <Show when="signed-in">
-              <Button asChild>
-                <Link href="/study">Continue studying</Link>
-              </Button>
-              <UserButton />
             </Show>
           </div>
         </Suspense>
