@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Lauren Studies butterfly mark">
+  <!-- Placeholder butterfly logo using currentColor so it adapts to light and dark themes. Replace this file with the final black-and-white butterfly SVG. -->
+  <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Upper left & right wings -->
+    <path
+      d="M32 30 C27 17, 13 10, 8 18 C4 25, 11 35, 25 35 C28 35, 30.5 33, 32 31 Z"
+      fill="currentColor"
+      fill-opacity="0.14"
+      stroke-width="2.4"
+    />
+    <path
+      d="M32 30 C37 17, 51 10, 56 18 C60 25, 53 35, 39 35 C36 35, 33.5 33, 32 31 Z"
+      fill="currentColor"
+      fill-opacity="0.14"
+      stroke-width="2.4"
+    />
+    <!-- Lower left & right wings -->
+    <path
+      d="M31 33 C21 35, 13 42, 16 49 C19 55, 28 52, 31 41 Z"
+      fill="currentColor"
+      fill-opacity="0.08"
+      stroke-width="2.4"
+    />
+    <path
+      d="M33 33 C43 35, 51 42, 48 49 C45 55, 36 52, 33 41 Z"
+      fill="currentColor"
+      fill-opacity="0.08"
+      stroke-width="2.4"
+    />
+    <!-- Delicate inner wing arcs -->
+    <path d="M23 25 C19 22, 15 22, 14 25" stroke-width="1.6" />
+    <path d="M41 25 C45 22, 49 22, 50 25" stroke-width="1.6" />
+    <!-- Body -->
+    <line x1="32" y1="21" x2="32" y2="46" stroke-width="2.8" />
+    <circle cx="32" cy="19.5" r="2.1" fill="currentColor" stroke="none" />
+    <!-- Antennae -->
+    <path d="M31 18 C29 13, 26 10, 23 10" stroke-width="1.8" />
+    <path d="M33 18 C35 13, 38 10, 41 10" stroke-width="1.8" />
+  </g>
+</svg>

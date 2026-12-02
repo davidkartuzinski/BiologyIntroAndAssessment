@@ -11,13 +11,13 @@ export function VocabularyList({
 }) {
   const Heading = headingLevel;
   return (
-    <section className="rounded-xl border bg-card p-4 sm:p-5" aria-label={title}>
-      <Heading className="mb-3 text-base font-semibold">{title}</Heading>
-      <dl className="divide-y">
+    <section className="rounded-2xl border border-border bg-card p-6 shadow-2xs" aria-label={title}>
+      <Heading className="mb-4 font-heading text-xl font-semibold text-foreground">{title}</Heading>
+      <dl className="divide-y divide-border">
         {terms.map((term) => (
-          <div key={term.id} id={`define-${term.id}`} className="grid gap-1 py-2 sm:grid-cols-[12rem_1fr] sm:gap-4">
-            <dt className="font-semibold">{term.term}</dt>
-            <dd>{term.definition}</dd>
+          <div key={term.id} id={`define-${term.id}`} className="grid gap-1.5 py-3.5 sm:grid-cols-[13rem_1fr] sm:gap-5">
+            <dt className="font-semibold text-foreground">{term.term}</dt>
+            <dd className="leading-relaxed text-foreground">{term.definition}</dd>
           </div>
         ))}
       </dl>

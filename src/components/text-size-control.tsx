@@ -42,15 +42,15 @@ export function TextSizeControl() {
   }
 
   return (
-    <fieldset className="flex items-center gap-1">
+    <fieldset className="flex items-center gap-1.5">
       <legend className="sr-only">Text size</legend>
-      <span aria-hidden className="mr-1 hidden text-sm text-muted-foreground sm:inline">
+      <span aria-hidden className="mr-1 hidden text-xs font-medium text-muted-foreground md:inline">
         Text size
       </span>
       {SIZES.map((option, index) => (
         <label
           key={option.id}
-          className="cursor-pointer rounded-md border px-2 py-1 text-sm has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring"
+          className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface-elevated px-2.5 text-foreground transition-colors hover:border-primary/40 hover:bg-primary-soft/60 has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
         >
           <input
             type="radio"
@@ -60,7 +60,7 @@ export function TextSizeControl() {
             onChange={() => choose(option.id)}
             className="sr-only"
           />
-          <span aria-hidden style={{ fontSize: `${0.8 + index * 0.15}rem` }}>
+          <span aria-hidden className="font-semibold leading-none" style={{ fontSize: `${1 + index * 0.125}rem` }}>
             A
           </span>
           <span className="sr-only">{option.label}</span>

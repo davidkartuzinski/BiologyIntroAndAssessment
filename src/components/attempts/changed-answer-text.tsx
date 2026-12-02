@@ -3,8 +3,8 @@ import { AnswerText } from "@/components/attempts/attempt-history";
 import type { AttemptSummary } from "@/lib/attempts/store";
 import { hasChanges, wordDiff, type DiffSegment } from "@/lib/attempts/word-diff";
 
-const addedClass = "rounded-sm bg-green-100 px-0.5 italic text-green-950 no-underline dark:bg-green-200";
-const removedClass = "rounded-sm bg-red-100 px-0.5 text-red-950 line-through decoration-2 dark:bg-red-200";
+const addedClass = "rounded-sm bg-success-surface px-1 italic text-success-foreground no-underline";
+const removedClass = "rounded-sm bg-error-surface px-1 text-error-foreground line-through decoration-2";
 
 function Marked({ segments }: { segments: DiffSegment[] }) {
   // React escapes the text, so learner input is rendered safely.
@@ -51,8 +51,8 @@ export function ChangedAnswerText({ attempt, previous, question }: { attempt: At
   if (!fields.some((field) => hasChanges(field.segments))) return <AnswerText attempt={attempt} question={question} />;
 
   return (
-    <div className="space-y-2">
-      <p className="flex flex-wrap items-center gap-3 text-sm" aria-label="Legend for changes since the previous attempt">
+    <div className="space-y-3">
+      <p className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground" aria-label="Legend for changes since the previous attempt">
         <span>Changes since attempt {previous.attemptNumber}:</span>
         <ins className={addedClass}>Added wording</ins>
         <del className={removedClass}>Deleted wording</del>
@@ -60,10 +60,10 @@ export function ChangedAnswerText({ attempt, previous, question }: { attempt: At
       {question.parts.length === 0 ? (
         <p>{fields[0].empty && !hasChanges(fields[0].segments) ? "(no written answer)" : <Marked segments={fields[0].segments} />}</p>
       ) : (
-        <dl className="space-y-2">
+        <dl className="space-y-3">
           {fields.map((field) => (
-            <div key={field.id}>
-              <dt className="text-sm font-medium">{field.label}</dt>
+            <div key={field.id} className="space-y-1">
+              <dt className="text-sm font-semibold">{field.label}</dt>
               <dd>{field.empty ? "(blank)" : <Marked segments={field.segments} />}</dd>
             </div>
           ))}

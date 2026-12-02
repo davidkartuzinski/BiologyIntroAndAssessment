@@ -9,6 +9,8 @@ import { MarkReadButton } from "@/components/placement/mark-read-button";
 import { RememberView } from "@/components/placement/remember-view";
 import { ChapterVisibilityButton, ConfirmMatchesButton, ReopenButton, ResultVisibilityButton } from "@/components/placement/review-buttons";
 import { ReplyThread } from "@/components/replies/reply-thread";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { StoreError, learnerDisplayName, reviewQueue, reviewableLearners, reviewerNames, type AttemptSummary } from "@/lib/attempts/store";
 import { testAccountIds } from "@/lib/auth/test-accounts";
 import { requireRole } from "@/lib/auth/viewer";
@@ -141,29 +143,30 @@ export default async function PlacementResultsPage({ searchParams }: { searchPar
     const visible = resultVisible(attempt.humanReviews, tracking?.events.get(attempt.id) ?? []);
     const override = overriddenKey(question.type, attempt, key);
     return (
-      <li key={question.id} className={`space-y-2 rounded-lg border p-3 ${item.isNew ? `${NEW_OUTLINE} font-medium` : ""}`}>
-        <div className="flex flex-wrap items-center gap-2">
+      <li key={question.id} className={`space-y-3 rounded-2xl border border-border bg-card p-5 shadow-2xs ${item.isNew ? `${NEW_OUTLINE} font-medium` : ""}`}>
+        <div className="flex flex-wrap items-center gap-2.5">
           {item.isNew ? <NewLabel>{attempt.attemptNumber > 1 ? `Revised answer · attempt ${attempt.attemptNumber}` : "New answer"}</NewLabel> : null}
-          {item.reopened ? <span className="rounded-full border border-dashed px-2 text-xs">Reopened after grading — waiting for a new answer or a new grade</span> : null}
+          {item.reopened ? <Badge variant="warning">Reopened after grading — waiting for a new answer or a new grade</Badge> : null}
           {item.list === "to_review" && learner ? (
             <MarkReadButton learnerId={learner.id} items={[{ kind: "answer", itemId: attempt.id }]} state={item.isNew ? "read" : "unread"} />
           ) : null}
         </div>
-        <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-normal text-muted-foreground">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-normal text-muted-foreground">
           <span className="font-semibold text-foreground">Ch {question.chapter} · Q{question.position}</span>
+          <span className="font-mono">{question.id}</span>
           <span>{TYPE_LABEL[question.type]}</span>
           <span>Tier: {question.tier}</span>
           <span>Skill: {question.skill}</span>
-          <span>Syllabus {question.syllabusRef}</span>
+          <span className="font-mono">Syllabus {question.syllabusRef}</span>
           <span>Submitted {new Date(attempt.submittedAt).toLocaleString()} · attempt {attempt.attemptNumber}</span>
           {item.gradedAt && item.list === "graded" ? <span>Graded {new Date(item.gradedAt).toLocaleString()}</span> : null}
         </p>
-        <p className="whitespace-pre-wrap font-normal">{question.prompt}</p>
+        <p className="max-w-[66ch] whitespace-pre-wrap font-normal">{question.prompt}</p>
         {question.image ? <PlacementImage image={question.image} url={urls.get(question.image.path)} /> : null}
         {question.type === "multiple_choice" ? (
-          <ul className="space-y-1 text-sm font-normal">
+          <ul className="space-y-1.5 text-sm font-normal">
             {(question.options ?? []).map((option) => (
-              <li key={option.id} className={option.id === key?.correctOption ? "font-semibold" : undefined}>
+              <li key={option.id} className={option.id === key?.correctOption ? "font-semibold text-success-foreground" : undefined}>
                 {option.id}) {option.text ?? "(picture)"} {option.id === key?.correctOption ? "✓ correct" : ""}
                 {option.image ? <PlacementImage image={option.image} url={urls.get(option.image.path)} small /> : null}
               </li>
@@ -171,40 +174,40 @@ export default async function PlacementResultsPage({ searchParams }: { searchPar
           </ul>
         ) : null}
         <p className="text-sm font-normal">
-          <span className="font-medium">{learner?.name}&apos;s answer: </span>
+          <span className="font-semibold">{learner?.name}&apos;s answer: </span>
           <span className="whitespace-pre-wrap">{describeAnswer(question, attempt.answer)}</span>
         </p>
-        <p className="flex flex-wrap items-center gap-2 text-sm font-normal">
-          {question.type === "multiple_choice" ? <span className="rounded border px-2 py-0.5">{HINT[keyMatch(attempt.answer, key)]}</span> : null}
-          <span className="rounded border px-2 py-0.5">Result: {RESULT_LABEL[reviewerResult(question.type, attempt)]}</span>
-          {override ? <span className="rounded border border-amber-600 px-2 py-0.5">Overridden by David (key said {override})</span> : null}
+        <div className="flex flex-wrap items-center gap-2.5 text-sm font-normal">
+          {question.type === "multiple_choice" ? <Badge variant="outline">{HINT[keyMatch(attempt.answer, key)]}</Badge> : null}
+          <Badge variant="secondary">Result: {RESULT_LABEL[reviewerResult(question.type, attempt)]}</Badge>
+          {override ? <Badge variant="warning">Overridden by David (key said {override})</Badge> : null}
           {attempt.humanReviews.length ? (
-            <span className="rounded border px-2 py-0.5">{visible ? `Visible to ${learner?.name}` : "Withdrawn — hidden"}</span>
+            <Badge variant={visible ? "success" : "warning"}>{visible ? `Visible to ${learner?.name}` : "Withdrawn — hidden"}</Badge>
           ) : (
-            <span className="rounded border px-2 py-0.5">Hidden until reviewed</span>
+            <Badge variant="outline">Hidden until reviewed</Badge>
           )}
-          <Link href={`/study/review/${attempt.id}`} className="underline underline-offset-4">
+          <Link href={`/study/review/${attempt.id}`} className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">
             {attempt.humanReviews.length ? "Change grade" : "Review this answer"}
           </Link>
-        </p>
+        </div>
         {attempt.humanReviews.length ? <ResultVisibilityButton attemptId={attempt.id} visible={visible} /> : null}
         {key ? (
-          <details className="rounded-md border border-amber-500/50 p-2 text-sm font-normal">
-            <summary className="cursor-pointer font-medium">Private key — never shown to Lauren</summary>
-            <div className="mt-2 space-y-1">
-              <p><span className="font-medium">Model answer:</span> {key.modelAnswer}</p>
-              <p className="font-medium">Key points:</p>
-              <ul className="list-disc pl-6">{key.keyPoints.map((point) => <li key={point}>{point}</li>)}</ul>
+          <details className="rounded-xl border border-warning-border bg-warning-surface/80 p-3.5 text-sm font-normal text-warning-foreground">
+            <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Private key — never shown to Lauren</summary>
+            <div className="mt-2.5 space-y-1.5">
+              <p><span className="font-semibold">Model answer:</span> {key.modelAnswer}</p>
+              <p className="font-semibold">Key points:</p>
+              <ul className="list-disc space-y-1 pl-6">{key.keyPoints.map((point) => <li key={point}>{point}</li>)}</ul>
               {key.misconceptions.length ? (
                 <>
-                  <p className="font-medium">Misconceptions:</p>
-                  <ul className="list-disc pl-6">{key.misconceptions.map((entry) => <li key={entry}>{entry}</li>)}</ul>
+                  <p className="font-semibold">Misconceptions:</p>
+                  <ul className="list-disc space-y-1 pl-6">{key.misconceptions.map((entry) => <li key={entry}>{entry}</li>)}</ul>
                 </>
               ) : null}
-              <p><span className="font-medium">{DESCRIPTOR_LABELS.clear}:</span> {key.descriptors.clear}</p>
-              <p><span className="font-medium">{DESCRIPTOR_LABELS.developing}:</span> {key.descriptors.developing}</p>
-              <p><span className="font-medium">{DESCRIPTOR_LABELS.revisit}:</span> {key.descriptors.revisit}</p>
-              <p><span className="font-medium">Teaching note:</span> {key.teachingNote}</p>
+              <p><span className="font-semibold">{DESCRIPTOR_LABELS.clear}:</span> {key.descriptors.clear}</p>
+              <p><span className="font-semibold">{DESCRIPTOR_LABELS.developing}:</span> {key.descriptors.developing}</p>
+              <p><span className="font-semibold">{DESCRIPTOR_LABELS.revisit}:</span> {key.descriptors.revisit}</p>
+              <p><span className="font-semibold">Teaching note:</span> {key.teachingNote}</p>
             </div>
           </details>
         ) : null}
@@ -217,25 +220,25 @@ export default async function PlacementResultsPage({ searchParams }: { searchPar
       title="Placement Results"
       intro="Each answer is in one list: To review (oldest first), Graded, or Not answered. A result is visible to Lauren as soon as you grade it — only right / wrong / didn't know or your outcome label, never the key or your notes. You can withdraw any result. “New” stays until you press Mark as read."
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href="/study/review" className="underline underline-offset-4">← Review queue</Link>
+      <div className="flex flex-wrap items-center gap-4">
+        <Link href="/study/review" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">← Review queue</Link>
         <FreshOnShow label="Check for new submissions" />
       </div>
-      {problem ? <p role="alert">{problem}</p> : null}
-      {!problem && questions === null ? <p role="status">The placement test is not set up yet (migration 0008).</p> : null}
-      {questions && learners.length === 0 ? <p>No learners are assigned to you, or a learner has not allowed reviewer access.</p> : null}
+      {problem ? <Alert tone="error" role="alert">{problem}</Alert> : null}
+      {!problem && questions === null ? <Alert tone="info" role="status">The placement test is not set up yet (migration 0008).</Alert> : null}
+      {questions && learners.length === 0 ? <p className="text-muted-foreground">No learners are assigned to you, or a learner has not allowed reviewer access.</p> : null}
       {learner ? (
         <>
           <RememberView query={reviewerViewQuery({ ...view, learner: learner.id })} />
           {learners.length > 1 ? (
             <nav aria-label="Learner" className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="font-medium">Learner:</span>
+              <span className="font-semibold">Learner:</span>
               {learners.map((entry) => (
                 <Link
                   key={entry.id}
                   href={`/study/review/placement?${reviewerViewQuery({ ...view, learner: entry.id })}`}
                   aria-current={entry.id === learner.id ? "page" : undefined}
-                  className={`rounded-full border px-3 py-1 ${entry.id === learner.id ? "border-foreground bg-foreground text-background" : ""}`}
+                  className={`inline-flex min-h-11 items-center rounded-full border px-4 py-2 font-medium transition-colors ${entry.id === learner.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-surface-elevated text-foreground hover:border-primary/40 hover:bg-primary-soft/60"}`}
                 >
                   {entry.name}
                   {entry.test ? " (test account)" : ""}
@@ -243,17 +246,17 @@ export default async function PlacementResultsPage({ searchParams }: { searchPar
               ))}
             </nav>
           ) : null}
-          <h2 className="flex flex-wrap items-center gap-2 text-xl font-semibold">
+          <h2 className="flex flex-wrap items-center gap-2.5 font-heading text-2xl font-semibold">
             {learner.name}
-            {learner.test ? <span className="rounded-full border border-dashed px-2 py-0.5 text-sm font-normal">Test account — excluded from summaries and exports</span> : null}
+            {learner.test ? <Badge variant="warning">Test account — excluded from summaries and exports</Badge> : null}
           </h2>
-          <nav aria-label="Lists" className="flex flex-wrap gap-2">
+          <nav aria-label="Lists" className="flex flex-wrap gap-2.5">
             {(Object.keys(LIST_LABEL) as ReviewerView["list"][]).map((list) => (
               <Link
                 key={list}
                 href={href({ list })}
                 aria-current={view.list === list ? "page" : undefined}
-                className={`rounded-md border px-3 py-1.5 text-sm font-medium ${view.list === list ? "border-foreground bg-foreground text-background" : ""}`}
+                className={`inline-flex min-h-11 items-center rounded-xl border px-4 py-2 text-sm font-semibold transition-colors ${view.list === list ? "border-primary bg-primary text-primary-foreground shadow-2xs" : "border-border bg-surface-elevated text-foreground hover:border-primary/40 hover:bg-primary-soft/60"}`}
               >
                 {LIST_LABEL[list]} {counts[list]}
                 {list === "to_review" && newAnswers.length ? ` · ${newAnswers.length} new` : ""}
@@ -262,48 +265,48 @@ export default async function PlacementResultsPage({ searchParams }: { searchPar
           </nav>
 
           {view.list === "to_review" ? (
-            <section className="space-y-2" aria-label="To review">
-              <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                Oldest submission first. Grading an answer moves it to Graded.
+            <section className="space-y-3" aria-label="To review">
+              <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+                <span>Oldest submission first. Grading an answer moves it to Graded.</span>
                 {newAnswers.length ? <MarkReadButton learnerId={learner.id} items={newAnswers.map((item) => ({ kind: "answer" as const, itemId: item.attempt.id }))} label="Mark all as read" /> : null}
-              </p>
-              {lists.toReview.length ? <ol className="space-y-3">{lists.toReview.map(card)}</ol> : <p>Nothing to review.</p>}
+              </div>
+              {lists.toReview.length ? <ol className="space-y-4">{lists.toReview.map(card)}</ol> : <p className="text-muted-foreground">Nothing to review.</p>}
             </section>
           ) : null}
 
           {view.list === "graded" ? (
-            <section className="space-y-2" aria-label="Graded">
+            <section className="space-y-3" aria-label="Graded">
               <nav aria-label="Filter" className="flex flex-wrap gap-2 text-sm">
                 {GRADED_FILTERS.map((entry) => (
                   <Link
                     key={entry.id}
                     href={href({ filter: entry.id })}
                     aria-current={view.filter === entry.id ? "page" : undefined}
-                    className={`rounded-full border px-3 py-1 ${view.filter === entry.id ? "border-foreground bg-foreground text-background" : ""}`}
+                    className={`inline-flex min-h-11 items-center rounded-full border px-4 py-2 font-medium transition-colors ${view.filter === entry.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-surface-elevated text-foreground hover:border-primary/40 hover:bg-primary-soft/60"}`}
                   >
                     {entry.label} {gradedTally[entry.id]}
                   </Link>
                 ))}
               </nav>
-              <p className="flex flex-wrap gap-3 text-sm">
-                Sort:
-                <Link href={href({ sort: "question" })} aria-current={view.sort === "question" ? "page" : undefined} className={view.sort === "question" ? "font-semibold" : "underline underline-offset-4"}>Question order</Link>
-                <Link href={href({ sort: "graded" })} aria-current={view.sort === "graded" ? "page" : undefined} className={view.sort === "graded" ? "font-semibold" : "underline underline-offset-4"}>Recently graded first</Link>
+              <p className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+                <span>Sort:</span>
+                <Link href={href({ sort: "question" })} aria-current={view.sort === "question" ? "page" : undefined} className={view.sort === "question" ? "inline-flex min-h-11 items-center font-semibold text-foreground" : "inline-flex min-h-11 items-center text-primary underline underline-offset-4"}>Question order</Link>
+                <Link href={href({ sort: "graded" })} aria-current={view.sort === "graded" ? "page" : undefined} className={view.sort === "graded" ? "inline-flex min-h-11 items-center font-semibold text-foreground" : "inline-flex min-h-11 items-center text-primary underline underline-offset-4"}>Recently graded first</Link>
               </p>
-              {gradedShown.length ? <ol className="space-y-3">{gradedShown.map(card)}</ol> : <p>No graded answers{view.filter === "all" ? "" : " in this filter"}.</p>}
+              {gradedShown.length ? <ol className="space-y-4">{gradedShown.map(card)}</ol> : <p className="text-muted-foreground">No graded answers{view.filter === "all" ? "" : " in this filter"}.</p>}
             </section>
           ) : null}
 
           {view.list === "not_answered" ? (
-            <section className="space-y-2" aria-label="Not answered">
+            <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-2xs" aria-label="Not answered">
               <p className="text-sm text-muted-foreground">Questions {learner.name} has not submitted yet ({lists.notAnswered.length} of {all.length}).</p>
-              <ul className="space-y-1">
+              <ul className="space-y-2">
                 {topics.map((topic) => {
                   const missing = lists.notAnswered.filter((question) => question.chapter === topic.number);
                   if (missing.length === 0) return null;
                   return (
                     <li key={topic.number}>
-                      <span className="font-medium">Chapter {topic.number}</span>
+                      <span className="font-semibold">Chapter {topic.number}</span>
                       {open.has(topic.number) ? "" : ` (hidden from ${learner.name})`}: {missing.map((question) => `Q${question.position}`).join(", ")}
                     </li>
                   );
@@ -313,21 +316,21 @@ export default async function PlacementResultsPage({ searchParams }: { searchPar
           ) : null}
 
           {view.list === "replies" ? (
-            <section className="space-y-3" aria-label="Replies">
-              <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                Placement questions with messages from {learner.name} that you have not marked read.
+            <section className="space-y-4" aria-label="Replies">
+              <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+                <span>Placement questions with messages from {learner.name} that you have not marked read.</span>
                 {unreadReplyIds.length ? <MarkReadButton learnerId={learner.id} items={unreadReplyIds} label="Mark all as read" /> : null}
-              </p>
-              {replyQuestions.length === 0 ? <p>No new messages.</p> : null}
+              </div>
+              {replyQuestions.length === 0 ? <p className="text-muted-foreground">No new messages.</p> : null}
               {replyQuestions.map((question) => {
                 const thread = threadFor(question);
                 const attempt = tracking?.latest.get(question.id);
                 return (
-                  <article key={question.id} className={`space-y-2 rounded-lg border p-3 ${NEW_OUTLINE}`}>
-                    <p className="flex flex-wrap items-center gap-2 font-medium">
+                  <article key={question.id} className={`space-y-3 rounded-2xl border border-border bg-card p-5 shadow-2xs ${NEW_OUTLINE}`}>
+                    <p className="flex flex-wrap items-center gap-2.5 font-semibold">
                       <NewLabel>New reply</NewLabel>
-                      Ch {question.chapter} · Q{question.position}
-                      {attempt ? <Link href={`/study/review/${attempt.id}`} className="font-normal underline underline-offset-4">Open the question</Link> : <span className="text-sm font-normal text-muted-foreground">(not answered yet)</span>}
+                      <span>Ch {question.chapter} · Q{question.position}</span>
+                      {attempt ? <Link href={`/study/review/${attempt.id}`} className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">Open the question</Link> : <span className="text-sm font-normal text-muted-foreground">(not answered yet)</span>}
                     </p>
                     <p className="whitespace-pre-wrap text-sm">{question.prompt}</p>
                     {thread ? (
@@ -339,9 +342,9 @@ export default async function PlacementResultsPage({ searchParams }: { searchPar
             </section>
           ) : null}
 
-          <section className="space-y-2">
-            <h2 className="text-lg font-semibold">Chapters</h2>
-            <ol className="space-y-2">
+          <section className="space-y-3">
+            <h2 className="font-heading text-2xl font-semibold">Chapters</h2>
+            <ol className="space-y-3">
               {topics.map((topic) => {
                 const inChapter = all.filter((question) => question.chapter === topic.number);
                 if (inChapter.length === 0 || !tracking) return null;
@@ -356,23 +359,23 @@ export default async function PlacementResultsPage({ searchParams }: { searchPar
                   `${entry.correct} correct · ${entry.incorrect} incorrect · ${entry.dontKnow} I don't know · ${entry.written} written reviewed · ${entry.notReviewed} to review · ${entry.notAnswered} not answered`;
                 return (
                   <li key={topic.number}>
-                    <details className="rounded-xl border p-4">
-                      <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
-                        <span className="flex flex-wrap items-center gap-2 font-semibold">
-                          {topic.number}. {topic.title}
-                          <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${open.has(topic.number) ? "border-green-700 bg-green-100 text-green-950" : "border-dashed text-muted-foreground"}`}>
+                    <details className="rounded-2xl border border-border bg-card p-5 shadow-2xs">
+                      <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2.5">
+                        <span className="flex flex-wrap items-center gap-2.5 font-semibold">
+                          <span>{topic.number}. {topic.title}</span>
+                          <Badge variant={open.has(topic.number) ? "success" : "outline"}>
                             {open.has(topic.number) ? `Visible to ${learner.name}` : `Hidden from ${learner.name}`}
-                          </span>
+                          </Badge>
                         </span>
-                        <span className="text-sm">
+                        <span className="text-sm text-muted-foreground">
                           {submittedCount} of {rows.length} submitted{state.submitted ? " · chapter submitted" : state.reopenedAt ? " · reopened" : ""}
                           {` · ${toReview} to review · ${visibleCount} of ${rows.length} results visible to ${learner.name}`}
                         </span>
                       </summary>
-                      <div className="mt-3 space-y-3">
+                      <div className="mt-4 space-y-4">
                         {learner.test ? null : (
-                          <div className="space-y-1 text-sm">
-                            <p className="font-medium">{counts(summary.all)}</p>
+                          <div className="space-y-1.5 text-sm">
+                            <p className="font-semibold text-foreground">{counts(summary.all)}</p>
                             {summary.byTier.map((entry) => <p key={entry.tier}>{entry.tier === "core" ? "Core" : "Supplement"}: {counts(entry)}</p>)}
                             <p className="text-muted-foreground">By skill: {summary.bySkill.map((entry) => `${entry.skill} ${entry.correct}/${entry.total} correct, ${entry.dontKnow} didn't know`).join(" · ")}</p>
                           </div>

@@ -42,7 +42,7 @@ function Count({ badge, counts }: { badge?: BadgeKey; counts: NavCounts }) {
   // New placement results: the red dot before the label, with this text for screen readers.
   if (badge === "new-placement-results") return <span className="sr-only">, {badgeText[badge](n)}</span>;
   return (
-    <span className="ml-auto rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
+    <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-primary px-2 py-0.5 text-xs font-semibold tabular-nums text-primary-foreground">
       <span aria-hidden>{n}</span>
       <span className="sr-only">{badgeText[badge](n)}</span>
     </span>
@@ -73,7 +73,7 @@ function Tree({ pathname, role, counts, hiddenIds = [] }: { pathname: string | n
     nodes.map((node) => {
       if (node.kind === "label") {
         return (
-          <li key={node.id} className="px-2 pt-2 pb-1 text-xs font-semibold tracking-wide text-sidebar-foreground/70 uppercase" aria-hidden={false}>
+          <li key={node.id} className="px-2.5 pt-3 pb-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase" aria-hidden={false}>
             {node.label}
           </li>
         );
@@ -86,8 +86,8 @@ function Tree({ pathname, role, counts, hiddenIds = [] }: { pathname: string | n
                 {node.badge === "unread-messages" ? <NewMessagesDot count={counts["unread-messages"]} /> : null}
                 {node.badge === "new-placement-results" ? <NewMessagesDot count={counts["new-placement-results"]} /> : null}
                 <span>{node.label}</span>
-                {node.placeholder && node.id !== "library" ? <span className="ml-auto text-xs text-sidebar-foreground/70">Coming soon</span> : null}
-                {node.id === "library" ? <span className="ml-auto text-xs text-sidebar-foreground/70">Later</span> : null}
+                {node.placeholder && node.id !== "library" ? <span className="ml-auto text-xs text-muted-foreground">Soon</span> : null}
+                {node.id === "library" ? <span className="ml-auto text-xs text-muted-foreground">Later</span> : null}
                 <Count badge={node.badge} counts={counts} />
               </Link>
             </SidebarMenuSubButton>
@@ -114,7 +114,7 @@ function Tree({ pathname, role, counts, hiddenIds = [] }: { pathname: string | n
     });
 
   return (
-    <SidebarMenu>
+    <SidebarMenu className="gap-1">
       {nav.map((node) => {
         if (node.kind === "link") {
           return (

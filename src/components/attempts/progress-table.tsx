@@ -17,13 +17,13 @@ export function ProgressTable({ rows, assessmentHref, unread = [], reviewIdByQue
   reviewIdByQuestion: Map<string, string>;
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border">
-      <table className="w-full text-left">
-        <thead className="bg-muted/60">
+    <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-2xs">
+      <table className="w-full text-left text-sm">
+        <thead className="bg-muted/70 text-foreground">
           <tr>
-            <th scope="col" className="px-3 py-2">Question</th>
-            <th scope="col" className="px-3 py-2">Status</th>
-            <th scope="col" className="px-3 py-2 text-right">Attempts</th>
+            <th scope="col" className="px-4 py-3.5 font-semibold">Question</th>
+            <th scope="col" className="px-4 py-3.5 font-semibold">Status</th>
+            <th scope="col" className="px-4 py-3.5 text-right font-semibold">Attempts</th>
           </tr>
         </thead>
         <tbody>
@@ -31,21 +31,26 @@ export function ProgressTable({ rows, assessmentHref, unread = [], reviewIdByQue
             const reviewId = reviewIdByQuestion.get(row.questionId);
             const isNew = reviewId ? unread.includes(reviewId) : false;
             return (
-              <tr key={row.questionId} className="border-t align-top">
-                <th scope="row" className="px-3 py-2 font-medium">
-                  <Link href={`${assessmentHref}#${row.questionId}`} className="underline underline-offset-4">
+              <tr key={row.questionId} className="border-t border-border align-top transition-colors hover:bg-muted/30">
+                <th scope="row" className="px-4 py-3.5 font-medium">
+                  <Link
+                    href={`${assessmentHref}#${row.questionId}`}
+                    className="inline-flex min-h-11 items-center text-primary underline decoration-primary/50 underline-offset-4 hover:decoration-primary"
+                  >
                     {row.number}. {row.title}
                   </Link>
                 </th>
-                <td className="space-y-1 px-3 py-2">
+                <td className="space-y-2 px-4 py-3.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <ReviewStatusBadge state={rowState(row)} prefix={row.state === "reviewed" ? "Reviewed: " : undefined} />
                     {isNew ? <NewLabel>New feedback</NewLabel> : null}
                   </div>
-                  {row.state === "reviewed" && row.outcome && LEARNER_OUTCOME_MESSAGE[row.outcome] ? <p className="text-sm">{LEARNER_OUTCOME_MESSAGE[row.outcome]}</p> : null}
-                  {row.anotherAttemptSuggested ? <p className="text-sm font-medium">Another attempt suggested</p> : null}
+                  {row.state === "reviewed" && row.outcome && LEARNER_OUTCOME_MESSAGE[row.outcome] ? (
+                    <p className="text-sm text-foreground">{LEARNER_OUTCOME_MESSAGE[row.outcome]}</p>
+                  ) : null}
+                  {row.anotherAttemptSuggested ? <p className="text-sm font-semibold text-warning-foreground">Another attempt suggested</p> : null}
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums">{row.attempts}</td>
+                <td className="px-4 py-3.5 text-right font-mono tabular-nums text-muted-foreground">{row.attempts}</td>
               </tr>
             );
           })}

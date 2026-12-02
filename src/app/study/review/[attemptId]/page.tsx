@@ -9,6 +9,7 @@ import { PhotoLinkButton } from "@/components/attempts/photo-link-button";
 import { FlagForm, ReviewForm } from "@/components/attempts/review-forms";
 import { ContentBlocks } from "@/components/content/blocks";
 import { PageShell } from "@/components/page-shell";
+import { Alert } from "@/components/ui/alert";
 import { requireRole } from "@/lib/auth/viewer";
 import { attachmentsForAttempt, attemptForReviewer, attemptsForQuestion, learnerDisplayName, reviewerNames } from "@/lib/attempts/store";
 import { ReplyThread } from "@/components/replies/reply-thread";
@@ -51,33 +52,35 @@ export default async function ReviewDetailPage({ params }: PageProps<"/study/rev
 
   return (
     <PageShell eyebrow={newer ? `Attempt ${attempt.attemptNumber} — superseded by attempt ${newer}` : `Attempt ${attempt.attemptNumber} — latest submission`} title={`Q${question.number}. ${question.title}`}>
-      <Link href="/study/review" className="underline underline-offset-4">← Review queue</Link>
-      <FreshOnShow label="Check for newer submissions" />
+      <div className="flex flex-wrap items-center gap-4">
+        <Link href="/study/review" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">← Review queue</Link>
+        <FreshOnShow label="Check for newer submissions" />
+      </div>
       {latest ? (
-        <p role="alert" className="rounded-lg border border-amber-500/50 bg-amber-50 px-4 py-3 dark:bg-amber-950/30">
+        <Alert tone="warning" role="alert">
           This is not Lauren’s latest answer. Attempt {latest.attemptNumber} was submitted {new Date(latest.submittedAt).toLocaleString()}.{" "}
-          <Link href={`/study/review/${latest.id}`} className="font-medium underline underline-offset-4">Review the latest attempt</Link>
-        </p>
+          <Link href={`/study/review/${latest.id}`} className="font-semibold underline underline-offset-4">Review the latest attempt</Link>
+        </Alert>
       ) : null}
-      <section className="space-y-2 rounded-xl border p-5">
-        <h2 className="text-lg font-semibold">Question</h2>
+      <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-2xs">
+        <h2 className="font-heading text-xl font-semibold">Question</h2>
         <ContentBlocks blocks={question.prompt} unit={unit} />
-        <p className="text-sm">
+        <p className="text-sm text-muted-foreground">
           Taught in{" "}
           {question.teachingReferences.map((reference) => (
-            <Link key={`${reference.sectionId}${reference.blockId}`} className="mr-2 underline" href={sectionHref(unit.id, reference.sectionId, reference.blockId)}>
+            <Link key={`${reference.sectionId}${reference.blockId}`} className="mr-3 font-medium text-primary underline underline-offset-4" href={sectionHref(unit.id, reference.sectionId, reference.blockId)}>
               Section {unit.sections.find((section) => section.id === reference.sectionId)?.letter}
             </Link>
           ))}
         </p>
       </section>
-      <section className="space-y-2 rounded-xl border p-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-semibold">Lauren’s answer — attempt {attempt.attemptNumber}{newer ? "" : " (latest submission)"}</h2>
+      <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 className="font-heading text-xl font-semibold">Lauren’s answer — attempt {attempt.attemptNumber}{newer ? "" : " (latest submission)"}</h2>
           {!newer && attempt.humanReviews.length === 0 ? <NewLabel>{attempt.attemptNumber > 1 ? "Revised answer — not reviewed yet" : "New answer — not reviewed yet"}</NewLabel> : null}
           <StatusBadge attempt={attempt} />
         </div>
-        <p className="text-sm">Submitted {new Date(attempt.submittedAt).toLocaleString()}</p>
+        <p className="text-sm text-muted-foreground">Submitted {new Date(attempt.submittedAt).toLocaleString()}</p>
         <ChangedAnswerText
           attempt={attempt}
           previous={history.find((other) => other.attemptNumber === attempt.attemptNumber - 1)}
@@ -87,58 +90,58 @@ export default async function ReviewDetailPage({ params }: PageProps<"/study/rev
       </section>
       {/* Both panels read from the same attempt as the answer and photos above. */}
       <div className="grid gap-4 sm:grid-cols-2">
-        <section className="space-y-1 rounded-xl border-2 border-foreground/70 bg-background p-4" aria-labelledby="support-heading">
-          <h2 id="support-heading" className="text-base font-semibold">Support used</h2>
-          <p className="text-lg font-medium">{describeSupport(attempt.assistance)}</p>
+        <section className="space-y-1.5 rounded-2xl border border-border bg-card p-5 shadow-2xs" aria-labelledby="support-heading">
+          <h2 id="support-heading" className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Support used</h2>
+          <p className="text-lg font-semibold text-foreground">{describeSupport(attempt.assistance)}</p>
         </section>
-        <section className="space-y-1 rounded-xl border-2 border-foreground/70 bg-background p-4" aria-labelledby="unclear-heading">
-          <h2 id="unclear-heading" className="text-base font-semibold">Word or phrase Lauren found unclear</h2>
+        <section className="space-y-1.5 rounded-2xl border border-border bg-card p-5 shadow-2xs" aria-labelledby="unclear-heading">
+          <h2 id="unclear-heading" className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Word or phrase Lauren found unclear</h2>
           {attempt.unclearWords ? (
-            <p className="whitespace-pre-wrap text-lg">{attempt.unclearWords}</p>
+            <p className="whitespace-pre-wrap text-lg text-foreground">{attempt.unclearWords}</p>
           ) : (
-            <p className="text-sm">None recorded</p>
+            <p className="text-sm text-muted-foreground">None recorded</p>
           )}
         </section>
       </div>
       {previous.length > 0 ? (
-        <details className="rounded-xl border p-5">
-          <summary className="cursor-pointer font-semibold">Previous attempts — history only ({previous.length})</summary>
+        <details className="rounded-2xl border border-border bg-card p-5 shadow-2xs">
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-foreground">Previous attempts — history only ({previous.length})</summary>
           <ol className="mt-3 space-y-4">
             {previous.map((older) => (
-              <li key={older.id} className="space-y-1 border-t pt-3">
+              <li key={older.id} className="space-y-2 border-t border-border pt-4">
                 <p className="text-sm text-muted-foreground">
                   Attempt {older.attemptNumber} · {new Date(older.submittedAt).toLocaleString()} · superseded by attempt {attempt.attemptNumber}
                   {" · "}support: {describeSupport(older.assistance)}
                 </p>
                 {older.humanReviews[0] ? <ReviewStatusBadge state={older.humanReviews[0].outcome} prefix="Reviewed then: " /> : null}
                 <AnswerText attempt={older} question={question} />
-                {older.humanReviews[0]?.comments ? <p className="text-sm">Feedback then: {older.humanReviews[0].comments}</p> : null}
+                {older.humanReviews[0]?.comments ? <p className="text-sm text-muted-foreground">Feedback then: {older.humanReviews[0].comments}</p> : null}
               </li>
             ))}
           </ol>
         </details>
       ) : null}
       {guidance ? (
-        <section className="space-y-2 rounded-xl border border-amber-500/50 p-5">
-          <h2 className="text-lg font-semibold">Private marking guidance</h2>
+        <section className="space-y-2.5 rounded-2xl border border-warning-border border-l-4 border-l-warning bg-warning-surface p-6 text-warning-foreground">
+          <h2 className="font-heading text-xl font-semibold">Private marking guidance</h2>
           <p>{guidance.evidenceOfUnderstanding}</p>
-          {guidance.cautions.length ? <ul className="list-disc pl-6">{guidance.cautions.map((caution) => <li key={caution}>{caution}</li>)}</ul> : null}
+          {guidance.cautions.length ? <ul className="list-disc space-y-1 pl-6">{guidance.cautions.map((caution) => <li key={caution}>{caution}</li>)}</ul> : null}
         </section>
       ) : null}
       {attempt.aiFeedback.length > 0 ? (
-      <section className="space-y-3 rounded-xl border p-5">
-        <h2 className="text-lg font-semibold">AI feedback</h2>
+      <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-2xs">
+        <h2 className="font-heading text-xl font-semibold">AI feedback</h2>
         {attempt.aiFeedback.map((entry) => (
-          <div key={entry.id} className="space-y-2 border-t pt-2">
-            <p className="text-sm">{statusLabel[entry.status]} · {entry.modelId} · {new Date(entry.createdAt).toLocaleString()}</p>
-            <pre className="overflow-x-auto whitespace-pre-wrap text-sm">{JSON.stringify(entry.feedback, null, 2)}</pre>
+          <div key={entry.id} className="space-y-3 border-t border-border pt-3">
+            <p className="text-sm text-muted-foreground">{statusLabel[entry.status]} · <span className="font-mono">{entry.modelId}</span> · {new Date(entry.createdAt).toLocaleString()}</p>
+            <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl bg-muted/50 p-4 font-mono text-xs">{JSON.stringify(entry.feedback, null, 2)}</pre>
             <FlagForm aiFeedbackId={entry.id} />
           </div>
         ))}
       </section>
       ) : null}
-      <section className="space-y-3 rounded-xl border p-5">
-        <h2 className="text-lg font-semibold">Human reviews</h2>
+      <section className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-2xs">
+        <h2 className="font-heading text-xl font-semibold">Human reviews</h2>
         {attempt.humanReviews.length === 0 ? <ReviewStatusBadge state="awaiting_review" /> : null}
         {attempt.humanReviews.map((review) => (
           <ReviewResultPanel
@@ -150,7 +153,7 @@ export default async function ReviewDetailPage({ params }: PageProps<"/study/rev
           />
         ))}
         {latest ? (
-          <p className="text-sm">Reviews are recorded on the latest attempt only.</p>
+          <p className="text-sm text-muted-foreground">Reviews are recorded on the latest attempt only.</p>
         ) : (
           <ReviewForm attemptId={attempt.id} isReflection={question.isReflection} />
         )}

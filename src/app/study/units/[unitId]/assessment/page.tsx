@@ -4,6 +4,7 @@ import { ContentBlocks } from "@/components/content/blocks";
 import { glossaryForPage } from "@/lib/glossary/linker";
 import { Citations } from "@/components/content/citations";
 import { PageShell } from "@/components/page-shell";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { AnswerForm } from "@/components/attempts/answer-form";
 import { AttemptHistory } from "@/components/attempts/attempt-history";
@@ -75,25 +76,25 @@ export default async function AssessmentPage({ params }: PageProps<"/study/units
 
   return (
     <PageShell eyebrow={unit.subtitle} title={assessment.title}>
-      <p role="status" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">{notice}</p>
+      <Alert tone="info" role="status">{notice}</Alert>
       {work ? <FreshOnShow /> : null}
       {work?.progress.ok && work.progress.unread?.length ? <MarkFeedbackSeen reviewIds={work.progress.unread} /> : null}
       <ContentBlocks blocks={assessment.introduction} unit={unit} linker={linker} />
-      <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Support labels</h2>
-        <ul className="list-disc pl-6">
-          {assessment.supportLabels.map((label) => <li key={label.code}><span className="font-semibold">{label.code}:</span> {label.meaning}</li>)}
+      <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-2xs">
+        <h2 className="font-heading text-xl font-semibold">Support labels</h2>
+        <ul className="max-w-[66ch] list-disc space-y-1.5 pl-6">
+          {assessment.supportLabels.map((label) => <li key={label.code}><span className="font-mono font-semibold">{label.code}:</span> {label.meaning}</li>)}
         </ul>
       </section>
-      <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Instructions used below</h2>
-        <ul className="list-disc pl-6">
+      <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-2xs">
+        <h2 className="font-heading text-xl font-semibold">Instructions used below</h2>
+        <ul className="max-w-[66ch] list-disc space-y-1.5 pl-6">
           {assessment.commandWords.items.map((item) => <li key={item.word}><span className="font-semibold">{item.word}:</span> {linker.render(item.meaning)}</li>)}
         </ul>
-        <p>These meanings are consistent with the syllabus’s command-word guidance.</p>
+        <p className="text-muted-foreground">These meanings are consistent with the syllabus’s command-word guidance.</p>
         <Citations citations={[{ kind: "syllabus", refId: assessment.commandWords.syllabusReferenceId }]} unit={unit} />
       </section>
-      <h2 className="text-2xl font-semibold">Questions</h2>
+      <h2 className="font-heading text-2xl font-semibold">Questions</h2>
       {assessment.questions.map((question) => {
         const questionAttempts = work?.attempts.filter((attempt) => attempt.questionId === question.id) ?? [];
         const latestAttempt = questionAttempts.reduce<AttemptSummary | null>((best, attempt) => (!best || attempt.attemptNumber > best.attemptNumber ? attempt : best), null);
@@ -108,16 +109,16 @@ export default async function AssessmentPage({ params }: PageProps<"/study/units
             )
           : null;
         return (
-        <article key={question.id} id={question.id} className="scroll-mt-20 space-y-3 rounded-xl border p-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-lg font-semibold">{question.number}. {question.title}</h3>
+        <article key={question.id} id={question.id} className="scroll-mt-20 space-y-4 rounded-2xl border border-border bg-card p-6 shadow-2xs">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h3 className="font-heading text-xl font-semibold">{question.number}. {question.title}</h3>
             {question.isReflection ? <Badge variant="secondary">Not marked right or wrong</Badge> : null}
             {latestReview && newFeedback.has(latestReview.id) ? <NewLabel>New feedback</NewLabel> : null}
             {thread?.unread ? <NewLabel>New message</NewLabel> : null}
           </div>
           <ContentBlocks blocks={question.prompt} unit={unit} linker={linker} />
           {question.parts.length > 0 ? (
-            <ul className="space-y-1 pl-1">
+            <ul className="max-w-[66ch] space-y-2 pl-1">
               {question.parts.map((part) => <li key={part.id}><span className="font-semibold">{part.label}.</span> {linker.render(part.prompt)}</li>)}
             </ul>
           ) : null}
@@ -129,7 +130,7 @@ export default async function AssessmentPage({ params }: PageProps<"/study/units
               return (
                 <span key={`${reference.sectionId}-${reference.blockId ?? ""}`}>
                   {index > 0 ? ", " : ""}
-                  <Link className="underline underline-offset-2" href={sectionHref(unit.id, reference.sectionId, reference.blockId)}>
+                  <Link className="font-medium text-primary underline underline-offset-4" href={sectionHref(unit.id, reference.sectionId, reference.blockId)}>
                     Section {section?.letter}
                   </Link>
                 </span>
@@ -172,7 +173,7 @@ export default async function AssessmentPage({ params }: PageProps<"/study/units
         </article>
         );
       })}
-      <p className="font-medium">{assessment.closingNote}</p>
+      <p className="max-w-[66ch] font-medium text-muted-foreground">{assessment.closingNote}</p>
     </PageShell>
   );
 }

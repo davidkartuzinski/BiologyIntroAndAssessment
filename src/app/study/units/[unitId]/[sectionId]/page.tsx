@@ -28,33 +28,33 @@ export default async function SectionPage({ params }: PageProps<"/study/units/[u
       {termsHere.length > 0 ? <VocabularyList title="Words to understand first" terms={termsHere} headingLevel="h2" /> : null}
       <ContentBlocks blocks={section.contentBlocks} unit={unit} linker={linker} />
       {section.reflectionPrompts ? (
-        <section className="space-y-2 rounded-xl border bg-muted/30 p-5">
-          <h2 className="text-lg font-semibold">Pause and connect</h2>
-          {section.reflectionPrompts.intro ? <p>{section.reflectionPrompts.intro}</p> : null}
-          <ul className="list-disc space-y-1 pl-6">
+        <section className="space-y-3 rounded-2xl border border-primary/25 bg-primary-soft/50 p-6">
+          <h2 className="font-heading text-xl font-semibold text-foreground">Pause and connect</h2>
+          {section.reflectionPrompts.intro ? <p className="max-w-[66ch]">{section.reflectionPrompts.intro}</p> : null}
+          <ul className="max-w-[66ch] list-disc space-y-2 pl-6">
             {section.reflectionPrompts.prompts.map((prompt) => <li key={prompt}>{prompt}</li>)}
           </ul>
         </section>
       ) : null}
       {isLast ? (
-        <section className="space-y-2 rounded-xl border p-5">
-          <h2 className="text-lg font-semibold">End-of-unit recap</h2>
-          <p>{unit.recap.intro}</p>
-          <ul className="list-disc space-y-1 pl-6">
+        <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-2xs">
+          <h2 className="font-heading text-xl font-semibold text-foreground">End-of-unit recap</h2>
+          <p className="max-w-[66ch]">{unit.recap.intro}</p>
+          <ul className="max-w-[66ch] list-disc space-y-2 pl-6">
             {unit.recap.points.map((point) => <li key={point}>{point}</li>)}
           </ul>
         </section>
       ) : null}
-      <nav aria-label="Section navigation" className="flex flex-wrap justify-between gap-3 border-t pt-6">
+      <nav aria-label="Section navigation" className="flex flex-wrap justify-between gap-4 border-t border-border pt-6">
         {previous ? (
-          <Link className="underline underline-offset-4" href={sectionHref(unit.id, previous.id)}>← Section {previous.letter}: {previous.title}</Link>
+          <Link className="inline-flex min-h-11 items-center rounded-xl border border-border bg-surface-elevated px-4 py-2 font-semibold text-primary hover:border-primary/40 hover:bg-primary-soft/60" href={sectionHref(unit.id, previous.id)}>← Section {previous.letter}: {previous.title}</Link>
         ) : (
-          <Link className="underline underline-offset-4" href={unitHref(unit.id)}>← Unit overview</Link>
+          <Link className="inline-flex min-h-11 items-center rounded-xl border border-border bg-surface-elevated px-4 py-2 font-semibold text-primary hover:border-primary/40 hover:bg-primary-soft/60" href={unitHref(unit.id)}>← Unit overview</Link>
         )}
         {next ? (
-          <Link className="underline underline-offset-4" href={sectionHref(unit.id, next.id)}>Section {next.letter}: {next.title} →</Link>
+          <Link className="inline-flex min-h-11 items-center rounded-xl border border-primary bg-primary px-4 py-2 font-semibold text-primary-foreground hover:bg-primary/90" href={sectionHref(unit.id, next.id)}>Section {next.letter}: {next.title} →</Link>
         ) : (
-          <Link className="underline underline-offset-4" href={assessmentHref(unit.id)}>{unit.assessment.title} →</Link>
+          <Link className="inline-flex min-h-11 items-center rounded-xl border border-primary bg-primary px-4 py-2 font-semibold text-primary-foreground hover:bg-primary/90" href={assessmentHref(unit.id)}>{unit.assessment.title} →</Link>
         )}
       </nav>
     </PageShell>

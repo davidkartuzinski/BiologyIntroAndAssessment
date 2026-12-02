@@ -23,12 +23,12 @@ export function placementConversations(
 export function PlacementConversations({ items }: { items: PlacementConversation[] }) {
   if (items.length === 0) return null;
   return (
-    <section className="space-y-2 rounded-xl border p-4" aria-labelledby="placement-messages-heading">
-      <h2 id="placement-messages-heading" className="font-semibold">Placement Test</h2>
+    <section className="space-y-3 rounded-2xl border border-border bg-card p-5 shadow-2xs" aria-labelledby="placement-messages-heading">
+      <h2 id="placement-messages-heading" className="font-heading text-xl font-semibold">Placement Test</h2>
       <ul className="space-y-1">
         {items.map((item) => (
-          <li key={item.questionId} className="flex flex-wrap items-center gap-2">
-            <Link href={item.href} className="underline underline-offset-4">{item.label}</Link>
+          <li key={item.questionId} className="flex flex-wrap items-center gap-3">
+            <Link href={item.href} className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">{item.label}</Link>
             <span className="text-sm text-muted-foreground">{item.messages} message{item.messages === 1 ? "" : "s"}</span>
             {item.unread ? <NewLabel>{item.unread} new message{item.unread === 1 ? "" : "s"}</NewLabel> : null}
           </li>

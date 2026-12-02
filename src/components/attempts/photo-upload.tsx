@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { removeDraftAttachmentAction } from "@/app/study/actions";
 import { PhotoLinkButton } from "@/components/attempts/photo-link-button";
+import { StatusToast } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   addPending,
@@ -110,8 +111,8 @@ export function PhotoUpload({ questionId, initial, maxCount }: { questionId: str
   const full = items.length >= maxCount;
 
   return (
-    <div className="space-y-3 rounded-lg border border-dashed p-3">
-      <label htmlFor={inputId} className="block font-medium">
+    <div className="space-y-3 rounded-xl border border-dashed border-border bg-surface-elevated p-4">
+      <label htmlFor={inputId} className="block text-sm font-semibold text-foreground">
         Photos of your work (optional)
       </label>
       <p id={`${inputId}-help`} className="text-sm text-muted-foreground">
@@ -131,20 +132,20 @@ export function PhotoUpload({ questionId, initial, maxCount }: { questionId: str
           event.target.value = "";
           if (file) void upload(file);
         }}
-        className="block text-sm file:mr-3 file:rounded-md file:border file:bg-muted file:px-3 file:py-1"
+        className="block w-full text-sm text-foreground file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-xl file:border file:border-border file:bg-secondary file:px-4 file:py-2 file:font-semibold file:text-secondary-foreground hover:file:bg-accent"
       />
-      {full ? <p className="text-sm">Photo limit reached. Remove a photo to add another.</p> : null}
-      {message ? <p role="status" className="text-sm">{message}</p> : null}
+      {full ? <p className="text-sm text-muted-foreground">Photo limit reached. Remove a photo to add another.</p> : null}
+      {message ? <StatusToast tone="info">{message}</StatusToast> : null}
       {items.length > 0 ? (
         <ul className="space-y-3">
           {items.map((item) => (
-            <li key={item.localId} className="flex flex-wrap items-start gap-3 rounded-md border p-2">
+            <li key={item.localId} className="flex flex-wrap items-start gap-3 rounded-xl border border-border bg-card p-3">
               {previews[item.localId] ? (
                 // eslint-disable-next-line @next/next/no-img-element -- local preview of the chosen file
-                <img src={previews[item.localId]} alt="" className="size-20 rounded object-cover" />
+                <img src={previews[item.localId]} alt="" className="size-20 rounded-lg border border-border object-cover" />
               ) : null}
               <div className="min-w-0 flex-1 space-y-1">
-                <p className="break-all text-sm font-medium">{item.name}</p>
+                <p className="break-all text-sm font-semibold text-foreground">{item.name}</p>
                 <p className="text-sm text-muted-foreground">
                   {item.status === "uploading" ? "Uploading…" : item.status === "removing" ? "Removing…" : "Uploaded"}
                 </p>

@@ -3,6 +3,7 @@
 import { MessagesSquare } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { markRepliesReadAction, sendReplyAction, type ReplyActionResult } from "@/app/study/reply-actions";
+import { StatusToast } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { NEW_OUTLINE, NewLabel } from "@/components/new-label";
@@ -73,18 +74,18 @@ export function ReplyThread(props: ReplyThreadProps) {
     <details
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
-      className="rounded-lg border-2 border-violet-300 bg-violet-50/60 p-3 text-violet-950 dark:bg-violet-100"
+      className="rounded-2xl border-2 border-info-border bg-info-surface/70 p-4 text-foreground"
     >
-      <summary className="flex cursor-pointer flex-wrap items-center gap-2 font-medium">
-        <MessagesSquare className="size-4" aria-hidden />
+      <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2.5 font-semibold text-info-foreground">
+        <MessagesSquare className="size-5 shrink-0" aria-hidden />
         <span>{props.label}</span>
-        <span className="text-sm font-normal">
+        <span className="text-sm font-normal text-muted-foreground">
           {view.items.length === 0 ? "· no messages yet" : `· ${view.items.length} message${view.items.length === 1 ? "" : "s"}`}
         </span>
         {view.unread > 0 ? <NewLabel>{view.unread} new message{view.unread === 1 ? "" : "s"}</NewLabel> : null}
       </summary>
-      <div className="mt-3 space-y-3">
-        <p className="text-sm">{props.intro}</p>
+      <div className="mt-4 space-y-4">
+        <p className="text-sm text-muted-foreground">{props.intro}</p>
         {manualRead && view.unread > 0 ? (
           <MarkReadButton
             learnerId={props.learnerId}
@@ -93,40 +94,40 @@ export function ReplyThread(props: ReplyThreadProps) {
           />
         ) : null}
         {view.items.length > 0 ? (
-          <ol className="space-y-2" aria-label="Messages, oldest first">
+          <ol className="space-y-3" aria-label="Messages, oldest first">
             {view.items.map((item) => (
-              <li key={item.id} className={`rounded-md border bg-background p-2 text-foreground ${item.mine ? "sm:ml-8" : "sm:mr-8"} ${isNew(item) ? NEW_OUTLINE : ""}`}>
-                <p className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
+              <li key={item.id} className={`rounded-xl border border-border bg-surface-elevated p-4 text-foreground shadow-2xs ${item.mine ? "sm:ml-8" : "sm:mr-8"} ${isNew(item) ? NEW_OUTLINE : ""}`}>
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                   {isNew(item) ? <NewLabel>New message</NewLabel> : null}
                   <span className="font-semibold text-foreground">{item.senderLabel}</span> · {item.sentAt}
                   {item.attemptNumber ? ` · about attempt ${item.attemptNumber}` : ""}
                 </p>
-                <p className="mt-1 whitespace-pre-wrap break-words">{item.body}</p>
+                <p className="mt-2 whitespace-pre-wrap break-words">{item.body}</p>
               </li>
             ))}
           </ol>
         ) : null}
         <form
-          className="space-y-2"
+          className="space-y-3"
           onSubmit={(event) => {
             event.preventDefault();
             send();
           }}
         >
-          <label htmlFor={id} className="block text-sm font-medium">{props.label}</label>
-          <Textarea id={id} value={body} onChange={(event) => setBody(event.target.value)} rows={3} aria-describedby={`${id}-count`} className="bg-background text-foreground" />
+          <label htmlFor={id} className="block text-sm font-semibold text-foreground">{props.label}</label>
+          <Textarea id={id} value={body} onChange={(event) => setBody(event.target.value)} rows={3} aria-describedby={`${id}-count`} />
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" variant="outline" disabled={pending || tooLong}>
               {pending ? "Sending…" : "Send reply"}
             </Button>
-            <span id={`${id}-count`} className={`text-xs ${tooLong ? "font-semibold text-destructive" : "text-muted-foreground"}`}>
+            <span id={`${id}-count`} className={`text-xs ${tooLong ? "font-semibold text-error-foreground" : "text-muted-foreground"}`}>
               {body.length.toLocaleString("en-GB")} / {MAX_REPLY_CHARS.toLocaleString("en-GB")} characters
             </span>
           </div>
           {result ? (
-            <p role={result.ok ? "status" : "alert"} className={result.ok ? "text-sm" : "text-sm font-medium text-destructive"}>
+            <StatusToast tone={result.ok ? "success" : "error"} role={result.ok ? "status" : "alert"}>
               {result.message}
-            </p>
+            </StatusToast>
           ) : null}
         </form>
       </div>

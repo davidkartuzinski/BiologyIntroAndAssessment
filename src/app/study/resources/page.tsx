@@ -10,16 +10,16 @@ export default async function ResourcesPage() {
   const listed = unit.resources.filter((resource) => resource.status !== "source-only");
   return (
     <PageShell title="Resources and practical activities">
-      <section className="space-y-4">
-        <h2 className="text-xl font-semibold">Supporting resources</h2>
-        {unit.resourceMenuNote.map((note) => <p key={note}>{note}</p>)}
+      <section className="space-y-5">
+        <h2 className="font-heading text-2xl font-semibold">Supporting resources</h2>
+        {unit.resourceMenuNote.map((note) => <p key={note} className="max-w-[66ch] text-muted-foreground">{note}</p>)}
         {listed.map((resource) => <ResourceCard key={resource.id} resource={resource} showDetails />)}
       </section>
-      <section className="space-y-4">
-        <h2 className="text-xl font-semibold">Practical activities</h2>
+      <section className="space-y-5">
+        <h2 className="font-heading text-2xl font-semibold">Practical activities</h2>
         {unit.practicals.map((practical) => (
-          <div key={practical.id} className="space-y-2">
-            <h3 className="text-lg font-semibold">{practical.title}</h3>
+          <div key={practical.id} className="space-y-3">
+            <h3 className="font-heading text-xl font-semibold">{practical.title}</h3>
             <PracticalCard practical={practical} />
           </div>
         ))}

@@ -9,6 +9,8 @@ import { PlacementImage } from "@/components/placement/placement-image";
 import { ResultVisibilityButton } from "@/components/placement/review-buttons";
 import { NewLabel } from "@/components/new-label";
 import { ReplyThread } from "@/components/replies/reply-thread";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { attemptsForQuestion, learnerDisplayName, reviewerNames, type AttemptSummary } from "@/lib/attempts/store";
 import { supersededBy } from "@/lib/attempts/progress";
 import { testAccountIds } from "@/lib/auth/test-accounts";
@@ -51,32 +53,36 @@ export async function PlacementAttemptReview({ viewer, attempt }: { viewer: View
       eyebrow={`Placement Test · Chapter ${question.chapter} · attempt ${attempt.attemptNumber}${newer ? ` — superseded by attempt ${newer}` : ""}`}
       title={`Ch ${question.chapter} · Q${question.position}`}
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href="/study/review/placement" className="underline underline-offset-4">← Placement Results</Link>
-        <Link href="/study/review" className="underline underline-offset-4">Review queue</Link>
+      <div className="flex flex-wrap items-center gap-4">
+        <Link href="/study/review/placement" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">← Placement Results</Link>
+        <Link href="/study/review" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">Review queue</Link>
         <FreshOnShow label="Check for newer submissions" />
       </div>
-      {tests.has(attempt.learnerId) ? <p className="w-fit rounded-full border border-dashed px-3 py-1 text-sm">Test account</p> : null}
+      {tests.has(attempt.learnerId) ? <Badge variant="warning">Test account</Badge> : null}
       {latest ? (
-        <p role="alert" className="rounded-lg border border-amber-500/50 bg-amber-50 px-4 py-3">
-          This is not the latest answer. <Link href={`/study/review/${latest.id}`} className="font-medium underline underline-offset-4">Review attempt {latest.attemptNumber}</Link>
-        </p>
+        <Alert tone="warning" role="alert">
+          This is not the latest answer.{" "}
+          <Link href={`/study/review/${latest.id}`} className="font-semibold underline underline-offset-4">
+            Review attempt {latest.attemptNumber}
+          </Link>
+        </Alert>
       ) : null}
-      <section className="space-y-2 rounded-xl border p-5">
-        <p className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+      <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-2xs">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <span className="font-mono">{question.id}</span>
           <span>{question.type.replace("_", " ")}</span>
           <span>Tier: {question.tier}</span>
           <span>Skill: {question.skill}</span>
-          <span>Syllabus {question.syllabusRef}</span>
+          <span className="font-mono">Syllabus {question.syllabusRef}</span>
           {question.firstPrinciples ? <span>First principles</span> : null}
-          <span>Question v{question.version}; answered against v{attempt.questionVersion}</span>
+          <span className="font-mono">v{question.version} / answered v{attempt.questionVersion}</span>
         </p>
-        <p className="whitespace-pre-wrap">{question.prompt}</p>
+        <p className="max-w-[66ch] whitespace-pre-wrap">{question.prompt}</p>
         {question.image ? <PlacementImage image={question.image} url={urls.get(question.image.path)} /> : null}
         {question.type === "multiple_choice" ? (
-          <ul className="space-y-1">
+          <ul className="space-y-2">
             {(question.options ?? []).map((option) => (
-              <li key={option.id} className={option.id === key?.correctOption ? "font-semibold" : undefined}>
+              <li key={option.id} className={option.id === key?.correctOption ? "font-semibold text-success-foreground" : undefined}>
                 {option.id}) {option.text ?? "(picture)"} {option.id === key?.correctOption ? "✓ correct" : ""}
                 {option.image ? <PlacementImage image={option.image} url={urls.get(option.image.path)} small /> : null}
               </li>
@@ -84,40 +90,40 @@ export async function PlacementAttemptReview({ viewer, attempt }: { viewer: View
           </ul>
         ) : null}
       </section>
-      <section className="space-y-2 rounded-xl border p-5">
-        <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+      <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-2xs">
+        <h2 className="flex flex-wrap items-center gap-2.5 font-heading text-xl font-semibold">
           {learnerName}&apos;s answer — attempt {attempt.attemptNumber}
           {!latest && attempt.humanReviews.length === 0 ? <NewLabel>New answer — not reviewed yet</NewLabel> : null}
         </h2>
-        <p className="text-sm">Submitted {new Date(attempt.submittedAt).toLocaleString()}</p>
-        <p className="whitespace-pre-wrap text-lg">{describeAnswer(question, attempt.answer)}</p>
+        <p className="text-sm text-muted-foreground">Submitted {new Date(attempt.submittedAt).toLocaleString()}</p>
+        <p className="max-w-[66ch] whitespace-pre-wrap text-lg">{describeAnswer(question, attempt.answer)}</p>
         {question.type === "multiple_choice" ? (
-          <p className="w-fit rounded border px-2 py-0.5 text-sm">
+          <Badge variant="outline">
             {{ matches: "Matches the key", "does-not-match": "Does not match the key", "didnt-know": "Chose “I don't know”", "no-answer": "No choice" }[keyMatch(attempt.answer, key)]}
-          </p>
+          </Badge>
         ) : null}
       </section>
       {key ? (
-        <section className="space-y-1 rounded-xl border border-amber-500/50 p-5 text-sm">
-          <h2 className="text-lg font-semibold">Private key — never shown to Lauren</h2>
-          <p><span className="font-medium">Model answer:</span> {key.modelAnswer}</p>
-          <ul className="list-disc pl-6">{key.keyPoints.map((point) => <li key={point}>{point}</li>)}</ul>
-          {key.misconceptions.length ? <p><span className="font-medium">Misconceptions:</span> {key.misconceptions.join(" · ")}</p> : null}
-          <p><span className="font-medium">{DESCRIPTOR_LABELS.clear}:</span> {key.descriptors.clear}</p>
-          <p><span className="font-medium">{DESCRIPTOR_LABELS.developing}:</span> {key.descriptors.developing}</p>
-          <p><span className="font-medium">{DESCRIPTOR_LABELS.revisit}:</span> {key.descriptors.revisit}</p>
-          <p><span className="font-medium">Teaching note:</span> {key.teachingNote}</p>
+        <section className="space-y-2 rounded-2xl border border-warning-border border-l-4 border-l-warning bg-warning-surface p-6 text-sm text-warning-foreground">
+          <h2 className="font-heading text-xl font-semibold">Private key — never shown to Lauren</h2>
+          <p><span className="font-semibold">Model answer:</span> {key.modelAnswer}</p>
+          <ul className="list-disc space-y-1 pl-6">{key.keyPoints.map((point) => <li key={point}>{point}</li>)}</ul>
+          {key.misconceptions.length ? <p><span className="font-semibold">Misconceptions:</span> {key.misconceptions.join(" · ")}</p> : null}
+          <p><span className="font-semibold">{DESCRIPTOR_LABELS.clear}:</span> {key.descriptors.clear}</p>
+          <p><span className="font-semibold">{DESCRIPTOR_LABELS.developing}:</span> {key.descriptors.developing}</p>
+          <p><span className="font-semibold">{DESCRIPTOR_LABELS.revisit}:</span> {key.descriptors.revisit}</p>
+          <p><span className="font-semibold">Teaching note:</span> {key.teachingNote}</p>
         </section>
       ) : null}
-      <section className="space-y-3 rounded-xl border p-5">
-        <h2 className="text-lg font-semibold">Your review</h2>
+      <section className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-2xs">
+        <h2 className="font-heading text-xl font-semibold">Your review</h2>
         <p className="text-sm text-muted-foreground">
           When you save a review, {learnerName} sees it straight away (if this chapter is visible to her) — only{" "}
           {question.type === "multiple_choice" ? "right / wrong / didn't know" : "the outcome label"}. Your note stays private.
         </p>
         {attempt.humanReviews.length ? (
-          <div className="flex flex-wrap items-start gap-3">
-            <p className="w-fit rounded border px-2 py-0.5 text-sm">{visible ? `Visible to ${learnerName}` : "Withdrawn — hidden from her"}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Badge variant={visible ? "success" : "warning"}>{visible ? `Visible to ${learnerName}` : "Withdrawn — hidden from her"}</Badge>
             {latest ? null : <ResultVisibilityButton attemptId={attempt.id} visible={visible} />}
           </div>
         ) : null}
@@ -131,7 +137,7 @@ export async function PlacementAttemptReview({ viewer, attempt }: { viewer: View
             comments={review.comments}
           />
         ))}
-        {latest ? <p className="text-sm">Reviews are recorded on the latest attempt only.</p> : <ReviewForm attemptId={attempt.id} isReflection={false} placement={question.type === "multiple_choice" ? "multiple_choice" : "other"} />}
+        {latest ? <p className="text-sm text-muted-foreground">Reviews are recorded on the latest attempt only.</p> : <ReviewForm attemptId={attempt.id} isReflection={false} placement={question.type === "multiple_choice" ? "multiple_choice" : "other"} />}
       </section>
       {thread ? (
         <ReplyThread

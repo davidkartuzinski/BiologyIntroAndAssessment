@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { submitChapterAction, type PlacementResult } from "@/app/study/placement-actions";
+import { Alert, StatusToast } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
 /** A button that asks once more before acting, then shows the result. */
@@ -16,37 +17,39 @@ export function ConfirmButton({ label, confirmLabel, warning, action, variant = 
   const [result, setResult] = useState<PlacementResult | null>(null);
   const [pending, startTransition] = useTransition();
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       {asking ? (
-        <div className="space-y-2 rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950">
-          {warning ? <p>{warning}</p> : null}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              disabled={pending}
-              onClick={() =>
-                startTransition(async () => {
-                  setResult(await action());
-                  setAsking(false);
-                })
-              }
-            >
-              {pending ? "Working…" : confirmLabel}
-            </Button>
-            <Button type="button" variant="outline" disabled={pending} onClick={() => setAsking(false)}>
-              Cancel
-            </Button>
+        <Alert tone="warning">
+          <div className="space-y-3">
+            {warning ? <p>{warning}</p> : null}
+            <div className="flex flex-wrap gap-2.5">
+              <Button
+                type="button"
+                disabled={pending}
+                onClick={() =>
+                  startTransition(async () => {
+                    setResult(await action());
+                    setAsking(false);
+                  })
+                }
+              >
+                {pending ? "Working…" : confirmLabel}
+              </Button>
+              <Button type="button" variant="outline" disabled={pending} onClick={() => setAsking(false)}>
+                Cancel
+              </Button>
+            </div>
           </div>
-        </div>
+        </Alert>
       ) : (
         <Button type="button" variant={variant} onClick={() => { setResult(null); setAsking(true); }}>
           {label}
         </Button>
       )}
       {result ? (
-        <p role={result.ok ? "status" : "alert"} className={result.ok ? "text-sm" : "text-sm font-medium text-destructive"}>
+        <StatusToast tone={result.ok ? "success" : "error"} role={result.ok ? "status" : "alert"}>
           {result.message}
-        </p>
+        </StatusToast>
       ) : null}
     </div>
   );

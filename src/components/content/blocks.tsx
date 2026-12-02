@@ -6,6 +6,7 @@ import { Citations } from "@/components/content/citations";
 import { PracticalCard } from "@/components/content/practical-card";
 import { ResourceCard } from "@/components/content/resource-card";
 import { VocabularyList } from "@/components/content/vocabulary-list";
+import { Alert } from "@/components/ui/alert";
 import { getResource, getTerm } from "@/lib/content";
 import { cn } from "@/lib/utils";
 
@@ -46,21 +47,21 @@ function Block({ block, unit, linker }: { block: ContentBlock; unit: Unit; linke
 
   switch (block.type) {
     case "heading":
-      return <h3 className="pt-4 text-xl font-semibold tracking-tight">{block.text}</h3>;
+      return <h3 className="pt-4 font-heading text-2xl font-semibold tracking-tight text-foreground">{block.text}</h3>;
     case "paragraph":
-      return <p>{text(block.text)}</p>;
+      return <p className="max-w-[66ch] leading-relaxed text-foreground">{text(block.text)}</p>;
     case "quote":
       return (
-        <blockquote className="border-l-4 border-primary/40 bg-muted/40 py-2 pr-3 pl-4 italic">
+        <blockquote className="max-w-[64ch] rounded-r-xl border-l-4 border-primary/50 bg-primary-soft/50 py-3.5 pr-5 pl-5 italic text-foreground">
           {text(block.text)}
         </blockquote>
       );
     case "list": {
       const ListTag = block.ordered ? "ol" : "ul";
       return (
-        <div className="space-y-2">
-          {block.intro ? <p>{text(block.intro)}</p> : null}
-          <ListTag className={cn("space-y-1 pl-6", block.ordered ? "list-decimal" : "list-disc")}>
+        <div className="max-w-[66ch] space-y-2.5">
+          {block.intro ? <p className="leading-relaxed">{text(block.intro)}</p> : null}
+          <ListTag className={cn("space-y-2 pl-6 leading-relaxed", block.ordered ? "list-decimal" : "list-disc")}>
             {block.items.map((item) => (
               <li key={item}>{text(item)}</li>
             ))}
@@ -70,17 +71,17 @@ function Block({ block, unit, linker }: { block: ContentBlock; unit: Unit; linke
     }
     case "table":
       return (
-        <div className="space-y-2">
-          {block.caption ? <p>{text(block.caption)}</p> : null}
-          <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full border-collapse text-left">
-              <thead className="bg-muted/60">
+        <div className="space-y-2.5">
+          {block.caption ? <p className="max-w-[66ch] text-base font-medium text-foreground">{text(block.caption)}</p> : null}
+          <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-2xs">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead className="bg-muted/70 text-foreground">
                 <tr>
                   {block.headers.map((header, index) => (
                     <th
                       key={header}
                       scope="col"
-                      className={cn("px-3 py-2 font-semibold", block.numericColumns.includes(index) && "text-right")}
+                      className={cn("px-4 py-3 font-semibold", block.numericColumns.includes(index) && "text-right")}
                     >
                       {header}
                     </th>
@@ -89,16 +90,16 @@ function Block({ block, unit, linker }: { block: ContentBlock; unit: Unit; linke
               </thead>
               <tbody>
                 {block.rows.map((row) => (
-                  <tr key={row.join("|")} className="border-t align-top">
+                  <tr key={row.join("|")} className="border-t border-border align-top transition-colors hover:bg-muted/30">
                     {row.map((cell, index) =>
                       index === 0 ? (
-                        <th key={index} scope="row" className="px-3 py-2 font-medium">
+                        <th key={index} scope="row" className="px-4 py-3 font-semibold text-foreground">
                           {text(cell)}
                         </th>
                       ) : (
                         <td
                           key={index}
-                          className={cn("px-3 py-2", block.numericColumns.includes(index) && "text-right tabular-nums")}
+                          className={cn("px-4 py-3", block.numericColumns.includes(index) && "text-right font-mono tabular-nums")}
                         >
                           {text(cell)}
                         </td>
@@ -120,14 +121,9 @@ function Block({ block, unit, linker }: { block: ContentBlock; unit: Unit; linke
     }
     case "note":
       return (
-        <p
-          className={cn(
-            "rounded-lg border px-4 py-3",
-            block.tone === "caution" ? "border-amber-500/50 bg-amber-50 dark:bg-amber-950/30" : "bg-muted/40",
-          )}
-        >
+        <Alert tone={block.tone === "caution" ? "warning" : "info"}>
           {text(block.text)}
-        </p>
+        </Alert>
       );
     case "resource": {
       const resource = getResource(unit, block.resourceId);
@@ -152,9 +148,9 @@ export function ContentBlocks({
   linker?: GlossaryLinker;
 }) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {blocks.map((block) => (
-        <div key={block.id} id={block.id} className="scroll-mt-20 space-y-1">
+        <div key={block.id} id={block.id} className="scroll-mt-20 space-y-2">
           <Block block={block} unit={unit} linker={linker} />
           {block.citations.length > 0 && block.type !== "resource" ? (
             <Citations citations={block.citations} unit={unit} />

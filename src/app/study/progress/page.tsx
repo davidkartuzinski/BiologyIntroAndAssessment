@@ -4,6 +4,7 @@ import { ReviewResultPanel } from "@/components/attempts/review-status";
 import { NEW_OUTLINE, NewLabel } from "@/components/new-label";
 import { FreshOnShow } from "@/components/fresh-on-show";
 import { PageShell } from "@/components/page-shell";
+import { Alert } from "@/components/ui/alert";
 import { getViewer } from "@/lib/auth/viewer";
 import { learnerProgress } from "@/lib/attempts/learner-progress";
 import { assessmentHref, getCourse } from "@/lib/content";
@@ -19,20 +20,22 @@ export default async function ProgressPage() {
       title="Progress"
       intro="Based on answers you have submitted and reviews David has recorded. Opening a lesson does not count as understanding."
     >
-      <p className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+      <Alert tone="info">
         This shows the introductory pilot only. It does not estimate readiness for the full IGCSE examination.
-      </p>
+      </Alert>
       {progress.ok ? (
         <>
           <FreshOnShow />
-          <p>
-            {progress.summary.submitted} of {progress.summary.total} questions submitted · {progress.summary.reviewed} reviewed ·{" "}
-            {progress.summary.awaitingReview} awaiting review
-            {progress.summary.anotherAttemptSuggested ? ` · ${progress.summary.anotherAttemptSuggested} with another attempt suggested` : ""}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            “Reviewed” records David’s outcome; it does not by itself mean mastered. Total attempts submitted: {progress.summary.totalAttempts}.
-          </p>
+          <div className="space-y-1.5 rounded-2xl border border-border bg-card p-5 shadow-2xs">
+            <p className="font-semibold text-foreground">
+              {progress.summary.submitted} of {progress.summary.total} questions submitted · {progress.summary.reviewed} reviewed ·{" "}
+              {progress.summary.awaitingReview} awaiting review
+              {progress.summary.anotherAttemptSuggested ? ` · ${progress.summary.anotherAttemptSuggested} with another attempt suggested` : ""}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              “Reviewed” records David’s outcome; it does not by itself mean mastered. Total attempts submitted: {progress.summary.totalAttempts}.
+            </p>
+          </div>
           <ProgressTable
             rows={progress.rows}
             assessmentHref={assessmentHref(unit.id)}
@@ -40,18 +43,18 @@ export default async function ProgressPage() {
             reviewIdByQuestion={new Map([...progress.latestReviews].map(([questionId, review]) => [questionId, review.id]))}
           />
           {progress.latestReviews.size > 0 ? (
-            <section className="space-y-3">
-              <h2 className="text-xl font-semibold">Latest feedback</h2>
+            <section className="space-y-4">
+              <h2 className="font-heading text-2xl font-semibold">Latest feedback</h2>
               {progress.rows
                 .filter((row) => progress.latestReviews.has(row.questionId))
                 .map((row) => {
                   const review = progress.latestReviews.get(row.questionId)!;
                   const isNew = (progress.unread ?? []).includes(review.id);
                   return (
-                    <div key={row.questionId} className={`space-y-1 rounded-lg ${isNew ? `${NEW_OUTLINE} p-2` : ""}`}>
-                      <h3 className="flex flex-wrap items-center gap-2 font-medium">
+                    <div key={row.questionId} className={`space-y-2 rounded-2xl ${isNew ? `${NEW_OUTLINE} p-3` : ""}`}>
+                      <h3 className="flex flex-wrap items-center gap-2.5 font-heading text-lg font-semibold">
                         {isNew ? <NewLabel>New feedback</NewLabel> : null}
-                        Question {row.number}: {row.title} (attempt {review.attemptNumber})
+                        <span>Question {row.number}: {row.title} (attempt {review.attemptNumber})</span>
                       </h3>
                       <ReviewResultPanel outcome={review.outcome} reviewerName={review.reviewerName} reviewedAt={review.reviewedAt} comments={review.comments} renderComments={(text) => linker.render(text)} learnerMessage />
                     </div>
@@ -62,7 +65,7 @@ export default async function ProgressPage() {
           ) : null}
         </>
       ) : (
-        <p>{progress.message}</p>
+        <p className="text-muted-foreground">{progress.message}</p>
       )}
     </PageShell>
   );

@@ -8,6 +8,8 @@ import { NEW_OUTLINE, NewLabel } from "@/components/new-label";
 import { MarkReadButton, type MarkItem } from "@/components/placement/mark-read-button";
 import { PlacementImage } from "@/components/placement/placement-image";
 import { ReplyThread } from "@/components/replies/reply-thread";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { StoreError, getDrafts, listOwnAttempts, reviewerNames, type AttemptSummary } from "@/lib/attempts/store";
 import { requireRole } from "@/lib/auth/viewer";
 import { getCourse } from "@/lib/content";
@@ -109,16 +111,16 @@ export default async function PlacementPage({ searchParams }: { searchParams: Pr
       intro="Answer the questions in each chapter, then press “Submit chapter”. You can choose “I don't know” — that is a useful answer too. David reviews your answers and releases the results for each chapter."
     >
       <FreshOnShow label="Check for updates" />
-      {problem ? <p role="alert">{problem}</p> : null}
+      {problem ? <Alert tone="error" role="alert">{problem}</Alert> : null}
       {all.length ? (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           <nav aria-label="Show" className="flex flex-wrap gap-2 text-sm">
             {LEARNER_FILTERS.map((entry) => (
               <Link
                 key={entry.id}
                 href={entry.id === "all" ? "/study/placement" : `/study/placement?show=${entry.id}`}
                 aria-current={filter === entry.id ? "page" : undefined}
-                className={`rounded-full border px-3 py-1 ${filter === entry.id ? "border-foreground bg-foreground text-background" : ""}`}
+                className={`inline-flex min-h-11 items-center rounded-full border px-4 py-2 font-medium transition-colors ${filter === entry.id ? "border-primary bg-primary text-primary-foreground shadow-2xs" : "border-border bg-surface-elevated text-foreground hover:border-primary/40 hover:bg-primary-soft/60"}`}
               >
                 {entry.label} {tally[entry.id]}
               </Link>
@@ -127,9 +129,9 @@ export default async function PlacementPage({ searchParams }: { searchParams: Pr
           {allNew.length ? <MarkReadButton items={allNew} label="Mark all as read" /> : null}
         </div>
       ) : null}
-      {!problem && questions === null ? <p role="status">The placement test is not set up yet.</p> : null}
-      {!problem && questions !== null && open.size === 0 ? <p role="status">No Placement Test chapters are open for you yet. David will open them when they are ready.</p> : null}
-      <ol className="space-y-3">
+      {!problem && questions === null ? <Alert tone="info" role="status">The placement test is not set up yet.</Alert> : null}
+      {!problem && questions !== null && open.size === 0 ? <Alert tone="info" role="status">No Placement Test chapters are open for you yet. David will open them when they are ready.</Alert> : null}
+      <ol className="space-y-4">
         {topics.filter((topic) => open.has(topic.number)).map((topic) => {
           const inChapter = all.filter((question) => question.chapter === topic.number);
           const state = states.get(topic.number) ?? { submitted: false, released: false, reopenedAt: null };
@@ -148,27 +150,27 @@ export default async function PlacementPage({ searchParams }: { searchParams: Pr
               <ChapterDetails
                 open={filter === "all" ? status.kind === "in-progress" || newInChapter > 0 : shown.length > 0}
                 summary={
-                  <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold">{topic.number}. {topic.title}</span>
+                  <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2.5">
+                    <span className="font-heading text-xl font-semibold">{topic.number}. {topic.title}</span>
                     <span className="flex flex-wrap items-center gap-2">
                       {newHere.length ? <NewLabel>{newHere.length} new result{newHere.length === 1 ? "" : "s"}</NewLabel> : null}
                       {newInChapter > newHere.length ? <NewLabel>New message</NewLabel> : null}
-                      <span className={`rounded-full px-2 py-0.5 text-sm ${status.kind === "results" || status.kind === "partial" ? "bg-green-100 text-green-950" : status.kind === "submitted" ? "bg-sky-100 text-sky-950" : "bg-muted text-foreground"}`}>
+                      <Badge variant={status.kind === "results" || status.kind === "partial" ? "success" : status.kind === "submitted" ? "info" : "secondary"}>
                         {chapterStatusText(status)}
-                      </span>
+                      </Badge>
                     </span>
                   </summary>
                 }
               >
                 {inChapter.length === 0 ? (
-                  <p className="mt-3 text-sm text-muted-foreground">Questions for this chapter have not been added yet.</p>
+                  <p className="mt-4 text-sm text-muted-foreground">Questions for this chapter have not been added yet.</p>
                 ) : (
-                  <div className="mt-4 space-y-6">
+                  <div className="mt-5 space-y-7">
                     {filter !== "all" && shown.length === 0 ? <p className="text-sm text-muted-foreground">No questions in this chapter match this filter.</p> : null}
                     {groupBySection(shown).map(({ type, heading, questions: section }) => {
                       return (
                         <section key={type} className="space-y-4">
-                          <h3 className="text-lg font-semibold">{heading}</h3>
+                          <h3 className="font-heading text-xl font-semibold text-foreground">{heading}</h3>
                           {section.map((question) => {
                             const draft = drafts.get(question.id)?.answer;
                             const submitted = latest.get(question.id);
@@ -177,22 +179,21 @@ export default async function PlacementPage({ searchParams }: { searchParams: Pr
                             const here = info.get(question.id)!;
                             const thread = here.thread;
                             return (
-                              <article key={question.id} id={question.id} className={`scroll-mt-20 space-y-3 rounded-lg border p-4 ${here.isNew ? NEW_OUTLINE : ""}`}>
-                                <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-muted-foreground">
-                                  Question {question.position}
-                                  <span className="rounded-full border px-2 py-0.5 text-xs text-foreground">{LEARNER_STATE_LABEL[here.state]}</span>
+                              <article key={question.id} id={question.id} className={`scroll-mt-20 space-y-4 rounded-2xl border border-border bg-surface-elevated p-5 ${here.isNew ? NEW_OUTLINE : ""}`}>
+                                <div className="flex flex-wrap items-center gap-2.5 text-sm font-medium text-muted-foreground">
+                                  <span className="font-semibold text-foreground">Question {question.position}</span>
+                                  <Badge variant="outline">{LEARNER_STATE_LABEL[here.state]}</Badge>
                                   {here.newResult ? <NewLabel>New result</NewLabel> : null}
                                   {thread?.unread ? <NewLabel>New message</NewLabel> : null}
                                   {here.newResult ? <MarkReadButton items={here.newItems.filter((item) => item.kind === "result")} /> : null}
-                                </p>
-                                <p className="whitespace-pre-wrap">{question.prompt}</p>
+                                </div>
+                                <p className="max-w-[66ch] whitespace-pre-wrap">{question.prompt}</p>
                                 {question.image ? <PlacementImage image={question.image} url={urls[question.image.path]} /> : null}
                                 <PlacementAnswerBox question={question} initial={(lockedHere.has(question.id) ? submitted?.answer : draft) ?? draft ?? null} imageUrls={urls} locked={lockedHere.has(question.id)} />
                                 {result ? (
-                                  <p className={`flex w-fit flex-wrap items-center gap-2 rounded-md border-2 border-foreground/60 px-3 py-1 ${here.newResult ? "font-bold" : "font-medium"}`} role="status">
+                                  <p className={`flex w-fit flex-wrap items-center gap-2 rounded-xl border-2 border-primary/50 bg-primary-soft/60 px-4 py-2 text-foreground ${here.newResult ? "font-bold" : "font-medium"}`} role="status">
                                     {learnerResultText(result)}
-                                    {result.kind === "label" && result.message ? <span className="w-full text-sm font-normal">{result.message}</span> : null}
-
+                                    {result.kind === "label" && result.message ? <span className="w-full text-sm font-normal text-muted-foreground">{result.message}</span> : null}
                                   </p>
                                 ) : null}
                                 {thread ? (

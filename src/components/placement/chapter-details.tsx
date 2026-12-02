@@ -4,7 +4,7 @@
  */
 export function ChapterDetails({ open, summary, children }: { open: boolean; summary: React.ReactNode; children: React.ReactNode }) {
   return (
-    <details className="rounded-xl border p-4" open={open}>
+    <details className="rounded-2xl border border-border bg-card p-5 shadow-2xs" open={open}>
       {summary}
       {children}
     </details>
