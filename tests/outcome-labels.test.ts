@@ -15,7 +15,7 @@ const read = (path: string) => readFileSync(path, "utf8");
 test("outcome labels: the four new display names, from one source, for David everywhere", () => {
   assert.deepEqual(
     { clear: OUTCOME_LABELS.clear, developing: OUTCOME_LABELS.developing, revisit: OUTCOME_LABELS.revisit, not_assessed: OUTCOME_LABELS.not_assessed },
-    { clear: "Correct", developing: "Incomplete, needs more", revisit: "Incorrect, needs restudy", not_assessed: "Not graded, not applicable" },
+    { clear: "Correct", developing: "Incomplete, needs more", revisit: "Restudy needed", not_assessed: "Not graded, not applicable" },
   );
   for (const key of ["clear", "developing", "revisit", "not_assessed"] as const) {
     assert.equal(reviewStateLabel[key], OUTCOME_LABELS[key]); // badges and panels
@@ -23,7 +23,7 @@ test("outcome labels: the four new display names, from one source, for David eve
     assert.equal(RESULT_LABEL[key], OUTCOME_LABELS[key]); // placement results and export
   }
   assert.equal(reviewStateLabel.awaiting_review, "Submitted — awaiting review"); // unchanged
-  assert.deepEqual(DESCRIPTOR_LABELS, { clear: "Correct", developing: "Incomplete, needs more", revisit: "Incorrect, needs restudy" });
+  assert.deepEqual(DESCRIPTOR_LABELS, { clear: "Correct", developing: "Incomplete, needs more", revisit: "Restudy needed" });
   // The grading form and the descriptor headings read from the same source.
   assert.match(read("src/components/attempts/review-forms.tsx"), /\{ value: "clear", label: OUTCOME_LABELS\.clear \}/);
   for (const file of ["src/app/study/review/placement/page.tsx", "src/components/placement/placement-attempt-review.tsx"]) {
@@ -48,7 +48,7 @@ test("outcome labels: Lauren's exact messages, on her panels, Progress table and
     not_assessed: "This answer was not graded.",
   });
   const written = learnerResult("written", { text: "x", parts: {} }, "revisit");
-  assert.deepEqual(written, { kind: "label", label: "Incorrect, needs restudy", message: "You will need to restudy this section." });
+  assert.deepEqual(written, { kind: "label", label: "Restudy needed", message: "You will need to restudy this section." });
   assert.deepEqual(learnerResult("written", undefined, null), { kind: "label", label: "Not yet reviewed", message: null });
   // Multiple choice keeps "right / wrong / you didn't know" — no outcome label leaks into it.
   for (const outcome of ["clear", "revisit", "not_assessed"] as const) {
@@ -79,7 +79,7 @@ test("outcome labels: exports use the new words; placement counts use stored cat
     reviews: [{ id: `r${index}`, reviewerName: "David", outcome, comments: null, reviewedAt: "2026-12-02T10:00:00Z" }], images: [],
   }));
   const markdown = buildExportMarkdown({ unit: course.units[0], learnerLabel: "Lauren", attempts, exportedAt: new Date("2026-12-02T12:00:00Z"), timeZone: "Asia/Kuala_Lumpur", imagesIncluded: false });
-  for (const label of ["Correct", "Incomplete, needs more", "Incorrect, needs restudy", "Not graded, not applicable"]) assert.match(markdown, new RegExp(`Review outcome: ${label}`));
+  for (const label of ["Correct", "Incomplete, needs more", "Restudy needed", "Not graded, not applicable"]) assert.match(markdown, new RegExp(`Review outcome: ${label}`));
   assert.doesNotMatch(markdown, /Review outcome: (Clear|Developing|Revisit|Not assessed)\b/);
   const row = (category: PlacementExportRow["category"]): PlacementExportRow => ({
     chapter: 1, questionId: "pt-ch01-q01", questionText: "q", tier: "core", type: category === "correct" || category === "incorrect" ? "multiple_choice" : "written",
@@ -89,9 +89,9 @@ test("outcome labels: exports use the new words; placement counts use stored cat
   // A written "Correct" (clear) must not be counted as a multiple-choice "correct".
   const text = placementMarkdown([row("correct"), row("clear"), row("revisit"), row("dont_know")], new Map([[1, "Characteristics and classification of living organisms"]]));
   assert.match(text, /Multiple choice \(1\): 1 correct · 0 incorrect · 0 I don't know/);
-  assert.match(text, /Written \(3\): 1 Correct · 0 Incomplete, needs more · 1 Incorrect, needs restudy · 0 Not graded, not applicable · 1 I don't know/);
+  assert.match(text, /Written \(3\): 1 Correct · 0 Incomplete, needs more · 1 Restudy needed · 0 Not graded, not applicable · 1 I don't know/);
   assert.match(text, /\| Correct \| yes \|/);
-  assert.match(text, /\| Incorrect, needs restudy \| yes \|/);
+  assert.match(text, /\| Restudy needed \| yes \|/);
 });
 
 function walk(dir: string): string[] {

@@ -157,7 +157,7 @@ export function displayStatus(latestHuman: ReviewOutcome | null, latestAi: AiSta
 export const OUTCOME_LABELS: Record<ReviewOutcome, string> = {
   clear: "Correct",
   developing: "Incomplete, needs more",
-  revisit: "Incorrect, needs restudy",
+  revisit: "Restudy needed",
   not_assessed: "Not graded, not applicable",
   reflection_noted: "Reflection noted",
 };

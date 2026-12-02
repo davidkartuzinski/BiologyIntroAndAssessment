@@ -113,7 +113,7 @@ export const introductionTutorGuide: TutorGuideInput = {
   feedbackCategories: [
     { id: "clear", label: "Correct", meaning: "Accurate explanation with the important relationship included." },
     { id: "developing", label: "Incomplete, needs more", meaning: "Partly correct, but a distinction or detail needs clarification." },
-    { id: "revisit", label: "Incorrect, needs restudy", meaning: "The central idea is missing, confused, or not yet explained." },
+    { id: "revisit", label: "Restudy needed", meaning: "The central idea is missing, confused, or not yet explained." },
     { id: "not-assessed", label: "Not graded, not applicable", meaning: "Unanswered, unclear submission, or interrupted attempt." },
   ],
   feedbackCategoryNote: [
