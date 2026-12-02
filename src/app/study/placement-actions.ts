@@ -1,9 +1,10 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { StoreError, getDrafts, listOwnAttempts, saveDraft, submitAttempt } from "@/lib/attempts/store";
+import { StoreError, attemptsForQuestion, getDrafts, listOwnAttempts, saveDraft, submitAttempt } from "@/lib/attempts/store";
 import { getViewer } from "@/lib/auth/viewer";
 import {
+  answerLocked,
   isAnswered,
   isPlacementQuestionId,
   latestAttemptByQuestion,
@@ -29,7 +30,15 @@ const chapterNumber = (value: unknown) => {
 
 // Learner ---------------------------------------------------------------------
 
-/** Saves one answer as a draft. Refused once the chapter is submitted (until David reopens it). */
+/** Is this one answer final? (Submitted on its own or with the chapter, and not reopened since.) */
+async function isLocked(viewer: Awaited<ReturnType<typeof getViewer>>, question: { id: string; chapter: number }) {
+  const [states, attempts] = await Promise.all([chapterStates(viewer, viewer.userId), attemptsForQuestion(viewer.userId, question.id)]);
+  const state = states.get(question.chapter);
+  const latestAttempt = attempts.at(-1);
+  return answerLocked(state?.submitted ?? false, latestAttempt?.submittedAt, state?.reopenedAt ?? null);
+}
+
+/** Saves one answer as a private draft (David never sees drafts). Refused once that answer is submitted. */
 export async function savePlacementAnswerAction(payload: { questionId: string; text?: string; parts?: Record<string, string>; choice?: string }): Promise<PlacementResult> {
   try {
     const viewer = await getViewer();
@@ -37,8 +46,7 @@ export async function savePlacementAnswerAction(payload: { questionId: string; t
     const question = await findPlacementQuestion(String(payload.questionId));
     if (!question) return { ok: false, message: "Unknown question." };
     if (!(await learnerVisibleChapters(viewer, viewer.userId)).has(question.chapter)) return { ok: false, message: "This chapter is not open yet." };
-    const state = (await chapterStates(viewer, viewer.userId)).get(question.chapter);
-    if (state?.submitted) return { ok: false, message: "This chapter has been submitted, so its answers are locked." };
+    if (await isLocked(viewer, question)) return { ok: false, message: "This answer has been submitted, so it is locked." };
     const normalised = normalisePlacementAnswer(payload, question);
     if (!normalised.ok) return { ok: false, message: normalised.message };
     await saveDraft({
@@ -57,7 +65,30 @@ export async function savePlacementAnswerAction(payload: { questionId: string; t
 }
 
 /**
- * Submits a chapter: every question must have an answer (or "I don't know").
+ * Submits ONE answer: its saved draft becomes an attempt, which reaches the
+ * reviewer's queue straight away as "New answer". The answer is then locked
+ * until the reviewer reopens the chapter.
+ */
+export async function submitPlacementAnswerAction(questionId: string): Promise<PlacementResult> {
+  try {
+    const viewer = await getViewer();
+    if (viewer.role !== "learner") return { ok: false, message: "Only the learner account can answer the placement test." };
+    const question = await findPlacementQuestion(String(questionId));
+    if (!question) return { ok: false, message: "Unknown question." };
+    if (!(await learnerVisibleChapters(viewer, viewer.userId)).has(question.chapter)) return { ok: false, message: "This chapter is not open yet." };
+    if (await isLocked(viewer, question)) return { ok: false, message: "This answer has already been submitted." };
+    const answer = (await getDrafts(viewer.userId)).get(question.id)?.answer as PlacementAnswer | undefined;
+    if (!isAnswered(answer, question)) return { ok: false, message: "Write or choose an answer first (you can choose “I don't know”)." };
+    await submitAttempt({ userId: viewer.userId, questionId: question.id, questionVersion: question.version, contentVersion: 1, answer: answer!, assistance: null, unclearWords: "" });
+    refresh();
+    return { ok: true, message: "Answer submitted. David can now review it." };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/**
+ * Submits a chapter (optional final step): every question must have an answer (or "I don't know").
  * Creates an attempt for each question whose answer is new or changed, then
  * locks the chapter. Results stay hidden until David releases them.
  */
@@ -84,7 +115,7 @@ export async function submitChapterAction(chapterValue: number): Promise<Placeme
     }
     await addChapterEvent(viewer, viewer.userId, chapter, "submitted");
     refresh();
-    return { ok: true, message: "Chapter submitted. David will review it; you will see your results when he releases them." };
+    return { ok: true, message: "Chapter submitted. Each result appears here once David has reviewed that answer." };
   } catch (error) {
     return failure(error);
   }

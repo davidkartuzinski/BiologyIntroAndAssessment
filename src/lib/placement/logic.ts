@@ -105,6 +105,20 @@ const latest = <T>(rows: T[], at: (row: T) => string) => [...rows].sort((a, b) =
 
 /** Locked when the latest chapter event is "submitted". */
 export const isChapterSubmitted = (events: Event[]) => latest(events, (row) => row.createdAt)?.event === "submitted";
+
+/** When the reviewer last reopened the chapter, or null. */
+export const lastReopenedAt = (events: Event[]) => latest(events.filter((row) => row.event === "reopened"), (row) => row.createdAt)?.createdAt ?? null;
+
+/**
+ * Whether one answer is final. Each answer is submitted on its own and is then
+ * locked, as is everything once the whole chapter is submitted. Reopening the
+ * chapter unlocks every answer submitted before the reopen.
+ */
+export function answerLocked(chapterSubmitted: boolean, submittedAt: string | undefined, reopenedAt: string | null): boolean {
+  if (chapterSubmitted) return true;
+  if (!submittedAt) return false;
+  return !reopenedAt || Date.parse(submittedAt) > Date.parse(reopenedAt);
+}
 /**
  * Chapter-level release (0008). Kept for its history only: since 0009 results
  * are released per question (see resultVisible), and this no longer decides
@@ -129,13 +143,14 @@ export function visibleChapters(rows: { chapter: number; visible: boolean; chang
 export type VisibilityEvent = { event: "withdrawn" | "shown"; changedAt: string };
 
 /**
- * Whether the learner sees the result of her latest attempt on a question.
- * Only after she has submitted the chapter, and only once David has reviewed
- * it. Each review counts as "shown"; David can withdraw it (and show it again)
- * with append-only events. The latest of all of these wins.
+ * Whether the learner sees the result of her latest attempt on a question:
+ * as soon as David has saved a review of that one answer — even mid-chapter,
+ * with other answers still ungraded. Each review counts as "shown"; David can
+ * withdraw it (and show it again) with append-only events (0009). The latest
+ * of all of these wins. (Hidden chapters, 0010, are filtered out before this.)
  */
-export function resultVisible(chapterSubmitted: boolean, reviews: { reviewedAt: string }[], events: VisibilityEvent[]): boolean {
-  if (!chapterSubmitted || reviews.length === 0) return false;
+export function resultVisible(reviews: { reviewedAt: string }[], events: VisibilityEvent[]): boolean {
+  if (reviews.length === 0) return false;
   const timeline = [
     ...reviews.map((review) => ({ at: Date.parse(review.reviewedAt), shown: true })),
     ...events.map((entry) => ({ at: Date.parse(entry.changedAt), shown: entry.event === "shown" })),
@@ -146,19 +161,22 @@ export function resultVisible(chapterSubmitted: boolean, reviews: { reviewedAt: 
 export type ChapterStatus =
   | { kind: "unavailable" }
   | { kind: "not-started"; total: number }
-  | { kind: "in-progress"; answered: number; total: number }
+  | { kind: "in-progress"; submitted: number; total: number; available: number }
   | { kind: "submitted"; total: number }
   | { kind: "partial"; available: number; total: number }
   | { kind: "results"; total: number };
 
-/** The learner's status for one chapter. Counts only results that are visible to her. */
-export function learnerChapterStatus(total: number, answered: number, submitted: boolean, visibleResults: number): ChapterStatus {
+/**
+ * The learner's status for one chapter: how many answers she has submitted
+ * (each on its own), and how many results are visible to her.
+ */
+export function learnerChapterStatus(total: number, answered: number, submittedAnswers: number, chapterSubmitted: boolean, visibleResults: number): ChapterStatus {
   if (total === 0) return { kind: "unavailable" };
-  if (submitted && visibleResults >= total) return { kind: "results", total };
-  if (submitted && visibleResults > 0) return { kind: "partial", available: visibleResults, total };
-  if (submitted) return { kind: "submitted", total };
-  if (answered === 0) return { kind: "not-started", total };
-  return { kind: "in-progress", answered, total };
+  if (visibleResults >= total) return { kind: "results", total };
+  if (chapterSubmitted && visibleResults > 0) return { kind: "partial", available: visibleResults, total };
+  if (chapterSubmitted) return { kind: "submitted", total };
+  if (answered === 0 && submittedAnswers === 0) return { kind: "not-started", total };
+  return { kind: "in-progress", submitted: submittedAnswers, total, available: visibleResults };
 }
 
 export function chapterStatusText(status: ChapterStatus) {
@@ -168,7 +186,7 @@ export function chapterStatusText(status: ChapterStatus) {
     case "not-started":
       return `Not started · ${status.total} question${status.total === 1 ? "" : "s"}`;
     case "in-progress":
-      return `In progress · ${status.answered} of ${status.total} answered`;
+      return `In progress · ${status.submitted} of ${status.total} submitted${status.available ? ` · ${status.available} result${status.available === 1 ? "" : "s"} available` : ""}`;
     case "submitted":
       return "Submitted · no results yet";
     case "partial":

@@ -3,7 +3,7 @@ import "server-only";
 import type { Viewer } from "@/lib/auth/viewer";
 import { StoreError, attemptForReviewer, reviewableLearners } from "@/lib/attempts/store";
 import type { QuestionType, Skill, Tier } from "@/lib/placement/format";
-import { isChapterReleased, isChapterSubmitted, isPlacementQuestionId, visibleChapters, type LearnerQuestion, type ReviewerQuestion, type StoredImage, type VisibilityEvent } from "@/lib/placement/logic";
+import { isChapterReleased, isChapterSubmitted, isPlacementQuestionId, lastReopenedAt, visibleChapters, type LearnerQuestion, type ReviewerQuestion, type StoredImage, type VisibilityEvent } from "@/lib/placement/logic";
 import { createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
 /**
@@ -99,7 +99,7 @@ async function assertAccess(viewer: Viewer, learnerId: string) {
   throw new StoreError("You do not have access to this learner's placement test.");
 }
 
-export type ChapterState = { submitted: boolean; released: boolean };
+export type ChapterState = { submitted: boolean; released: boolean; reopenedAt: string | null };
 
 /** Submission and release state for every chapter of one learner. */
 export async function chapterStates(viewer: Viewer, learnerId: string): Promise<Map<number, ChapterState>> {
@@ -116,7 +116,7 @@ export async function chapterStates(viewer: Viewer, learnerId: string): Promise<
   for (let chapter = 1; chapter <= 21; chapter += 1) {
     const ownEvents = (events.data as { chapter: number; event: "submitted" | "reopened"; created_at: string }[]).filter((row) => row.chapter === chapter).map((row) => ({ event: row.event, createdAt: row.created_at }));
     const ownReleases = (releases.data as { chapter: number; released: boolean; changed_at: string }[]).filter((row) => row.chapter === chapter).map((row) => ({ released: row.released, changedAt: row.changed_at }));
-    states.set(chapter, { submitted: isChapterSubmitted(ownEvents), released: isChapterReleased(ownReleases) });
+    states.set(chapter, { submitted: isChapterSubmitted(ownEvents), released: isChapterReleased(ownReleases), reopenedAt: lastReopenedAt(ownEvents) });
   }
   return states;
 }

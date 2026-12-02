@@ -16,7 +16,7 @@ import { loadThreads } from "@/lib/replies/store";
 import { testAccountIds } from "@/lib/auth/test-accounts";
 import { answerKeys } from "@/lib/placement/answer-keys";
 import { RESULT_LABEL, describeAnswer, isPlacementQuestionId, latestAttemptByQuestion, overriddenKey, placementQuestionText, resultVisible, reviewerResult, type PlacementExportRow } from "@/lib/placement/logic";
-import { chapterStates, resultEvents, reviewerQuestions } from "@/lib/placement/store";
+import { learnerVisibleChapters, resultEvents, reviewerQuestions } from "@/lib/placement/store";
 import { placementCsv } from "@/lib/export/placement";
 import { createZip } from "@/lib/export/zip";
 
@@ -120,7 +120,8 @@ export async function GET(request: Request) {
     let placement: PlacementExportRow[] = [];
     if (placementQuestions?.length) {
       const keys = await answerKeys(viewer, placementQuestions.map((question) => ({ id: question.id, version: question.version })));
-      const [states, events] = await Promise.all([chapterStates(viewer, learnerId), resultEvents(viewer, learnerId)]);
+      // "Visible to learner" follows what she actually sees: a reviewed answer, not withdrawn, in a chapter open to her.
+      const [events, open] = await Promise.all([resultEvents(viewer, learnerId), learnerVisibleChapters(viewer, learnerId)]);
       const latest = latestAttemptByQuestion(attempts.filter((attempt) => isPlacementQuestionId(attempt.questionId)));
       placement = placementQuestions.map((question) => {
         const attempt = latest.get(question.id);
@@ -141,7 +142,7 @@ export async function GET(request: Request) {
           category,
           overriddenKey: overriddenKey(question.type, attempt, key),
           // Visible to the learner now (per-question release; withdrawn results count as not visible).
-          released: Boolean(attempt && resultVisible(states.get(question.chapter)?.submitted ?? false, attempt.humanReviews, events.get(attempt.id) ?? [])),
+          released: Boolean(attempt && open.has(question.chapter) && resultVisible(attempt.humanReviews, events.get(attempt.id) ?? [])),
           // Private reviewer guidance:
           correctOption: correct ? `${correct.id}) ${correct.text ?? "(picture)"}` : null,
           modelAnswer: key?.modelAnswer ?? "",

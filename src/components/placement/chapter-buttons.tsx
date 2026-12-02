@@ -55,12 +55,12 @@ export function ConfirmButton({ label, confirmLabel, warning, action, variant = 
 export function SubmitChapterButton({ chapter, unanswered }: { chapter: number; unanswered: number[] }) {
   return (
     <ConfirmButton
-      label="Submit chapter"
+      label="Submit chapter (optional)"
       confirmLabel={`Yes, submit Chapter ${chapter}`}
       warning={
         unanswered.length
           ? `Still to answer: ${unanswered.map((n) => `Q${n}`).join(", ")}. Every question needs an answer or “I don't know” before you can submit.`
-          : "Your answers will be locked and sent to David. You will see your results when he releases them."
+          : "Every answer in this chapter will be locked and sent to David. You do not need this step: answers you have already submitted one by one have reached him. Each result appears once he has reviewed it."
       }
       action={() => submitChapterAction(chapter)}
     />

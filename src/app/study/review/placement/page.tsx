@@ -12,6 +12,7 @@ import { getCourse } from "@/lib/content";
 import { answerKeys } from "@/lib/placement/answer-keys";
 import {
   RESULT_LABEL,
+  answerLocked,
   confirmableMatches,
   describeAnswer,
   isPlacementQuestionId,
@@ -97,12 +98,14 @@ export default async function PlacementResultsPage() {
               const inChapter = all.filter((question) => question.chapter === topic.number);
               if (inChapter.length === 0) return null;
               const latest = latestAttemptByQuestion(learner.attempts.filter((attempt) => inChapter.some((question) => question.id === attempt.questionId)));
-              const state = learner.states.get(topic.number) ?? { submitted: false, released: false };
+              const state = learner.states.get(topic.number) ?? { submitted: false, released: false, reopenedAt: null };
               const rows = inChapter.map((question) => ({ question, attempt: latest.get(question.id), result: reviewerResult(question.type, latest.get(question.id)), tier: question.tier, skill: question.skill }));
               const summary = summarise(rows);
               const confirmable = confirmableMatches(inChapter, latest, keys).length;
-              const visibleTo = (attempt: AttemptSummary | undefined) => Boolean(attempt && resultVisible(state.submitted, attempt.humanReviews, learner.events.get(attempt.id) ?? []));
+              const visibleTo = (attempt: AttemptSummary | undefined) => Boolean(attempt && resultVisible(attempt.humanReviews, learner.events.get(attempt.id) ?? []));
               const visibleCount = rows.filter((row) => visibleTo(row.attempt)).length;
+              // Answers arrive one at a time; a partly answered chapter is normal.
+              const submittedCount = rows.filter((row) => answerLocked(state.submitted, row.attempt?.submittedAt, state.reopenedAt)).length;
               // New answers = submitted and not yet reviewed (the same rule as the review queue).
               const toReview = rows.filter((row) => row.attempt && !latestOutcome(row.attempt)).length;
               const counts = (entry: ReturnType<typeof summarise>["all"]) =>
@@ -119,7 +122,7 @@ export default async function PlacementResultsPage() {
                       </span>
                       <span className="flex flex-wrap items-center gap-2 text-sm">
                         {toReview ? <NewLabel>{toReview} new answer{toReview === 1 ? "" : "s"} to review</NewLabel> : null}
-                        {state.submitted ? "Submitted" : learner.attempts.some((attempt) => inChapter.some((question) => question.id === attempt.questionId)) ? "Reopened" : "Not submitted"}
+                        {submittedCount} of {rows.length} submitted{state.submitted ? " · chapter submitted" : state.reopenedAt ? " · reopened" : ""}
                         {" · "}
                         {visibleCount} of {rows.length} results visible to {learner.name}
                       </span>
@@ -135,7 +138,7 @@ export default async function PlacementResultsPage() {
                       <div className="flex flex-wrap items-start gap-3">
                         <ChapterVisibilityButton learnerId={learner.id} learnerName={learner.name} chapter={topic.number} visible={learner.open.has(topic.number)} />
                         {confirmable ? <ConfirmMatchesButton learnerId={learner.id} chapter={topic.number} count={confirmable} /> : null}
-                        {state.submitted ? <ReopenButton learnerId={learner.id} chapter={topic.number} /> : null}
+                        {submittedCount > 0 ? <ReopenButton learnerId={learner.id} chapter={topic.number} /> : null}
                       </div>
                       <ol className="space-y-3">
                         {rows.map(({ question, attempt, result }) => {
@@ -171,7 +174,7 @@ export default async function PlacementResultsPage() {
                               <p className="flex flex-wrap items-center gap-2 text-sm">
                                 {question.type === "multiple_choice" && attempt ? <span className="rounded border px-2 py-0.5">{HINT[keyMatch(attempt.answer, key)]}</span> : null}
                                 <span className="rounded border px-2 py-0.5">Result: {RESULT_LABEL[result]}</span>
-                                {attempt && state.submitted ? (
+                                {attempt ? (
                                   <span className="rounded border px-2 py-0.5">
                                     {visibleTo(attempt) ? `Visible to ${learner.name}` : attempt.humanReviews.length ? "Withdrawn — hidden" : "Hidden until reviewed"}
                                   </span>
@@ -180,7 +183,7 @@ export default async function PlacementResultsPage() {
                                   <Link href={`/study/review/${attempt.id}`} className="underline underline-offset-4">Review this answer</Link>
                                 ) : null}
                               </p>
-                              {attempt && state.submitted && attempt.humanReviews.length ? <ResultVisibilityButton attemptId={attempt.id} visible={visibleTo(attempt)} /> : null}
+                              {attempt && attempt.humanReviews.length ? <ResultVisibilityButton attemptId={attempt.id} visible={visibleTo(attempt)} /> : null}
                               {key ? (
                                 <details className="rounded-md border border-amber-500/50 p-2 text-sm">
                                   <summary className="cursor-pointer font-medium">Private key — never shown to Lauren</summary>

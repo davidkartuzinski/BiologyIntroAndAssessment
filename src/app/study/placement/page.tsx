@@ -10,6 +10,7 @@ import { StoreError, getDrafts, listOwnAttempts, reviewerNames, type AttemptSumm
 import { requireRole } from "@/lib/auth/viewer";
 import { getCourse } from "@/lib/content";
 import {
+  answerLocked,
   chapterStatusText,
   groupBySection,
   isAnswered,
@@ -84,11 +85,15 @@ export default async function PlacementPage() {
       <ol className="space-y-3">
         {topics.filter((topic) => open.has(topic.number)).map((topic) => {
           const inChapter = all.filter((question) => question.chapter === topic.number);
-          const state = states.get(topic.number) ?? { submitted: false, released: false };
+          const state = states.get(topic.number) ?? { submitted: false, released: false, reopenedAt: null };
           const visibleHere = inChapter.filter((question) => visible.has(question.id));
           const newHere = inChapter.filter((question) => unseen.has(question.id));
           const answered = inChapter.filter((question) => isAnswered(drafts.get(question.id)?.answer, question)).length;
-          const status = learnerChapterStatus(inChapter.length, answered, state.submitted, visibleHere.length);
+          // An answer is "submitted" (and locked) once sent on its own or with the chapter, until David reopens it.
+          const lockedHere = new Set(
+            inChapter.filter((question) => answerLocked(state.submitted, latest.get(question.id)?.submittedAt, state.reopenedAt)).map((question) => question.id),
+          );
+          const status = learnerChapterStatus(inChapter.length, answered, lockedHere.size, state.submitted, visibleHere.length);
           return (
             <li key={topic.number} id={`chapter-${topic.number}`} className="scroll-mt-20">
               <ChapterDetails
@@ -137,7 +142,7 @@ export default async function PlacementPage() {
                                 </p>
                                 <p className="whitespace-pre-wrap">{question.prompt}</p>
                                 {question.image ? <PlacementImage image={question.image} url={urls[question.image.path]} /> : null}
-                                <PlacementAnswerBox question={question} initial={(state.submitted ? submitted?.answer : draft) ?? draft ?? null} imageUrls={urls} locked={state.submitted} />
+                                <PlacementAnswerBox question={question} initial={(lockedHere.has(question.id) ? submitted?.answer : draft) ?? draft ?? null} imageUrls={urls} locked={lockedHere.has(question.id)} />
                                 {result ? (
                                   <p className="flex w-fit flex-wrap items-center gap-2 rounded-md border-2 border-foreground/60 px-3 py-1 font-medium" role="status">
                                     {learnerResultText(result)}
@@ -168,6 +173,7 @@ export default async function PlacementPage() {
                           : "Submitted. Each result appears here as soon as David has reviewed that answer."}
                       </p>
                     ) : (
+                      // Optional final step: each answer can already be submitted on its own.
                       <SubmitChapterButton
                         chapter={topic.number}
                         unanswered={inChapter.filter((question) => !isAnswered(drafts.get(question.id)?.answer, question)).map((question) => question.position)}
