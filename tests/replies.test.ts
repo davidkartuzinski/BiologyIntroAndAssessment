@@ -117,7 +117,7 @@ test("replies: sending a reply cannot create an attempt or touch reviews, drafts
   }
   // The sidebar reads unread messages separately; its queue and feedback counts still come only from attempts.
   const nav = source("../src/components/nav/nav-data.tsx");
-  assert.match(nav, /pending = await reviewQueue\(userId\)\.then\(\(attempts\) => reviewQueueItems\(attempts\)\.filter\(\(item\) => item\.pending\)\.length\)/);
+  assert.match(nav, /pending = await reviewQueue\(userId\)\s*\.then\(\(attempts\) => reviewQueueItems\(attempts\.filter\(\(attempt\) => !isPlacementQuestionId\(attempt\.questionId\)\)\)\.filter\(\(item\) => item\.pending\)\.length\)/);
 });
 
 const attempt = (questionId: string, attemptNumber: number, outcome: "clear" | "developing" | "revisit" | "not_assessed" | "reflection_noted" | null) => ({
@@ -298,7 +298,7 @@ test("new items: one shared red 'New' label (text, not colour alone) on messages
     ["../src/app/study/placement/page.tsx", /<NewLabel>New result<\/NewLabel>/],
     ["../src/app/study/review/page.tsx", /"New answer"/],
     ["../src/app/study/review/page.tsx", /Revised answer · attempt/],
-    ["../src/app/study/review/placement/page.tsx", /New answer — to review/],
+    ["../src/app/study/review/placement/page.tsx", /"New answer"/],
     ["../src/app/study/review/[attemptId]/page.tsx", /New answer — not reviewed yet/],
     ["../src/components/placement/placement-attempt-review.tsx", /New answer — not reviewed yet/],
   ];

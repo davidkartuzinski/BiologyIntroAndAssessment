@@ -3,21 +3,24 @@ import "server-only";
 import { getSeenReviewIds, listOwnAttempts, type AttemptSummary } from "@/lib/attempts/store";
 import type { Viewer } from "@/lib/auth/viewer";
 import { isPlacementQuestionId, latestAttemptByQuestion, resultVisible } from "@/lib/placement/logic";
+import { readMarksQuietly } from "@/lib/placement/read-marks";
 import { chapterStates, learnerQuestions, learnerVisibleChapters, resultEvents } from "@/lib/placement/store";
+import { isNewItem } from "@/lib/placement/tracking";
 
 /**
  * Which of the learner's placement results she may see, and which of those
- * are new to her. Uses only outcomes and review ids — never answer keys or
- * David's notes.
+ * are new to her (until she marks them read). Uses only outcomes and review
+ * ids — never answer keys or David's notes.
  */
 export async function learnerPlacementResults(viewer: Viewer, attempts?: AttemptSummary[]) {
-  const [allQuestions, own, states, events, seen, chapters] = await Promise.all([
+  const [allQuestions, own, states, events, seen, chapters, marks] = await Promise.all([
     learnerQuestions(),
     attempts ? Promise.resolve(attempts) : listOwnAttempts(viewer.userId),
     chapterStates(viewer, viewer.userId),
     resultEvents(viewer, viewer.userId),
     getSeenReviewIds(viewer.userId),
     learnerVisibleChapters(viewer, viewer.userId),
+    readMarksQuietly(viewer, viewer.userId),
   ]);
   // Only chapters visible to her (0010); hidden chapters never show results or "new" marks.
   const questions = allQuestions ? allQuestions.filter((question) => chapters.has(question.chapter)) : allQuestions;
@@ -31,7 +34,11 @@ export async function learnerPlacementResults(viewer: Viewer, attempts?: Attempt
     const newest = [...attempt.humanReviews].sort((a, b) => b.reviewedAt.localeCompare(a.reviewedAt))[0];
     if (newest) visible.set(questionId, newest.id);
   }
-  const unseen = seen ? [...visible.entries()].filter(([, reviewId]) => !seen.has(reviewId)).map(([questionId, reviewId]) => ({ questionId, reviewId })) : [];
+  // New until she presses "Mark as read" (0011). Results seen before that existed (feedback_views) stay read.
+  // A re-grade is a new review id, so it is new again.
+  const unseen = [...visible.entries()]
+    .filter(([, reviewId]) => isNewItem(marks, "result", reviewId, seen?.has(reviewId) ?? false))
+    .map(([questionId, reviewId]) => ({ questionId, reviewId }));
   return { questions, latest, states, events, visible, unseen, chapters };
 }
 

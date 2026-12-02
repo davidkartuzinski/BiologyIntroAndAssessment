@@ -26,6 +26,7 @@ const badgeText: Record<BadgeKey, (n: number) => string> = {
   "pending-review": (n) => `${n} question${n === 1 ? "" : "s"} awaiting review`,
   "unread-messages": (n) => `${n} new message${n === 1 ? "" : "s"}`,
   "new-placement-results": (n) => `New results: ${n}`,
+  "new-placement-answers": (n) => `${n} new placement answer${n === 1 ? "" : "s"}`,
 };
 
 function Icon({ id }: { id: string }) {

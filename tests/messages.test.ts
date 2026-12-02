@@ -178,7 +178,8 @@ test("messages: the Review Queue page has a Messages button with the dot, openin
 
 test("messages: queue counts and Awaiting review status are unchanged", () => {
   const page = code("src/app/study/review/page.tsx");
-  assert.match(page, /items = reviewQueueItems\(await reviewQueue\(viewer\.userId\)\)/);
+  // Introductory items only (2026-12-02): Placement answers have their own lists on Placement Results.
+  assert.match(page, /items = reviewQueueItems\(\(await reviewQueue\(viewer\.userId\)\)\.filter\(\(attempt\) => !isPlacementQuestionId\(attempt\.questionId\)\)\)/);
   assert.match(page, /const awaiting = items\.filter\(\(item\) => item\.pending\)/);
   assert.match(page, /Awaiting review \(\{awaiting\.length\}\)/);
   const navData = code("src/components/nav/nav-data.tsx");

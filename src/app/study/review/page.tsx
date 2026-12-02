@@ -12,17 +12,20 @@ import { findQuestion } from "@/lib/content/questions";
 import { unreadReplySummary } from "@/lib/replies/store";
 import { testAccountIds } from "@/lib/auth/test-accounts";
 import { reviewerQuestions } from "@/lib/placement/store";
+import { isPlacementQuestionId } from "@/lib/placement/logic";
+import { placementReviewerSummary } from "@/lib/placement/reviewer-tracking";
 
 export default async function ReviewQueuePage() {
   const viewer = await requireRole("reviewer");
   let items: QueueItem<AttemptSummary>[] = [];
   let problem: string | null = null;
   try {
-    items = reviewQueueItems(await reviewQueue(viewer.userId));
+    // Introductory answers only: Placement answers have their own To review / Graded lists on Placement Results.
+    items = reviewQueueItems((await reviewQueue(viewer.userId)).filter((attempt) => !isPlacementQuestionId(attempt.questionId)));
   } catch (error) {
     problem = error instanceof StoreError ? error.message : "The queue could not be loaded.";
   }
-  const replies = await unreadReplySummary(viewer);
+  const [replies, placementSummary] = await Promise.all([unreadReplySummary(viewer), placementReviewerSummary(viewer)]);
   // Display only: titles for Placement Test items and a label for test accounts. Queue items and counts are unchanged.
   const placement = items.some((item) => item.latest.questionId.startsWith("pt-")) ? await reviewerQuestions(viewer).catch(() => null) : null;
   const placementTitle = new Map((placement ?? []).map((question) => [question.id, `Placement · Ch ${question.chapter} · Q${question.position}`]));
@@ -73,6 +76,14 @@ export default async function ReviewQueuePage() {
         </Button>
       </div>
       {problem ? <p role="alert">{problem}</p> : null}
+      {placementSummary ? (
+        <section className={`flex flex-wrap items-center gap-2 rounded-xl border px-4 py-3 ${placementSummary.newAnswers ? NEW_OUTLINE : ""}`}>
+          <span className="font-semibold">Placement Test:</span>
+          {placementSummary.newAnswers ? <NewLabel>{placementSummary.newAnswers} new answer{placementSummary.newAnswers === 1 ? "" : "s"}</NewLabel> : null}
+          <span>To review {placementSummary.toReview} · Graded {placementSummary.graded}</span>
+          <Link href="/study/review/placement" className="underline underline-offset-4">Open Placement Results</Link>
+        </section>
+      ) : null}
       <section className="space-y-2">
         <h2 className="text-xl font-semibold">Awaiting review ({awaiting.length})</h2>
         {awaiting.length ? list(awaiting) : <p>No submissions awaiting review.</p>}

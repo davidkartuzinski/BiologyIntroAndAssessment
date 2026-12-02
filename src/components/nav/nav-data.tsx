@@ -9,6 +9,7 @@ import { unreadReplySummary } from "@/lib/replies/store";
 import { isPlacementQuestionId } from "@/lib/placement/logic";
 import { unseenPlacementResultCount } from "@/lib/placement/learner-results";
 import { learnerVisibleChapters } from "@/lib/placement/store";
+import { placementReviewerSummary } from "@/lib/placement/reviewer-tracking";
 
 /**
  * Server side of the sidebar: the verified role and live counts.
@@ -20,8 +21,14 @@ export async function NavData() {
   const configured = isSupabaseConfigured();
   let pending = 0;
   let unread = 0;
+  let placementAnswers = 0;
   if (userId && configured && role === "reviewer") {
-    pending = await reviewQueue(userId).then((attempts) => reviewQueueItems(attempts).filter((item) => item.pending).length).catch(() => 0);
+    // The Review queue lists introductory answers; Placement answers have their own lists on Placement Results.
+    pending = await reviewQueue(userId)
+      .then((attempts) => reviewQueueItems(attempts.filter((attempt) => !isPlacementQuestionId(attempt.questionId))).filter((item) => item.pending).length)
+      .catch(() => 0);
+    // New Placement answers: waiting for review and not yet marked read.
+    placementAnswers = (await placementReviewerSummary({ userId, role }))?.newAnswers ?? 0;
   }
   if (userId && configured && role === "learner") {
     unread = await Promise.all([listOwnAttempts(userId), getSeenReviewIds(userId)])
@@ -39,7 +46,7 @@ export async function NavData() {
   return (
     <StudyNav
       role={role}
-      counts={{ "pending-review": pending, "unread-feedback": unread, "unread-messages": messages, "new-placement-results": placementResults }}
+      counts={{ "pending-review": pending, "unread-feedback": unread, "unread-messages": messages, "new-placement-results": placementResults, "new-placement-answers": placementAnswers }}
       hiddenIds={role === "learner" && !placementOpen ? ["placement-test"] : []}
     />
   );

@@ -4,7 +4,7 @@
  * destination page already enforces; it never grants or removes access.
  */
 export type NavRole = "learner" | "reviewer" | null;
-export type BadgeKey = "unread-feedback" | "pending-review" | "unread-messages" | "new-placement-results";
+export type BadgeKey = "unread-feedback" | "pending-review" | "unread-messages" | "new-placement-results" | "new-placement-answers";
 
 export type NavLink = { kind: "link"; id: string; label: string; href: string; badge?: BadgeKey; placeholder?: boolean };
 export type NavLabel = { kind: "label"; id: string; label: string };
@@ -59,7 +59,7 @@ export function buildNav(role: NavRole, hiddenIds: string[] = []): NavNode[] {
       label: "Coach Dashboard",
       children: [
         { kind: "link", id: "coach-messages", label: "Messages", href: "/study/review/replies", badge: "unread-messages" },
-        { kind: "link", id: "placement-results", label: "Placement Results", href: "/study/review/placement" },
+        { kind: "link", id: "placement-results", label: "Placement Results", href: "/study/review/placement", badge: "new-placement-answers" },
         { kind: "link", id: "review-queue", label: "Review Queue", href: "/study/review", badge: "pending-review" },
       ],
     },
