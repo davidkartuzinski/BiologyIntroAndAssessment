@@ -498,7 +498,7 @@ test("placement export: every required column per question, I don't know separat
   assert.match(markdown, /\| pt-ch07-q01 \| Which nutrient\? \/ a\) A \/ b\) B \| core \| multiple choice \| no \| recall \| 7\.1 \| a\) A \| Correct \| no \| a\) A \| Carbohydrate gives energy\. \| Energy; Respiration \| Link to respiration \\\| Chapter 12 \|/);
   assert.match(markdown, /\| pt-ch07-q02 \| [^|]+ \| supplement \| first principles \| yes \| reasoning \| 7\.3 \| I don't know \| I don't know \|/);
   assert.match(markdown, /Multiple choice \(1\): 1 correct · 0 incorrect · 0 I don't know · 0 overridden by David/);
-  assert.match(markdown, /Written \(1\): 0 Correct · 0 Incomplete, needs more · 0 Incorrect, needs restudy · 0 Not graded, not applicable · 1 I don't know · 0 not yet reviewed/);
+  assert.match(markdown, /Written \(1\): 0 Correct · 0 Incomplete, needs more · 0 Restudy needed · 0 Not graded, not applicable · 1 I don't know · 0 not yet reviewed/);
   assert.match(markdown, /PRIVATE REVIEWER GUIDANCE — DO NOT SHARE WITH THE LEARNER/);
   const csv = placementCsv(rows);
   assert.match(csv, /^chapter,question_id,question,tier,type,first_principles,skill,syllabus_ref,answer,result,overridden_by_david,visible_to_learner,correct_option_private,model_answer_private,key_points_private,teaching_note_private$/m);
@@ -695,7 +695,7 @@ test("placement export: headline counts split into multiple choice and written, 
     row("written", "clear"), row("written", "developing"), row("written", "revisit"), row("written", "not_assessed"), row("written", "dont_know"), row("written", "not_reviewed"),
   ]);
   assert.equal(counts.multipleChoice, "Multiple choice (4): 1 correct · 1 incorrect · 1 I don't know · 1 not yet reviewed · 0 overridden by David");
-  assert.equal(counts.written, "Written (6): 1 Correct · 1 Incomplete, needs more · 1 Incorrect, needs restudy · 1 Not graded, not applicable · 1 I don't know · 1 not yet reviewed");
+  assert.equal(counts.written, "Written (6): 1 Correct · 1 Incomplete, needs more · 1 Restudy needed · 1 Not graded, not applicable · 1 I don't know · 1 not yet reviewed");
 });
 
 test("export header: says plainly that the Placement section has private guidance and must not be shared; marks test accounts", () => {

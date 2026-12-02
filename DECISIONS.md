@@ -144,7 +144,7 @@ Decisions made by the project owner. Check here before asking again.
 
 ## Outcome labels renamed (2026-12-02)
 
-- **Display only.** Clear → Correct; Developing → Incomplete, needs more; Revisit → Incorrect, needs restudy; Not assessed → Not graded, not applicable. Stored values, colours, JSON keys and behaviour are unchanged. There is no migration.
+- **Display only.** Clear → Correct; Developing → Incomplete, needs more; Revisit → Restudy needed (first named "Incorrect, needs restudy", shortened the same day); Not assessed → Not graded, not applicable. Stored values, colours, JSON keys and behaviour are unchanged. There is no migration.
 - **One source:** `OUTCOME_LABELS`, `LEARNER_OUTCOME_MESSAGE` and `DESCRIPTOR_LABELS` in `src/lib/attempts/logic.ts`. Badges, panels, the grading form, Progress, Placement Results, the private descriptor headings and both exports read from these.
 - **Lauren sees each reviewed outcome with its agreed message.** This applies to her assessment review panel, the Progress panel, the Progress table row, and Placement Test written results. Summary count badges and "reviewed then" history show the label only. Her introductory review panel still shows David's feedback, as before (that box is "Feedback for Lauren"). Placement notes stay private.
 - **Multiple choice:** "right / wrong / you didn't know" is unchanged, and there was no leak of outcome labels into it.

@@ -64,7 +64,7 @@ test("export: latest submission is the main answer; earlier attempt keeps its ow
   assert.match(latest, /Word or phrase found unclear: None recorded/);
   const history = q2.slice(q2.indexOf("### Earlier attempts"));
   assert.match(history, /#### Attempt 1/);
-  assert.match(history, /Review outcome: Incorrect, needs restudy/);
+  assert.match(history, /Review outcome: Restudy needed/);
   assert.match(history, /Reviewed by: David/);
   assert.match(history, /> Add the bacterium\./);
   assert.match(history, /Support used: Used notes or dictionary \(N\)/);

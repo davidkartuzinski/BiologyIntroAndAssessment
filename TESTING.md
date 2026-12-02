@@ -427,7 +427,7 @@ As the **test reviewer**, after the learner acts:
 
 ## Round 14: renamed outcome labels and Lauren's messages (branch, 2026-12-02)
 
-Display text only. Stored values (`clear`, `developing`, `revisit`, `not_assessed`), colours, the JSON field names (`descriptors.clear` / `developing` / `revisit`) and behaviour are unchanged. Earlier rounds above keep the old words, because they record what was tested at the time. Old → new: Clear → **Correct**; Developing → **Incomplete, needs more**; Revisit → **Incorrect, needs restudy**; Not assessed → **Not graded, not applicable**. "Submitted — awaiting review" is unchanged.
+Display text only. Stored values (`clear`, `developing`, `revisit`, `not_assessed`), colours, the JSON field names (`descriptors.clear` / `developing` / `revisit`) and behaviour are unchanged. Earlier rounds above keep the old words, because they record what was tested at the time. Old → new: Clear → **Correct**; Developing → **Incomplete, needs more**; Revisit → **Restudy needed**; Not assessed → **Not graded, not applicable**. "Submitted — awaiting review" is unchanged.
 
 Automated: `npm test` (179 tests). `tests/outcome-labels.test.ts` covers:
 - one source for the labels;
@@ -438,15 +438,15 @@ Automated: `npm test` (179 tests). `tests/outcome-labels.test.ts` covers:
 - no old display words left in the app.
 
 Manual checks:
-1. **Grade one answer of each outcome.** As the test reviewer, the grading form shows Correct, Incomplete, needs more, Incorrect, needs restudy, and Not graded, not applicable. Save one introductory answer with each. Confirm the label on the review page, the Review Queue ("Reviewed: …") and the dashboard counts.
+1. **Grade one answer of each outcome.** As the test reviewer, the grading form shows Correct, Incomplete, needs more, Restudy needed, and Not graded, not applicable. Save one introductory answer with each. Confirm the label on the review page, the Review Queue ("Reviewed: …") and the dashboard counts.
 2. **Lauren's label and message.** As the test learner, on each of those questions (assessment page and Progress, both the panel and the table row), check the label, plus exactly:
    - Correct: "This answer was correctly answered."
    - Incomplete, needs more: "Review your answer and see what additional information you can add."
-   - Incorrect, needs restudy: "You will need to restudy this section."
+   - Restudy needed: "You will need to restudy this section."
    - Not graded, not applicable: "This answer was not graded."
 3. **Placement written answer.** Grade one placement written answer. The learner sees the label and message, and never David's private note or any key field. Multiple-choice results still read "You answered: right / wrong" or "You didn't know", with no correct option.
 4. **Colours and text.** Correct is green, Incomplete is yellow, Incorrect is orange, Not graded is grey, and Awaiting review is a blue dashed outline. Each shows its words, not just a colour.
-5. **Private descriptors.** On Placement Results and a placement review page, the private descriptors appear under "Correct:", "Incomplete, needs more:" and "Incorrect, needs restudy:".
+5. **Private descriptors.** On Placement Results and a placement review page, the private descriptors appear under "Correct:", "Incomplete, needs more:" and "Restudy needed:".
 6. **Export wording.** Download the export. "Review outcome:" lines and the placement "Result" column use the new words. The placement counts line is still correct; a written "Correct" is not counted as a multiple-choice correct.
 
 ## Round 15: export improvements (branch, 2026-12-02)
@@ -468,7 +468,7 @@ Manual checks (as the test reviewer):
    - There is no line saying "Private reviewer guidance included: no".
 3. **Placement Test section.**
    - The bold warning is at the top.
-   - The headline and per-chapter counts are split into "Multiple choice (N): … correct · … incorrect · … I don't know" and "Written (N): … Correct · … Incomplete, needs more · … Incorrect, needs restudy · … Not graded, not applicable · … I don't know · … not yet reviewed".
+   - The headline and per-chapter counts are split into "Multiple choice (N): … correct · … incorrect · … I don't know" and "Written (N): … Correct · … Incomplete, needs more · … Restudy needed · … Not graded, not applicable · … I don't know · … not yet reviewed".
 4. **Each chapter table.**
    - **ID** and **Question** columns. The question includes parts, options and "[Picture: …]" descriptions.
    - Columns headed "Private reviewer guidance: correct option / model answer / key points / teaching note". The correct option is filled for multiple choice only.

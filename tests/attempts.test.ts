@@ -159,7 +159,7 @@ test("reviewed keeps the actual outcome and does not imply mastery", () => {
   assert.equal(rows[0].state, "reviewed");
   assert.equal(rows[0].outcome, "revisit");
   assert.equal(rows[0].anotherAttemptSuggested, true);
-  assert.match(rows[0].label, /Incorrect, needs restudy — another attempt suggested/);
+  assert.match(rows[0].label, /Restudy needed — another attempt suggested/);
 });
 
 test("attempts are grouped per learner and question, never across them", () => {
@@ -190,7 +190,7 @@ test("saving Revisit on the latest attempt gives the expected learner label", ()
     [{ id: "intro-q2", number: 2, title: "Organisms and cells", isReflection: false }],
     [{ id: "a1", learnerId: "lauren", questionId: "intro-q2", attemptNumber: 1, submittedAt: "2026-11-18T17:09:22Z", humanReviews: [{ outcome: "revisit", reviewedAt: "2026-11-18T17:11:03Z" }] }],
   );
-  assert.equal(rows[0].label, "Reviewed: Incorrect, needs restudy — another attempt suggested");
+  assert.equal(rows[0].label, "Reviewed: Restudy needed — another attempt suggested");
 });
 
 test("a revision after Revisit returns the question to awaiting review", () => {
