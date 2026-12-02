@@ -6,6 +6,7 @@ import { markRepliesReadAction, sendReplyAction, type ReplyActionResult } from "
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { NEW_OUTLINE, NewLabel } from "@/components/new-label";
+import { MarkReadButton } from "@/components/placement/mark-read-button";
 import { MAX_REPLY_CHARS, type ThreadView } from "@/lib/replies/logic";
 
 export type ReplyThreadProps = {
@@ -34,16 +35,18 @@ export function ReplyThread(props: ReplyThreadProps) {
   // Messages that were new when this page was shown stay marked "New" for this visit,
   // even after opening the thread records them as read.
   const [firstSeenNew] = useState(() => new Set(props.view.items.filter((item) => item.isNew).map((item) => item.id)));
-  const isNew = (item: ThreadView["items"][number]) => item.isNew || firstSeenNew.has(item.id);
+  const isNew = (item: ThreadView["items"][number]) => item.isNew || (!props.questionId.startsWith("pt-") && firstSeenNew.has(item.id));
   const id = `reply-${props.questionId}-${props.learnerId.slice(-6)}`;
   const { view } = props;
+  // Placement Test threads stay new until "Mark as read" is pressed; opening them changes nothing.
+  const manualRead = props.questionId.startsWith("pt-");
 
   // Opening the thread clears its "new" indicator, including replies that arrive while it is open.
   useEffect(() => {
-    if (!open || view.unread === 0 || !view.latestAt || markedUpTo.current === view.latestAt) return;
+    if (manualRead || !open || view.unread === 0 || !view.latestAt || markedUpTo.current === view.latestAt) return;
     markedUpTo.current = view.latestAt;
     void markRepliesReadAction(props.learnerId, props.questionId, view.latestAt);
-  }, [open, view.unread, view.latestAt, props.learnerId, props.questionId]);
+  }, [manualRead, open, view.unread, view.latestAt, props.learnerId, props.questionId]);
 
   function send() {
     startTransition(async () => {
@@ -82,6 +85,13 @@ export function ReplyThread(props: ReplyThreadProps) {
       </summary>
       <div className="mt-3 space-y-3">
         <p className="text-sm">{props.intro}</p>
+        {manualRead && view.unread > 0 ? (
+          <MarkReadButton
+            learnerId={props.learnerId}
+            items={view.items.filter((item) => item.isNew).map((item) => ({ kind: "reply" as const, itemId: item.id }))}
+            label={view.unread === 1 ? "Mark message as read" : "Mark messages as read"}
+          />
+        ) : null}
         {view.items.length > 0 ? (
           <ol className="space-y-2" aria-label="Messages, oldest first">
             {view.items.map((item) => (

@@ -572,7 +572,7 @@ test("placement grouping: type headings in order, file order kept inside each, '
     ["q04"],
   ]);
   assert.deepEqual(groupBySection([{ type: "written" as const }]).map((group) => group.heading), ["In your own words"]); // empty groups left out
-  assert.match(read("src/app/study/placement/page.tsx"), /groupBySection\(inChapter\)/);
+  assert.match(read("src/app/study/placement/page.tsx"), /groupBySection\(shown\)/); // the chapter's questions, after her filter
 });
 
 test("placement credits: shown under the picture; the source link opens in a new tab safely and says so", () => {
@@ -655,7 +655,7 @@ test("per-question actions: withdraw and show again are reviewer-only, add a row
   assert.match(actions, /await addHumanReview\(viewer\.userId, attempt\.id, "clear", ""\)/);
 });
 
-test("per-question new results: red dot on Placement Test, own results only, cleared when the chapter is opened", () => {
+test("per-question new results: red dot on Placement Test, own results only, cleared only by Mark as read", () => {
   assert.equal(newResultsLabel(0), null);
   assert.equal(newResultsLabel(2), "New results: 2");
   const nav = read("src/components/nav/nav-data.tsx");
@@ -665,7 +665,8 @@ test("per-question new results: red dot on Placement Test, own results only, cle
   assert.match(helper, /getSeenReviewIds\(viewer\.userId\)/);
   assert.match(helper, /if \(!resultVisible\(/); // only visible results can be "new"
   assert.doesNotMatch(helper, /answer-keys|answerKeys|comments/);
-  assert.match(read("src/components/placement/chapter-details.tsx"), /markFeedbackSeenAction\(unseenReviewIds\)/);
+  // Opening a chapter no longer clears anything (2026-12-02): only Mark as read does.
+  assert.doesNotMatch(read("src/components/placement/chapter-details.tsx"), /markFeedbackSeen|onToggle/);
   assert.match(read("src/components/nav/nav-config.ts"), /label: "Placement Test", href: "\/study\/placement", badge: "new-placement-results"/);
 });
 
@@ -784,7 +785,7 @@ test("chapter visibility: David switches each chapter per learner, with a confir
   const buttons = read("src/components/placement/review-buttons.tsx");
   assert.match(buttons, /Make visible to \$\{learnerName\}/);
   assert.match(buttons, /No other learner is affected/);
-  assert.match(read("src/app/study/review/placement/page.tsx"), /<ChapterVisibilityButton learnerId=\{learner\.id\} learnerName=\{learner\.name\} chapter=\{topic\.number\} visible=\{learner\.open\.has\(topic\.number\)\} \/>/);
+  assert.match(read("src/app/study/review/placement/page.tsx"), /<ChapterVisibilityButton learnerId=\{learner\.id\} learnerName=\{learner\.name\} chapter=\{topic\.number\} visible=\{open\.has\(topic\.number\)\} \/>/);
 });
 
 // 12. "Overridden by David" export marker ------------------------------------------------------
@@ -884,9 +885,10 @@ test("per-answer submit: drafts stay private — the reviewer reads attempts onl
   for (const file of ["src/app/study/review/placement/page.tsx", "src/components/placement/placement-attempt-review.tsx", "src/app/study/review/page.tsx", "src/app/api/review/export/route.ts"]) {
     assert.doesNotMatch(read(file), /getDrafts|answer_drafts/, file);
   }
-  // The queue is built from submitted attempts, so a submitted answer appears there as "New answer".
-  assert.match(read("src/app/study/review/page.tsx"), /reviewQueueItems\(await reviewQueue\(viewer\.userId\)\)/);
-  assert.match(read("src/app/study/review/page.tsx"), /"New answer"/);
+  // David's Placement lists are built from submitted attempts (reviewQueue), so a submitted answer appears in To review as "New answer".
+  assert.match(read("src/lib/placement/reviewer-tracking.ts"), /reviewQueue\(viewer\.userId\)/);
+  assert.doesNotMatch(read("src/lib/placement/reviewer-tracking.ts"), /getDrafts|answer_drafts/);
+  assert.match(read("src/app/study/review/placement/page.tsx"), /"New answer"/);
 });
 
 test("per-answer submit: a partly answered chapter works for the reviewer and the export", () => {

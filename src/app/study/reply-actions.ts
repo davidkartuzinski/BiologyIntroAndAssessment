@@ -67,7 +67,8 @@ export async function markRepliesReadAction(learnerId: string, questionId: strin
   try {
     const viewer = await getViewer();
     const known = await knownQuestionId(questionId, viewer);
-    if (!known) return;
+    // Placement Test threads are cleared only by "Mark as read", never by opening them.
+    if (!known || known.startsWith("pt-")) return;
     await markThreadRead(viewer, String(learnerId), known, String(upTo));
     refresh(); // updates the indicators on the page and dashboards
   } catch (error) {

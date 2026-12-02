@@ -4,6 +4,8 @@ import type { Viewer } from "@/lib/auth/viewer";
 import { StoreError, reviewableLearners } from "@/lib/attempts/store";
 import { canAccessThread, nextReadMarker, replySender, unreadByQuestion, type Reply, type ReplyRole } from "@/lib/replies/logic";
 import { createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { readMarksQuietly } from "@/lib/placement/read-marks";
+import { threadReadPoint } from "@/lib/placement/tracking";
 
 /**
  * Data access for reply threads. Every function takes the verified viewer and
@@ -61,10 +63,19 @@ export async function loadThreads(viewer: Viewer, learnerId: string): Promise<Le
   if (missingTable(replies.error) || missingTable(reads.error)) return null;
   if (replies.error) failed("load replies", replies.error);
   if (reads.error) failed("load reply status", reads.error);
-  return {
-    replies: (replies.data as ReplyRow[]).map(toReply),
-    reads: new Map((reads.data as { question_id: string; last_read_at: string }[]).map((row) => [row.question_id, row.last_read_at])),
-  };
+  const all = (replies.data as ReplyRow[]).map(toReply);
+  const legacy = new Map((reads.data as { question_id: string; last_read_at: string }[]).map((row) => [row.question_id, row.last_read_at]));
+  // Placement Test threads stay new until "Mark as read" (0011); introductory threads keep the old rule.
+  const placementIds = [...new Set(all.filter((reply) => reply.questionId.startsWith("pt-")).map((reply) => reply.questionId))];
+  if (placementIds.length) {
+    const marks = await readMarksQuietly(viewer, learnerId);
+    for (const questionId of placementIds) {
+      const point = threadReadPoint(legacy.get(questionId), all.filter((reply) => reply.questionId === questionId && reply.senderId !== viewer.userId), marks);
+      if (point) legacy.set(questionId, point);
+      else legacy.delete(questionId);
+    }
+  }
+  return { replies: all, reads: legacy };
 }
 
 /** Same as loadThreads but never throws; for indicators that must not break a page. */

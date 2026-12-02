@@ -520,3 +520,21 @@ B. **A graded answer shows at once** (same round, test accounts only):
 10. The learner never sees the correct option, model answer, key points, descriptors, teaching note or private note.
 11. **Export (test account ticked).** "Results visible to the learner" counts that answer, and drops it while it is withdrawn.
 12. **Hidden chapter.** "Hide from <test learner>": the result is no longer shown to her.
+
+## Round 19: Placement tracking — To review / Graded / Not answered / Replies, Mark as read (branch, test accounts only, 2026-12-02)
+
+**Set-up:** in the **placement-test-dev** SQL editor, run `begin;`, then all of `supabase/migrations/0011_read_marks.sql`, then `commit;`. Then in Terminal: stop the dev server, `rm -rf .next/dev`, `npm run dev`, and hard-reload each tab. (Without 0011, pages still load, but Mark as read says it needs migration 0011.)
+
+Use only the test reviewer and the test learner. On Placement Results, pick the test learner with the **Learner** buttons at the top.
+
+1. **Order.** As the test learner, submit three answers one at a time (for example Q5, then Q2, then Q9). As the test reviewer: **To review 3 · 3 new**, listed Q5, Q2, Q9 (the order she submitted them, oldest first), each with **New answer** and a red edge.
+2. **New persists.** Click around, open an answer, reload, sign out and back in. All three are still **New**. The menu shows a number on **Placement Results**.
+3. **Mark as read.** Press **Mark as read** on Q5: its label goes, the others stay. Press **Mark as unread**: it is new again. Press **Mark all as read**: none are new and the menu number goes.
+4. **Graded list.** Grade Q2 (Correct). It leaves **To review** and appears only under **Graded** (counts change: To review 2, Graded 1). Filters show counts (All 1, Correct 1 …). Change the grade or **Withdraw result** from Graded: it stays in Graded and **Withdrawn** counts it.
+5. **List memory.** Choose Graded → Correct → "Recently graded first", go to the Review queue, then back via the menu: the same list, filter and sort are shown.
+6. **Not answered.** Shows how many of the questions she has not submitted, by chapter (drafts are not counted as submitted).
+7. **Back to To review.** Press **Reopen chapter** on the chapter: the graded answer returns to **To review**, marked "Reopened after grading". As the learner, change and submit it again: it shows as attempt 2 in To review.
+8. **Replies.** As the learner, send a message on a question. As the reviewer, the **Replies 1** tab lists it with **New reply**, and the Messages dot is on. Opening the thread does **not** clear it; **Mark message as read** does. A new message from her makes it new again.
+9. **Shared Review queue.** It shows a "Placement Test: To review N · Graded N" line with a link. Introductory answers are listed as before.
+10. **Learner side.** As the test learner, each question shows **Not answered**, **Submitted, waiting for David** or **Graded**. After a grade: **New result** in bold with a red edge, and the menu dot. Opening the chapter, reloading or signing in again does not clear it; **Mark as read** (or **Mark all as read**) does. Filters **All / New / Graded / Waiting** show counts. A re-grade by David makes it **New** again.
+11. **Privacy.** The learner never sees the correct option, model answer, key points, descriptors, teaching note or David's note. Withdrawn or hidden-chapter results never appear.
