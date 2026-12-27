@@ -4,13 +4,13 @@ import {
   checkLesson,
   checkLessonPlan,
   checkPlanAgainstLesson,
-  contentHash,
   decideSave,
   type LessonContent,
   type LessonFile,
   type LessonIssue,
   type LessonPlanFile,
 } from "@/lib/lessons/format";
+import { contentHash } from "@/lib/lessons/hash";
 import { bearerKey, hashKey, newKey } from "@/lib/lessons/keys";
 import { createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
 

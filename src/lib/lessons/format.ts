@@ -1,11 +1,10 @@
 /**
  * The files the lesson API accepts: lesson/v1 and lesson-plan/v1.
  *
- * Pure: no server-only imports, so the guides, tests and API share it.
+ * Pure and safe in a browser, so the guides, tests, API and lesson editor share it.
  * Unknown fields are refused, so a misspelt or misplaced field is reported
  * instead of being silently dropped.
  */
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import { textBlockSchemas } from "../../content/schema.ts";
 import { hasLiveCoach, httpsUrl, imageSchema, patternQuestionSchema, teachingPatternBlockSchema } from "../../content/teaching-patterns/schema.ts";
@@ -227,17 +226,6 @@ export function checkPlanAgainstLesson(plan: LessonPlanFile, lesson: Pick<Lesson
   const ids = new Set(lesson.sections.flatMap((section) => section.blocks.map((block) => block.id)));
   return plan.steps.flatMap((step, index) => (step.blockId && !ids.has(step.blockId) ? [{ path: `steps[${index}].blockId`, message: `The lesson has no block "${step.blockId}"` }] : []));
 }
-
-/** JSON with sorted keys, so the same content always gives the same hash. */
-function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
-  if (value && typeof value === "object") {
-    return `{${Object.entries(value).filter(([, child]) => child !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, child]) => `${JSON.stringify(key)}:${canonical(child)}`).join(",")}}`;
-  }
-  return JSON.stringify(value);
-}
-
-export const contentHash = (content: LessonContent) => createHash("sha256").update(canonical(content)).digest("hex");
 
 /** Resending the same version is safe; changed content needs a higher version. */
 export function decideSave(latest: { version: number; hash: string } | null, next: { version: number; hash: string }): "insert" | "unchanged" | "conflict" {
