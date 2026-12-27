@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { MarkFeedbackSeen } from "@/components/attempts/mark-seen";
 import { ProgressTable } from "@/components/attempts/progress-table";
-import { ReviewResultPanel } from "@/components/attempts/review-status";
+import { ReviewResultPanel, ReviewStatusBadge } from "@/components/attempts/review-status";
 import { NEW_OUTLINE, NewLabel } from "@/components/new-label";
 import { FreshOnShow } from "@/components/fresh-on-show";
 import { PageShell } from "@/components/page-shell";
@@ -8,6 +9,9 @@ import { Alert } from "@/components/ui/alert";
 import { getViewer } from "@/lib/auth/viewer";
 import { learnerProgress } from "@/lib/attempts/learner-progress";
 import { assessmentHref, getCourse } from "@/lib/content";
+import { activityName } from "@/lib/lessons/answers.ts";
+import { listPublished } from "@/lib/lessons/published";
+import { sentFrom, type SentFrom } from "@/lib/lessons/sent";
 import { glossaryForPage } from "@/lib/glossary/linker";
 
 export default async function ProgressPage() {
@@ -15,13 +19,15 @@ export default async function ProgressPage() {
   const unit = getCourse().units[0];
   const progress = await learnerProgress(viewer, unit);
   const { linker } = await glossaryForPage();
+  const lessonAnswers = progress.ok ? progress.lessonAnswers : [];
+  const [sources, published] = lessonAnswers.length > 0 ? await Promise.all([sentFrom(lessonAnswers).catch(() => new Map<string, SentFrom>()), listPublished().catch(() => [])]) : [new Map<string, SentFrom>(), []];
   return (
     <PageShell
       title="Progress"
       intro="Based on answers you have submitted and reviews David has recorded. Opening a lesson does not count as understanding."
     >
       <Alert tone="info">
-        This shows the introductory pilot only. It does not estimate readiness for the full IGCSE examination.
+        This does not estimate readiness for the full IGCSE examination.
       </Alert>
       {progress.ok ? (
         <>
@@ -42,7 +48,7 @@ export default async function ProgressPage() {
             unread={progress.unread ?? []}
             reviewIdByQuestion={new Map([...progress.latestReviews].map(([questionId, review]) => [questionId, review.id]))}
           />
-          {progress.latestReviews.size > 0 ? (
+          {progress.rows.some((row) => progress.latestReviews.has(row.questionId)) ? (
             <section className="space-y-4">
               <h2 className="font-heading text-2xl font-semibold">Latest feedback</h2>
               {progress.rows
@@ -60,9 +66,36 @@ export default async function ProgressPage() {
                     </div>
                   );
                 })}
-              <MarkFeedbackSeen reviewIds={progress.unread ?? []} />
             </section>
           ) : null}
+          {progress.lessonAnswers.length > 0 ? (
+            <section className="space-y-4">
+              <h2 className="font-heading text-2xl font-semibold">Answers from lessons</h2>
+              <ul className="divide-y divide-border border-y border-border">
+                {progress.lessonAnswers.map((attempt) => {
+                  const source = sources.get(attempt.id);
+                  const review = progress.latestReviews.get(attempt.questionId);
+                  const isNew = review ? (progress.unread ?? []).includes(review.id) : false;
+                  const open = source && published.some((lesson) => lesson.subject === source.subject && lesson.id === source.lessonId);
+                  const name = source ? `${source.lessonTitle}: ${activityName(source.block)}` : "Answer from a lesson";
+                  return (
+                    <li key={attempt.id} className="space-y-3 py-4">
+                      <h3 className="flex flex-wrap items-center gap-2.5 font-heading text-lg font-semibold">
+                        {isNew ? <NewLabel>New feedback</NewLabel> : null}
+                        {open ? <Link href={`/study/lessons/${source.subject}/${source.lessonId}#${source.block.id}`} className="inline-flex min-h-11 items-center text-primary underline decoration-primary/50 underline-offset-4 hover:decoration-primary">{name}</Link> : <span>{name}</span>}
+                      </h3>
+                      {review ? (
+                        <ReviewResultPanel outcome={review.outcome} reviewerName={review.reviewerName} reviewedAt={review.reviewedAt} comments={review.comments} renderComments={(text) => linker.render(text)} learnerMessage />
+                      ) : (
+                        <ReviewStatusBadge state="awaiting_review" />
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ) : null}
+          <MarkFeedbackSeen reviewIds={progress.unread ?? []} />
         </>
       ) : (
         <p className="text-muted-foreground">{progress.message}</p>

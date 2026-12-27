@@ -15,6 +15,8 @@ export type EntryBlock = Extract<LessonBlock, { type: "teaching-pattern" | "ques
 
 const MAX_LENGTH = 10_000;
 
+export const VERDICTS = [{ id: "right", text: "It is right" }, { id: "wrong", text: "It is wrong" }, { id: "unsure", text: "I need more evidence" }];
+
 function patternFields(block: TeachingPatternBlock): ResponseField[] {
   switch (block.pattern) {
     case "repeat-after-me":
@@ -65,6 +67,47 @@ export function responseFields(block: EntryBlock): ResponseField[] {
   if (block.type === "teaching-pattern") return patternFields(block);
   if (block.type === "real-world-exercise") return [{ key: "report", label: block.reportPrompt }];
   return block.parts.length > 0 ? block.parts.map((part) => ({ key: part.id, label: part.prompt })) : [{ key: "answer", label: "Your answer" }];
+}
+
+/** One saved value in words. Choices, orders and ticks are saved as IDs. */
+function inWords(block: EntryBlock, key: string, value: string): string {
+  if (block.type !== "teaching-pattern") return value;
+  const textOf = (options: { id: string; text: string }[], id: string) => options.find((option) => option.id === id)?.text ?? id;
+  switch (block.pattern) {
+    case "repeat-after-me":
+      return block.props.mode === "write" ? value : "Done";
+    case "prove-it-right-or-wrong":
+      return key === "verdict" ? textOf(VERDICTS, value) : value;
+    case "sequence-it": {
+      if (key !== "order") return value;
+      const all = [...block.props.steps, ...block.props.extraSteps];
+      const kept = value.split(",");
+      const removed = all.filter((step) => !kept.includes(step.id) && !("missing" in step && step.missing)).map((step) => step.text);
+      return [...kept.map((id, index) => `${index + 1}. ${textOf(all, id)}`), ...(removed.length > 0 ? [`Removed: ${removed.join("; ")}`] : [])].join("\n");
+    }
+    case "explain-it-to-someone":
+      return key.startsWith("covered-") ? "Yes, I explained this" : value;
+    case "perform-and-report":
+      return block.props.checklist.some((item) => item.id === key) ? (value === "yes" ? "Yes" : "Not yet") : value;
+    case "concept-associations":
+      return block.props.groups.find((group) => group.id === value)?.label ?? value;
+    case "good-judgement": {
+      const scenario = block.props.scenarios[Number(/^scenario-(\d+)-action$/.exec(key)?.[1]) - 1];
+      return scenario ? textOf(scenario.actions, value) : value;
+    }
+    case "break-it-into-parts":
+      return key === "parts" && partsFrom(value).every((part) => !part.trim()) ? "" : value;
+    default:
+      return value;
+  }
+}
+
+/** The answers as a person reads them, in the block's own order. Boxes left empty are not listed, so an empty list means no answer. */
+export function readableResponse(block: EntryBlock, answers: Record<string, string>): { key: string; label: string; value: string }[] {
+  return responseFields(block).flatMap(({ key, label }) => {
+    const value = answers[key]?.trim() ? inWords(block, key, answers[key]).trim() : "";
+    return value ? [{ key, label, value }] : [];
+  });
 }
 
 /** Saved beside the answers. Answers are only put back into the same kind of block. */

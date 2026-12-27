@@ -9,8 +9,10 @@ import { Button } from "@/components/ui/button";
 import { NEW_OUTLINE, NewLabel } from "@/components/new-label";
 import { requireRole } from "@/lib/auth/viewer";
 import { reviewQueueItems, type QueueItem } from "@/lib/attempts/progress";
-import { StoreError, reviewQueue, type AttemptSummary } from "@/lib/attempts/store";
+import { StoreError, learnerDisplayName, reviewQueue, type AttemptSummary } from "@/lib/attempts/store";
 import { findQuestion } from "@/lib/content/questions";
+import { activityName, isLessonQuestionId } from "@/lib/lessons/answers.ts";
+import { sentFrom, type SentFrom } from "@/lib/lessons/sent";
 import { unreadReplySummary } from "@/lib/replies/store";
 import { testAccountIds } from "@/lib/auth/test-accounts";
 import { reviewerQuestions } from "@/lib/placement/store";
@@ -31,22 +33,33 @@ export default async function ReviewQueuePage() {
   // Display only: titles for Placement Test items and a label for test accounts. Queue items and counts are unchanged.
   const placement = items.some((item) => item.latest.questionId.startsWith("pt-")) ? await reviewerQuestions(viewer).catch(() => null) : null;
   const placementTitle = new Map((placement ?? []).map((question) => [question.id, `Placement · Ch ${question.chapter} · Q${question.position}`]));
+  // An answer from a lesson is named after its lesson and activity.
+  const sources = await sentFrom(items.map((item) => item.latest)).catch(() => new Map<string, SentFrom>());
+  const titleOf = (attempt: AttemptSummary) => {
+    const question = findQuestion(attempt.questionId)?.question;
+    if (question) return `Q${question.number}. ${question.title}`;
+    const source = sources.get(attempt.id);
+    return source ? `${source.lessonTitle}: ${activityName(source.block)}` : isLessonQuestionId(attempt.questionId) ? "Answer from a lesson" : (placementTitle.get(attempt.questionId) ?? attempt.questionId);
+  };
   const tests = await testAccountIds([...new Set(items.map((item) => item.latest.learnerId))]);
+  // Names appear once there is more than one student to tell apart.
+  const learnerIds = [...new Set(items.map((item) => item.latest.learnerId))];
+  const learnerNames = learnerIds.length > 1 ? new Map(await Promise.all(learnerIds.map(async (id) => [id, await learnerDisplayName(id)] as const))) : null;
   const awaiting = items.filter((item) => item.pending);
   const reviewed = items.filter((item) => !item.pending);
 
   const list = (rows: QueueItem<AttemptSummary>[]) => (
     <ul className="divide-y divide-border border-t-2 border-b border-t-foreground border-b-border">
       {rows.map(({ latest, attemptCount, outcome, pending }) => {
-        const question = findQuestion(latest.questionId)?.question;
         return (
           <li key={latest.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
             <span className="flex flex-wrap items-center gap-2.5">
               {/* Display only: the same "pending" the queue already uses, so the label clears when reviewed. */}
               {pending ? <NewLabel>{latest.attemptNumber > 1 ? `Revised answer · attempt ${latest.attemptNumber}` : "New answer"}</NewLabel> : null}
               <Link href={`/study/review/${latest.id}`} className="inline-flex min-h-11 items-center font-semibold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
-                {question ? `Q${question.number}. ${question.title}` : (placementTitle.get(latest.questionId) ?? latest.questionId)}
+                {titleOf(latest)}
               </Link>
+              {learnerNames ? <span className="font-medium">{learnerNames.get(latest.learnerId)}</span> : null}
               {tests.has(latest.learnerId) ? <Badge variant="warning">Test account</Badge> : null}
             </span>
             <span className="flex flex-wrap items-center gap-2.5 text-sm text-muted-foreground">
@@ -62,7 +75,7 @@ export default async function ReviewQueuePage() {
   return (
     <PageShell
       title="Review queue"
-      intro="One item per question, pointing to Lauren’s latest submission. Earlier attempts are history only and do not need separate review."
+      intro="One item per question, pointing to the student’s latest submission. Earlier attempts are history only and do not need separate review."
     >
       <div className="flex flex-wrap items-center gap-3">
         <FreshOnShow label="Check for new submissions" />

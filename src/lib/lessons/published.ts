@@ -1,8 +1,11 @@
 import "server-only";
 
 import { cache } from "react";
-import { blockKind, cleanResponse, isEntryBlock } from "@/content/teaching-patterns/responses.ts";
+import { blockKind, cleanResponse, isEntryBlock, readableResponse } from "@/content/teaching-patterns/responses.ts";
+import { attemptsForQuestion, getConsents, submitAttempt } from "@/lib/attempts/store";
+import { lessonQuestionId } from "@/lib/lessons/answers.ts";
 import { lessonFileSchema, type LessonFile } from "@/lib/lessons/format";
+import { sameEntry } from "@/lib/lessons/same-entry.ts";
 import { getDraft, LessonsNotReadyError, LessonStoreError } from "@/lib/lessons/store";
 import { createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { site, subjects } from "@/site/site";
@@ -62,11 +65,15 @@ export async function hideLesson(administratorId: string, subject: string, id: s
   if (shown) await setVisible(administratorId, subject, id, shown.version, false);
 }
 
+async function draftId(subject: string, id: string, version: number): Promise<string> {
+  const { data, error } = await db().from("lesson_drafts").select("id").eq("site", site.id).eq("kind", "lesson").eq("subject", subject).eq("content_id", id).eq("version", version).single();
+  if (error) fail("draft lookup", error);
+  return data.id;
+}
+
 async function setVisible(administratorId: string, subject: string, id: string, version: number, visible: boolean) {
-  const found = await db().from("lesson_drafts").select("id").eq("site", site.id).eq("kind", "lesson").eq("subject", subject).eq("content_id", id).eq("version", version).single();
-  if (found.error) fail("draft lookup", found.error);
   // The trigger fills in the subject, lesson and version from the draft.
-  const { error } = await db().from("lesson_publications").insert({ site: site.id, draft_id: found.data.id, subject, lesson_id: id, version, visible, changed_by: administratorId });
+  const { error } = await db().from("lesson_publications").insert({ site: site.id, draft_id: await draftId(subject, id, version), subject, lesson_id: id, version, visible, changed_by: administratorId });
   if (error) fail("publish", error);
 }
 
@@ -86,8 +93,10 @@ export async function getEntries(userId: string, lesson: PublicLesson): Promise<
   return entries;
 }
 
-/** The caller must already be checked as a student. Only their own row is written. */
-export async function saveEntry(userId: string, input: { subject: string; lessonId: string; version: number; blockId: string; answers: unknown }) {
+type EntryInput = { subject: string; lessonId: string; version: number; blockId: string; answers: unknown };
+
+/** Finds the activity in the lesson students see now, and keeps only what belongs in it. */
+async function readEntry(input: EntryInput) {
   const lesson = await getPublished(input.subject, input.lessonId);
   if (!lesson) throw new LessonStoreError("This lesson is closed at the moment, so your work was not saved. Copy it somewhere safe.");
   const block = lesson.sections.flatMap((section) => section.blocks).find((candidate) => candidate.id === input.blockId);
@@ -99,11 +108,43 @@ export async function saveEntry(userId: string, input: { subject: string; lesson
   if (lesson.version !== input.version && Object.keys(cleaned.answers).length < sent) {
     throw new LessonStoreError("This activity was changed while you had it open, so your last change was not saved. Copy it, then reload the page.");
   }
+  return { lesson, block, answers: cleaned.answers };
+}
+
+async function storeEntry(userId: string, { lesson, block, answers }: Awaited<ReturnType<typeof readEntry>>) {
   const savedAt = new Date().toISOString();
   const { error } = await db().from("lesson_entries").upsert({
     site: site.id, clerk_user_id: userId, subject: lesson.subject, lesson_id: lesson.id, lesson_version: lesson.version,
-    block_id: block.id, block_kind: blockKind(block), answers: cleaned.answers, updated_at: savedAt,
+    block_id: block.id, block_kind: blockKind(block), answers, updated_at: savedAt,
   });
   if (error) fail("save", error);
   return savedAt;
+}
+
+/** The caller must already be checked as a student. Only their own row is written. */
+export async function saveEntry(userId: string, input: EntryInput) {
+  return storeEntry(userId, await readEntry(input));
+}
+
+/**
+ * Sends one answer for grading. The caller must already be checked as a student.
+ * The work is saved first, so it is kept even when sending is refused.
+ */
+export async function sendEntry(userId: string, input: EntryInput) {
+  const entry = await readEntry(input);
+  await storeEntry(userId, entry);
+  const { lesson, block, answers } = entry;
+  if (!block.question) throw new LessonStoreError("This activity is not graded.");
+  if (lesson.version !== input.version) throw new LessonStoreError("This lesson was updated while you had it open. Your work is saved. Reload the page, check your answer, then send it.");
+  if (readableResponse(block, answers).length === 0) throw new LessonStoreError("Write an answer before you send it. You can write “I’m not sure.”");
+  if (!(await getConsents(userId)).reviewer_access) throw new LessonStoreError("Your work is saved, but nobody can grade it until you let your teacher review your work in Settings.");
+  const questionId = lessonQuestionId(lesson.subject, lesson.id, block.question.id);
+  const latest = (await attemptsForQuestion(userId, questionId)).at(-1);
+  // Pressing the button twice must not make two answers.
+  if (latest && latest.questionVersion === block.question.version && sameEntry(latest.answer.parts, answers)) return;
+  await submitAttempt({
+    userId, questionId, questionVersion: block.question.version, contentVersion: lesson.version,
+    answer: { text: "", parts: answers }, assistance: null, unclearWords: "",
+    lesson: { draftId: await draftId(lesson.subject, lesson.id, lesson.version), blockId: block.id },
+  });
 }

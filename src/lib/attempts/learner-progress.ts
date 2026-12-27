@@ -6,6 +6,7 @@ import { latestAttempts, progressSummary, questionProgress } from "@/lib/attempt
 import { unreadReviewIds } from "@/lib/attempts/review-status";
 import { StoreError, getDrafts, getSeenReviewIds, listOwnAttempts, reviewerNames, type AttemptSummary } from "@/lib/attempts/store";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
+import { isLessonQuestionId } from "@/lib/lessons/answers.ts";
 import { isPlacementQuestionId } from "@/lib/placement/logic";
 
 export type LatestReview = { id: string; outcome: AttemptSummary["humanReviews"][number]["outcome"]; reviewedAt: string; comments: string | null; reviewerName: string; attemptNumber: number };
@@ -19,6 +20,8 @@ export type LearnerProgress =
       latestReviews: Map<string, LatestReview>;
       /** Unseen review ids, or null when unread tracking (migration 0004) is not set up. */
       unread: string[] | null;
+      /** The latest answer to each lesson question, newest first. */
+      lessonAnswers: AttemptSummary[];
     }
   | { ok: false; message: string };
 
@@ -50,7 +53,7 @@ export async function learnerProgress(viewer: Viewer, unit: Unit): Promise<Learn
         });
       }
     }
-    return { ok: true, rows, summary: progressSummary(rows), latestReviews, unread: seen ? unreadReviewIds(latest, seen) : null };
+    return { ok: true, rows, summary: progressSummary(rows), latestReviews, unread: seen ? unreadReviewIds(latest, seen) : null, lessonAnswers: latest.filter((attempt) => isLessonQuestionId(attempt.questionId)).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)) };
   } catch (error) {
     return { ok: false, message: error instanceof StoreError ? error.message : "Progress could not be loaded." };
   }

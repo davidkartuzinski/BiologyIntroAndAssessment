@@ -205,10 +205,19 @@ Decisions made by the project owner. Check here before asking again.
 - **Publishing:** an Administrator opens a saved lesson and publishes that version. Every approved student can then read it at `/study/lessons/<subject>/<id>`. A newer version stays hidden until it is published too. Hiding a lesson keeps all work. Lesson plans are never published.
 - **History:** `lesson_publications` (migration 0015) is append-only, newest row wins.
 - **Private part:** student pages read only the `published_lessons` view, which has no answers or teacher notes. Self-checking patterns still hold their own answers in the page, as before.
-- **Saved work:** `lesson_entries` holds what a student typed, one row per block and lesson version, saved over as they type. It is not submitted work: no reviewer page shows it yet. A new lesson version starts from the student's earlier answers when the block is still the same kind.
+- **Saved work:** `lesson_entries` holds what a student typed, one row per block and lesson version, saved over as they type. It is not submitted work, and no reviewer page shows it. A new lesson version starts from the student's earlier answers when the block is still the same kind.
 - **Fields:** `src/content/teaching-patterns/responses.ts` lists every field a block can save. Anything else a browser sends is dropped.
 - **Menu:** the introduction unit is now "Introduction". A subject's "Lessons" link appears with its first published lesson, so Mathematics and Chemistry stay out of the menu until then.
-- **Next:** sending answers from these lessons for grading, then Live Coach emails.
+- **Next:** Live Coach emails.
+
+## Answers from lessons, sent for grading (2026-12-27)
+
+- **What is graded:** an activity with a `question` in the lesson file. The student presses "Send for grading". Everything else is practice and stays with the student.
+- **Storage:** a sent answer is a row in `question_attempts` (migration 0016), so history, reviews and "new feedback" work as they do for the introduction. The question ID starts with `ls-` and is made from the subject, lesson and question ID, because question IDs are only unique inside one lesson.
+- **Version:** the row points at the saved lesson version the student answered. The grader always sees that wording and that version's written answer, even after the lesson changes.
+- **Who sees it:** the reviewers linked to the student, and only when the student has turned on "Let David review my work". Without that, the answer is saved but cannot be sent.
+- **Grading answers:** read only by `markingFor` in `src/lib/lessons/sent.ts`, which checks the reviewer first. Never on a student page.
+- **Not built:** messages about a lesson answer, photos with a lesson answer, and lesson answers in the export.
 
 ## Teaching Patterns and the lesson API (2026-12-27)
 
