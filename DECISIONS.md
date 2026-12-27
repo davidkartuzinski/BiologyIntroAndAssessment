@@ -163,3 +163,12 @@ Decisions made by the project owner. Check here before asking again.
 - **The "welcome" page** was the signed-in view of the home page ("/": Continue studying + Clerk avatar). It had no consent, role or onboarding logic. It is removed: a signed-in visitor to "/" is redirected by `src/proxy.ts` (learner → `/study`, reviewer → `/study/review`, David's choice; no role yet → `/study`, as before). Signed-out visitors still see the home page.
 - **After sign-in/sign-up** Clerk returns to "/" (ClerkProvider fallback props), so the same rule decides the landing page.
 - **Profile settings:** Clerk's standard `UserButton` (Manage account → Clerk's account page, Sign out) at the top right of the dashboard header, the one place for profile settings. Reviewer-access and AI consent stay on Settings, unchanged.
+
+## Teaching Patterns and the lesson API (2026-12-27)
+
+- **Owner:** the patterns come from Ellee, which David founded and owns. They are called Teaching Patterns, never "Learning Patterns".
+- **Owner:** each pattern is a React component with props, documented in `guides/teachingpatterns.md`. Another AI gets `guides/lesson-instructions.md`.
+- **Owner:** a lesson reads like a textbook chapter, with videos, Teaching Patterns and real-world exercises. Every major section opens with an overview. Every graded question must come with a clearly written answer for the grader, so a lesson without one is refused.
+- **Default, not yet confirmed by the owner:** the API only saves drafts. Publishing to students is a later step.
+- Answers to graded questions live in the lesson's `private` part, stored in a separate column. Patterns that check themselves in the browser hold their answers in props, so they cannot be graded.
+- Migration 0012 is additive. **Not yet applied.**

@@ -1,8 +1,8 @@
-import type { Citation, Unit } from "@/content/schema.ts";
-import { formatSyllabusReference, getResource, getSyllabusReference } from "@/lib/content";
+import type { Citation } from "@/content/schema.ts";
+import { formatSyllabusReference, getResource, getSyllabusReference, type BlockSource } from "@/lib/content";
 
 /** Source line shown under a block. Resources link out; syllabus references are titles only. */
-export function Citations({ citations, unit }: { citations: Citation[]; unit: Unit }) {
+export function Citations({ citations, unit }: { citations: Citation[]; unit: BlockSource }) {
   const items = citations.map((citation) => {
     if (citation.kind === "resource") {
       const resource = getResource(unit, citation.refId);

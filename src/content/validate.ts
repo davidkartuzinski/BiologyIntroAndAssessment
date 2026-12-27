@@ -62,7 +62,7 @@ function duplicates(values: string[]) {
 
 function blockReferences(blocks: ContentBlock[]) {
   return blocks.flatMap((block) => [
-    ...block.citations.map((citation) => ({ blockId: block.id, citation })),
+    ...("citations" in block ? block.citations : []).map((citation) => ({ blockId: block.id, citation })),
   ]);
 }
 

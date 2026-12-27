@@ -1,0 +1,15 @@
+{
+  "format": "lesson-plan/v1",
+  "subject": "biology",
+  "id": "diffusion-plan",
+  "version": 1,
+  "lessonId": "diffusion",
+  "title": "Teaching diffusion in one session",
+  "objectives": ["Describe diffusion as a net movement of particles.", "Explain how temperature affects the rate of diffusion."],
+  "steps": [
+    { "id": "words", "title": "Learn the words", "minutes": 10, "blockId": "words-first", "whatHappens": "The learner writes a sentence with each word before reading on." },
+    { "id": "tea", "title": "Tea exercise", "minutes": 15, "materials": ["Two clear glasses", "Two tea bags"], "blockId": "tea-exercise", "whatHappens": "Set up both glasses together, then record the colour at each time." },
+    { "id": "talk", "title": "Talk it through", "minutes": 10, "whatHappens": "The learner explains the result aloud before writing the report." }
+  ],
+  "private": { "teacherNotes": "If time is short, compare the glasses at 1 and 5 minutes only." }
+}
