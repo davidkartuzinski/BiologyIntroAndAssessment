@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ApiKeys } from "@/components/lessons/api-keys";
-import { GuideDownloads } from "@/components/lessons/guide-downloads";
+import { GuideDownloads, LessonSteps } from "@/components/lessons/guide-downloads";
 import { NewLessonForm } from "@/components/lessons/editor/working-copy-forms";
 import { ImportForm } from "@/components/lessons/import-form";
 import { PageShell } from "@/components/page-shell";
@@ -29,6 +29,7 @@ export default async function LessonDraftsPage() {
   return (
     <PageShell title="Lesson drafts" intro="Write a lesson yourself, or add lessons and lesson plans written by another AI. Students see a lesson only after you open it and publish it.">
       {note ? <Alert tone="warning" role="status">{note} You can still check a file.</Alert> : null}
+      <LessonSteps />
       {typeof working === "string" ? (note ? null : <Alert tone="warning" role="status">{working}</Alert>) : (
         <>
           <NewLessonForm subjects={subjects.map(({ id, name }) => ({ id, name }))} />
