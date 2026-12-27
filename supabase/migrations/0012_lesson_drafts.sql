@@ -12,29 +12,22 @@
 -- lesson_api_keys: only the SHA-256 hash of a key is stored. A key is limited to
 -- the subjects listed on it. The only change allowed is turning a key off.
 --
--- site: which teaching site a row belongs to, so sites can later share one
--- database without their lesson ids colliding. Every row is lauren-studies today.
--- A key can only save drafts for its own site.
---
 -- Security model (same as 0001-0011): RLS on, NO policies, browser privileges
 -- revoked; server code with the service role only.
 
 create table if not exists public.lesson_api_keys (
   id uuid primary key default gen_random_uuid(),
-  site text not null default 'lauren-studies' check (site ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   name text not null check (char_length(name) between 1 and 80),
   key_hash text not null unique check (key_hash ~ '^[0-9a-f]{64}$'),
   key_hint text not null check (char_length(key_hint) = 4),
   subjects text[] not null check (cardinality(subjects) between 1 and 20),
   created_by text not null,
   created_at timestamptz not null default now(),
-  revoked_at timestamptz,
-  unique (id, site)
+  revoked_at timestamptz
 );
 
 create table if not exists public.lesson_drafts (
   id uuid primary key default gen_random_uuid(),
-  site text not null default 'lauren-studies' check (site ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   kind text not null check (kind in ('lesson', 'lesson-plan')),
   subject text not null check (subject ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   content_id text not null check (content_id ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
@@ -43,11 +36,10 @@ create table if not exists public.lesson_drafts (
   content jsonb not null,
   private jsonb not null default '{}'::jsonb,
   content_hash text not null check (content_hash ~ '^[0-9a-f]{64}$'),
-  api_key_id uuid,
+  api_key_id uuid references public.lesson_api_keys (id),
   created_by text,
   created_at timestamptz not null default now(),
-  unique (site, kind, subject, content_id, version),
-  foreign key (api_key_id, site) references public.lesson_api_keys (id, site),
+  unique (kind, subject, content_id, version),
   -- Every draft names who saved it: a signed-in person or an API key.
   check (num_nonnulls(api_key_id, created_by) = 1),
   -- Private guidance must never sit in the learner-visible column.

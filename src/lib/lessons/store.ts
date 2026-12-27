@@ -32,6 +32,7 @@ type DbError = { code?: string; message: string };
 
 function fail(action: string, error: DbError): never {
   if (error.code === "42P01" || error.code === "PGRST205") throw new LessonsNotReadyError("Saving lessons needs migration 0012, which has not been applied yet.");
+  if (error.code === "42703" || error.code === "PGRST204") throw new LessonsNotReadyError("Saving lessons needs migration 0013, which has not been applied yet.");
   console.error(`[lessons] ${action} failed: ${error.message}`);
   throw new LessonStoreError("The lesson database did not respond as expected. Nothing was changed.");
 }
