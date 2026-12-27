@@ -168,3 +168,12 @@ Decisions made by the project owner. Check here before asking again.
 
 - **Rule (owner):** visitors may sign up, but nobody can read any content without an account the Administrator has approved. Approved means the account has a `role` in Clerk public metadata.
 - **One check:** `getViewer` in `src/lib/auth/viewer.ts`. An account with no role is sent to `/waiting` before any content loads. `tests/approval.test.ts` fails if a page under `/study` does not start with `getViewer` or `requireRole`.
+
+## Teaching Patterns and the lesson API (2026-12-27)
+
+- **Owner:** the patterns come from Ellee, which David founded and owns. They are called Teaching Patterns, never "Learning Patterns".
+- **Owner:** each pattern is a React component with props, documented in `guides/teachingpatterns.md`. Another AI gets `guides/lesson-instructions.md`.
+- **Owner:** a lesson reads like a textbook chapter, with videos, Teaching Patterns and real-world exercises. Every major section opens with an overview. Every graded question must come with a clearly written answer for the grader, so a lesson without one is refused.
+- **Default, not yet confirmed by the owner:** the API only saves drafts. Publishing to students is a later step.
+- Answers to graded questions live in the lesson's `private` part, stored in a separate column. Patterns that check themselves in the browser hold their answers in props, so they cannot be graded.
+- Migration 0012 is additive. **Not yet applied.**

@@ -19,7 +19,7 @@ export type NavGroup = {
 export type NavNode = NavLink | NavLabel | NavGroup;
 
 /** Who may open each restricted destination (matches requireRole checks in those pages). */
-const REVIEWER_ONLY = new Set(["/study/review", "/study/review/glossary", "/study/review/replies", "/study/review/placement"]);
+const REVIEWER_ONLY = new Set(["/study/review", "/study/review/glossary", "/study/review/replies", "/study/review/placement", "/study/review/lessons", "/study/review/teaching-patterns"]);
 const LEARNER_ONLY = new Set(["/study/messages", "/study/placement"]);
 
 /**
@@ -71,7 +71,11 @@ export function buildNav(role: NavRole, hiddenIds: string[] = []): NavNode[] {
       kind: "group",
       id: "admin",
       label: "Administrator Dashboard",
-      children: [{ kind: "link", id: "glossary-editor", label: "Glossary Editor", href: "/study/review/glossary" }],
+      children: [
+        { kind: "link", id: "glossary-editor", label: "Glossary Editor", href: "/study/review/glossary" },
+        { kind: "link", id: "lesson-drafts", label: "Lesson Drafts", href: "/study/review/lessons" },
+        { kind: "link", id: "teaching-patterns", label: "Teaching Patterns", href: "/study/review/teaching-patterns" },
+      ],
     },
   ];
   return prune(tree, role, new Set(hiddenIds));

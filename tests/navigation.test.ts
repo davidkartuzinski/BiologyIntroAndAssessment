@@ -32,6 +32,8 @@ test("nav: reviewer sees the full requested hierarchy", () => {
     "Settings",
     "Administrator Dashboard",
     "  Glossary Editor",
+    "  Lesson Drafts",
+    "  Teaching Patterns",
   ]);
 });
 
