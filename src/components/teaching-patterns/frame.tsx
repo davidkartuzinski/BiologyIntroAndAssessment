@@ -5,6 +5,7 @@ import { useId, useState, type ReactNode } from "react";
 import { PEN_BOX, Ruled } from "@/components/ruled";
 import { Textarea } from "@/components/ui/textarea";
 import type { imageSchema } from "@/content/teaching-patterns/schema.ts";
+import { imageSrc } from "@/lib/lessons/images";
 
 /** What the learner has entered so far, keyed by field. */
 export type PatternResponse = Record<string, string>;
@@ -96,7 +97,7 @@ export function CreditedImage({ image, caption }: { image: z.infer<typeof imageS
   return (
     <figure className="space-y-2">
       {/* eslint-disable-next-line @next/next/no-img-element -- lesson images come from any https host, which next/image would need listed in advance */}
-      <img src={image.url} alt={image.alt} loading="lazy" referrerPolicy="no-referrer" className="max-h-[28rem] w-full rounded-xl border border-border object-contain" />
+      <img src={imageSrc(image.url)} alt={image.alt} loading="lazy" referrerPolicy="no-referrer" className="max-h-[28rem] w-full rounded-xl border border-border object-contain" />
       <figcaption className="space-y-1">
         {caption ? <p>{caption}</p> : null}
         <p className="text-sm text-muted-foreground">

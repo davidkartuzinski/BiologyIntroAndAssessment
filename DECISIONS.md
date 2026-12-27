@@ -200,6 +200,15 @@ Decisions made by the project owner. Check here before asking again.
 - **Contact address (owner):** never in plain text in the code or on a page. A button puts it together (`ContactAddress`).
 - **Security:** pages cannot be framed by another site, and browser keys have no rights on any table the app uses.
 
+## Lesson editor (2026-12-27)
+
+- **Owner:** lessons are written on the site: text first, then pictures and YouTube videos, then words, then Teaching Patterns. The editor is BlockNote. Do not add its `@blocknote/xl-*` packages, which are GPL or paid.
+- **Format:** a lesson stays a `lesson/v1` file. Text is edited in place. Everything else is a card that holds its block unchanged, so a lesson from the API opens and saves back with the same content, answers and coach guidance.
+- **Unfinished lessons:** `lesson_working_copies` (migration 0018), saved as the Administrator types. "Check and save version" runs the full check and adds a normal version. Two windows cannot save over each other.
+- **Uploaded pictures:** private bucket `lesson-images`. The site checks for an approved account on every view. The browser makes a picture smaller before sending it, which also removes where it was taken.
+- **Not possible in the format yet:** bold, italics and links inside text. The editor says so when they are left out of pasted text.
+- **Apply migration 0018 before deploying the code that uses it.**
+
 ## Published lessons and saved work (2026-12-27)
 
 - **Publishing:** an Administrator opens a saved lesson and publishes that version. Every approved student can then read it at `/study/lessons/<subject>/<id>`. A newer version stays hidden until it is published too. Hiding a lesson keeps all work. Lesson plans are never published.
