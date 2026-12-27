@@ -185,4 +185,5 @@ Decisions made by the project owner. Check here before asking again.
 - **Owner:** a lesson reads like a textbook chapter, with videos, Teaching Patterns and real-world exercises. Every major section opens with an overview. Every graded question must come with a clearly written answer for the grader, so a lesson without one is refused.
 - **Default, not yet confirmed by the owner:** the API only saves drafts. Publishing to students is a later step.
 - Answers to graded questions live in the lesson's `private` part, stored in a separate column. Patterns that check themselves in the browser hold their answers in props, so they cannot be graded.
-- Migration 0012 is additive. **Not yet applied.**
+- Migration 0012 is additive. David applied it to production on 2026-12-27.
+- Each draft and key records its teaching site (`lauren-studies` today), so sites on Ellee can later share lessons without their IDs clashing. This is migration 0013. **Apply it before deploying the code that uses it.**
