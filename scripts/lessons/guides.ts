@@ -70,6 +70,8 @@ ${json({ id: "order-the-method", type: "teaching-pattern", pattern: "sequence-it
 - **Everything in props reaches the learner's browser.** Never put the answer to a graded question there.
 - To have a teacher grade the answer, add \`"question": { "id": "biology-diffusion-q3", "version": 1 }\` beside \`props\`, and put the answer in the lesson's \`private.marking\`. This works only where a pattern says "Can be graded: yes".
 
+- Two patterns involve a **Live Coach**: a parent, friend or anyone else the learner explains or shows something to. They are marked "Live Coach: yes". Write the coach's guidance in the lesson's \`private.coaching\`, never in props. \`lesson-instructions.md\` explains how.
+
 ## Using a pattern in React
 
 \`\`\`tsx
@@ -94,7 +96,7 @@ ${patterns
 
 - Pattern ID: \`${p.pattern}\`
 - Component: \`${p.component}\`
-- Can be graded: ${p.canBeGraded ? "yes" : "no, it checks itself in the browser"}
+- Can be graded: ${p.canBeGraded ? "yes" : "no, it checks itself in the browser"}${p.hasLiveCoach ? "\n- Live Coach: yes. Add an entry to \`private.coaching\` for this block." : ""}
 
 ${p.summary} **Use it when:** ${p.useWhen}
 
@@ -158,6 +160,7 @@ Think of a textbook chapter, with videos, Teaching Patterns and real-world exerc
 - \`private\`: for the teacher only, never shown to the learner
   - \`teacherNotes\` (optional)
   - \`marking\`: one entry for each graded question
+  - \`coaching\` (optional): guidance for each Live Coach
 
 ## Blocks
 
@@ -194,6 +197,25 @@ A block with \`"question": { "id": "biology-diffusion-q1", "version": 1 }\` is g
   - \`misconceptions\` (optional): wrong answers to expect
 - Never hint at the answer anywhere outside \`private\`.
 
+## Live Coach guidance
+
+In \`explain-it-to-someone\` and \`perform-and-report\`, the learner teaches a real person: a parent, a friend, a neighbour. That person is the Live Coach. They listen, encourage, and say whether the learner seems to understand or could study a little more. It is never a pass or a fail.
+
+For every block with one of these two patterns, add one entry to \`private.coaching\`. A lesson without it is still accepted, but its coach gets no help with the topic.
+
+- \`blockId\`: the ID of the block
+- \`simpleExplanation\`: 1 to 8 paragraphs for a coach who knows nothing about the topic. Use everyday words and one familiar example, and explain any technical word the learner may say. Reading it should be enough to follow the learner.
+- \`expertExplanation\`: 1 to 8 paragraphs for a coach who already knows the topic well. Say how deep this lesson goes, what it leaves out, and which simplifications to accept.
+- \`listenFor\`: 1 to 8 signs that the learner understands, in words a coach without the background can recognise. Cover every point in the block's \`mustCover\` or \`checklist\`.
+
+Write it for the coach to read alone:
+
+- Speak to the coach as "you", and call the learner "the student". Never use a name.
+- Be warm. Do not mention marks, scores, or right and wrong answers. Suggest a friendly question the coach could ask when something is unclear.
+- For \`perform-and-report\`, repeat every hazard and any need for an adult from the block's \`safety\`.
+- Do not copy a \`modelAnswer\` into it. If the block is graded, help the coach follow the topic without giving a finished answer to read out.
+- Do not write an email, a greeting, links, or requests for contact details. The site adds those.
+
 ## Complete lesson example
 
 ${json(JSON.parse(read("sample-lesson.json")))}
@@ -210,6 +232,7 @@ ${json(JSON.parse(read("sample-lesson-plan.json")))}
 - Every section has an overview.
 - Every graded question has its answer in \`private.marking\`, with the same ID and version.
 - No answer to a graded question appears outside \`private\`.
+- Every \`explain-it-to-someone\` and \`perform-and-report\` block has an entry in \`private.coaching\`.
 - Every ID in \`sourceIds\` exists in \`sources\`.
 - Every ID in \`termIds\` exists in \`vocabulary\`.
 

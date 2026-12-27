@@ -78,6 +78,17 @@
           "type": "question",
           "question": { "id": "biology-diffusion-q2", "version": 1 },
           "prompt": "Explain why diffusion is faster at a higher temperature."
+        },
+        {
+          "id": "explain-diffusion",
+          "type": "teaching-pattern",
+          "pattern": "explain-it-to-someone",
+          "props": {
+            "topic": "Why a smell spreads across a room",
+            "audience": "Someone at home who has not studied biology",
+            "mustCover": ["What the particles are doing", "Which way they spread overall", "What happens once they are evenly spread"],
+            "avoidWords": ["diffusion", "concentration gradient"]
+          }
         }
       ]
     }
@@ -98,6 +109,25 @@
         "modelAnswer": "At a higher temperature particles have more kinetic energy, so they move faster and spread out sooner.",
         "keyPoints": ["More kinetic energy", "Particles move faster"],
         "misconceptions": ["Particles expand when heated."]
+      }
+    ],
+    "coaching": [
+      {
+        "blockId": "explain-diffusion",
+        "simpleExplanation": [
+          "Everything around you is made of particles far too small to see. In air and in water, they never stop moving, and each one wanders in a random direction.",
+          "Think of toast in the kitchen. At first, all the smell particles are near the toaster. As they wander, more of them leave that crowded spot than return to it, so the smell slowly reaches the whole house. Nothing pushes them. Scientists call this diffusion.",
+          "The student has been asked to explain this without using the word 'diffusion', so you may hear everyday words instead. If something is unclear, you could ask: 'What are the particles doing now that the smell is everywhere?'"
+        ],
+        "expertExplanation": [
+          "This lesson treats diffusion as net movement down a concentration gradient, caused by random motion. It does not cover Fick's law, membranes or diffusion coefficients.",
+          "In a real room, air currents carry a smell much faster than diffusion does. The student does not need to say so, but it makes a good follow-up question."
+        ],
+        "listenFor": [
+          "The particles move by themselves, in random directions.",
+          "Overall, they spread from where there are many to where there are few.",
+          "They keep moving even after the smell is spread evenly."
+        ]
       }
     ]
   }

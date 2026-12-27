@@ -159,6 +159,8 @@ type PatternEntry = {
   useWhen: string;
   /** Self-checking patterns hold their answers in props, so they cannot be graded work. */
   canBeGraded: boolean;
+  /** Someone the learner knows takes part, so the lesson can carry guidance for them in private.coaching. */
+  hasLiveCoach?: true;
   version: number;
   props: z.ZodType;
   example: unknown;
@@ -265,6 +267,7 @@ export const TEACHING_PATTERNS = {
     summary: "The learner explains a topic to someone who has not met it.",
     useWhen: "Checking real understanding after teaching.",
     canBeGraded: true,
+    hasLiveCoach: true,
     version: 1,
     props: explainItToSomeoneProps,
     example: { topic: "Why plants need light", audience: "A seven-year-old", mustCover: ["Where plants get their food", "What the light is for"], avoidWords: ["photosynthesis", "chlorophyll"] },
@@ -275,6 +278,7 @@ export const TEACHING_PATTERNS = {
     summary: "The learner shows a skill to a friend, who marks it against a checklist.",
     useWhen: "The goal is a practical skill, not an explanation.",
     canBeGraded: true,
+    hasLiveCoach: true,
     version: 1,
     props: performAndReportProps,
     example: { skill: "Measure your resting pulse", steps: ["Sit still for two minutes.", "Find the pulse in your wrist."], checklist: [{ id: "still", criterion: "Rested before measuring" }, { id: "timed", criterion: "Counted for a full 60 seconds" }], safety: ["No special hazards. Press gently on the wrist."] },
@@ -329,6 +333,8 @@ export const TEACHING_PATTERNS = {
 export type PatternSlug = keyof typeof TEACHING_PATTERNS;
 export type PatternProps<S extends PatternSlug> = z.infer<(typeof TEACHING_PATTERNS)[S]["props"]>;
 export const PATTERN_SLUGS = Object.keys(TEACHING_PATTERNS) as [PatternSlug, ...PatternSlug[]];
+
+export const hasLiveCoach = (slug: PatternSlug): boolean => "hasLiveCoach" in TEACHING_PATTERNS[slug];
 
 /** Marks a pattern as graded work. Answers will be saved against this ID, so never reuse or rename it. */
 export const patternQuestionSchema = z.strictObject({ id: slug, version: z.number().int().positive() });

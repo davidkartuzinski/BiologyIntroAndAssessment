@@ -209,3 +209,4 @@ Decisions made by the project owner. Check here before asking again.
 - Answers to graded questions live in the lesson's `private` part, stored in a separate column. Patterns that check themselves in the browser hold their answers in props, so they cannot be graded.
 - Migration 0012 is additive. David applied it to production on 2026-12-27.
 - Each draft and key records its teaching site (`lauren-studies` today), so sites on Ellee can later share lessons without their IDs clashing. This is migration 0013. **Apply it before deploying the code that uses it.**
+- 2026-12-27: Lessons can carry guidance for a Live Coach, the person outside the site a student explains or shows something to. It sits in `private.coaching`, because it can give answers away, and it is optional, so older lessons stay valid. No email is sent yet.
