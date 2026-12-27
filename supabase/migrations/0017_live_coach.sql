@@ -123,11 +123,11 @@ begin
     raise exception 'coach:activity_limit';
   end if;
   if (select count(*) from public.coach_invitations i
-    where i.site = new.site and i.student_id = new.student_id and i.created_at > now() - interval '1 day') >= 3 then
+    where i.site = new.site and i.student_id = new.student_id and i.created_at > now() - interval '1 day') >= 10 then
     raise exception 'coach:day_limit';
   end if;
   if (select count(*) from public.coach_invitations i
-    where i.site = new.site and i.student_id = new.student_id and i.created_at > now() - interval '30 days') >= 10 then
+    where i.site = new.site and i.student_id = new.student_id and i.created_at > now() - interval '30 days') >= 60 then
     raise exception 'coach:month_limit';
   end if;
   -- An invitation is at most two emails, and the email service allows 100 a day on its free plan.
