@@ -80,8 +80,13 @@ export function blockName(block: { type: string; pattern?: unknown }): string {
   return BLOCK_NAMES[block.type] ?? block.type;
 }
 
-/** "mustCover" becomes "Must cover". */
-export const fieldName = (key: string) => key === "url" ? "Link" : key.replace(/([A-Z])/g, " $1").toLowerCase().replace(/^./, (letter) => letter.toUpperCase());
+const FIELD_NAMES: Record<string, string> = {
+  url: "Link", creator: "Made by", lookFor: "What to look for", minutes: "Minutes", storageAndDisposal: "Storing and clearing up", reportPrompt: "What the student writes afterwards",
+  syllabusRefs: "Syllabus sections", estimatedMinutes: "Minutes to complete", objectives: "What students will be able to do", where: "Section or pages", licence: "Licence", termIds: "Words", groupId: "Group", terms: "Words", term: "Word", definition: "Meaning",
+};
+
+/** What a writer reads for a field, in the forms and in the list of problems. "mustCover" becomes "Must cover". */
+export const fieldName = (key: string) => FIELD_NAMES[key] ?? key.replace(/([A-Z])/g, " $1").toLowerCase().replace(/^./, (letter) => letter.toUpperCase());
 
 /** One thing to fix before a version can be saved, in words, with the part of the page it is about. */
 export type Problem = { blockId: string | null; where: string; message: string };
@@ -108,7 +113,7 @@ export function describeProblems(lesson: Pick<WorkingLesson, "sections">, issues
     const [, blockIndex, field = ""] = /^blocks\[(\d+)\]\.?(.*)$/.exec(rest) ?? [];
     const block = section.blocks[Number(blockIndex)];
     if (!block) return { blockId: section.id, where: rest === "title" ? "Section title" : title, message: rest === "title" ? "Give this section a title." : plainMessage(path, message) };
-    const names = field.split(".").map((part) => part.replace(/\[(\d+)\]/, (_, index: string) => ` ${Number(index) + 1}`)).filter((part) => !["props", "text", ""].includes(part)).map(fieldName);
+    const names = field.split(".").map((part) => /^([^[]*)(?:\[(\d+)\])?/.exec(part) ?? []).filter(([, name]) => name && !["props", "text"].includes(name)).map(([, name, index]) => `${fieldName(name)}${index === undefined ? "" : ` ${Number(index) + 1}`}`);
     return { blockId: block.id, where: [title, blockName(block), ...names].join(", "), message: plainMessage(path, message) };
   });
   // The same empty part can fail several rules at once.

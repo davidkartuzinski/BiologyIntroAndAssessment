@@ -9,6 +9,7 @@ import { StoreError } from "@/lib/attempts/store";
 import { hasLiveCoach } from "@/content/teaching-patterns/schema.ts";
 import { getViewer } from "@/lib/auth/viewer";
 import { getCoaching } from "@/lib/coaching/store";
+import { linkerForLesson } from "@/lib/glossary/linker";
 import { getEntries, getPublished } from "@/lib/lessons/published";
 import { getGrading } from "@/lib/lessons/sent";
 import { LessonStoreError } from "@/lib/lessons/store";
@@ -47,7 +48,7 @@ export default async function LessonPage({ params }: PageProps<"/study/lessons/[
     : undefined;
   return (
     <PageShell eyebrow={subjects.find((known) => known.id === subject)?.name} title={lesson.title} intro={lesson.summary} layout="margin">
-      <LessonView lesson={lesson} entries={entries} grading={grading} coachPanels={coachPanels} />
+      <LessonView lesson={lesson} entries={entries} grading={grading} coachPanels={coachPanels} linker={await linkerForLesson(lesson)} />
       <MarkFeedbackSeen reviewIds={unread} />
     </PageShell>
   );

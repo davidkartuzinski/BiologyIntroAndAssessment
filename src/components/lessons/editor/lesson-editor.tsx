@@ -5,14 +5,14 @@ import "./lesson-editor.css";
 
 import { en } from "@blocknote/core/locales";
 import { BlockNoteView } from "@blocknote/mantine";
-import { BasicTextStyleButton, BlockTypeSelect, CreateLinkButton, FormattingToolbar, FormattingToolbarController, useCreateBlockNote } from "@blocknote/react";
-import { Heading, Info, List, ListOrdered, Pilcrow, Quote, SquareSplitVertical } from "lucide-react";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { BasicTextStyleButton, BlockTypeSelect, CreateLinkButton, FormattingToolbar, FormattingToolbarController, useBlockNoteEditor, useComponentsContext, useCreateBlockNote } from "@blocknote/react";
+import { Heading, Info, List, ListOrdered, Pilcrow, Quote, SquareSplitVertical, WholeWord } from "lucide-react";
+import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { finishLessonAction, saveWorkingAction, type SaveResult } from "@/app/study/lesson-editor-actions";
 import { CardContext, editorSchema } from "@/components/lessons/editor/card";
 import { DiscardButton } from "@/components/lessons/editor/working-copy-forms";
 import { InsertButtons, SlashMenu } from "@/components/lessons/editor/insert-menu";
-import { SchemaForm, TableForm, VideoForm, type Choices } from "@/components/lessons/editor/schema-form";
+import { SchemaForm, TableForm, VideoForm, WordsForm, type Choices } from "@/components/lessons/editor/schema-form";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,8 +20,9 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { cardData, editorToLesson, lessonToEditor, type EditorBlock } from "@/lib/lessons/editor-blocks";
 import { tidyHtml, tidyMarkdown } from "@/lib/lessons/editor-paste";
 import type { LessonEditor as Editor } from "@/lib/lessons/editor-schema";
-import { blockSchema, lessonSchema } from "@/lib/lessons/form-schema";
+import { blockSchema, emptyBlock, lessonSchema } from "@/lib/lessons/form-schema";
 import { blockName, type Problem, type WorkingBlock, type WorkingLesson } from "@/lib/lessons/working";
+import { addTerm, fillMeanings, wordsPlace, type Word } from "@/lib/lessons/words";
 import type { OpenLesson } from "@/lib/lessons/working-store";
 
 const WAIT = 1500;
@@ -48,12 +49,21 @@ const TURN_INTO = [
   { type: "quote", name: "Quote", icon: Quote },
   { type: "note", name: "Note", icon: Info },
 ];
+/** Puts the selected word into the section's "Learn the words first". */
+function AddWordButton() {
+  const editor = useBlockNoteEditor();
+  const { addWord } = useContext(CardContext);
+  const Components = useComponentsContext()!;
+  return <Components.FormattingToolbar.Button label="Add to the words to learn" mainTooltip="Add to the words to learn" icon={<WholeWord size={18} />} onClick={() => addWord(editor.getSelectedText())} />;
+}
+
 const TextToolbar = () => (
   <FormattingToolbar>
     <BlockTypeSelect items={TURN_INTO as never} />
     <BasicTextStyleButton basicTextStyle="bold" />
     <BasicTextStyleButton basicTextStyle="italic" />
     <CreateLinkButton />
+    <AddWordButton />
   </FormattingToolbar>
 );
 
@@ -162,7 +172,7 @@ function handlePaste(editor: Editor, event: ClipboardEvent, tell: (message: stri
   return true;
 }
 
-function CardSheet({ block, choices, onDone, onCancel }: { block: WorkingBlock; choices: Choices; onDone: (block: WorkingBlock) => void; onCancel: () => void }) {
+function CardSheet({ block, choices, dictionary, onDone, onCancel }: { block: WorkingBlock; choices: Choices; dictionary: Word[]; onDone: (block: WorkingBlock) => void; onCancel: () => void }) {
   const [draft, setDraft] = useState<Record<string, unknown>>(block);
   const pattern = block.type === "teaching-pattern";
   const schema = blockSchema(block) ?? {};
@@ -179,6 +189,7 @@ function CardSheet({ block, choices, onDone, onCancel }: { block: WorkingBlock; 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
           {block.type === "table" ? <TableForm value={value} onChange={change} />
             : block.type === "video" ? <VideoForm schema={schema} value={value} onChange={change} />
+            : block.pattern === "learn-the-words-first" ? <WordsForm schema={schema} value={value} onChange={change} dictionary={dictionary} />
             : <SchemaForm schema={schema} value={value} onChange={change} choices={choices} />}
         </div>
         <SheetFooter className="flex-row border-t border-border">
@@ -192,7 +203,7 @@ function CardSheet({ block, choices, onDone, onCancel }: { block: WorkingBlock; 
 
 const DETAIL_FIELDS = ["summary", "objectives", "estimatedMinutes", "syllabusRefs", "sources"];
 
-export default function LessonEditor({ open }: { open: OpenLesson }) {
+export default function LessonEditor({ open, dictionary }: { open: OpenLesson; dictionary: Word[] }) {
   const { sections, textFormat, ...rest } = open.lesson;
   const [details, setDetails] = useState<Details>(rest);
   const titleId = useId();
@@ -201,7 +212,7 @@ export default function LessonEditor({ open }: { open: OpenLesson }) {
   const [notice, setNotice] = useState("");
   const [problems, setProblems] = useState<{ message: string; list: Problem[] } | null>(null);
   const [finishing, setFinishing] = useState(false);
-  const [editing, setEditing] = useState<{ id: string; isNew: boolean } | null>(null);
+  const [editing, setEditing] = useState<{ id: string; isNew: boolean; draft?: WorkingBlock } | null>(null);
   const theme = useSyncExternalStore(watchTheme, () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light"), () => "light" as const);
 
   const editor: Editor = useCreateBlockNote({
@@ -223,7 +234,23 @@ export default function LessonEditor({ open }: { open: OpenLesson }) {
   };
 
   const words = useMemo(() => details.vocabulary.map((word) => ({ id: String(word.id), term: String(word.term), definition: String(word.definition) })), [details.vocabulary]);
-  const tools = useMemo(() => ({ words, edit: (id: string) => setEditing({ id, isNew: false }) }), [words]);
+  const addWord = useCallback((selected: string) => {
+    const term = selected.trim().replace(/\s+/g, " ");
+    if (!term || term.length > 80) return setNotice("Select one word or a short phrase to add it to the words to learn.");
+    const place = wordsPlace(editor.document as never, editor.getTextCursorPosition().block.id);
+    let id: string;
+    if ("card" in place) id = place.card;
+    else {
+      const fresh = { type: "card" as const, props: { data: JSON.stringify(emptyBlock("teaching-pattern", "learn-the-words-first")) } };
+      id = "after" in place ? editor.insertBlocks([fresh], place.after, "after")[0].id : editor.insertBlocks([fresh], place.before, "before")[0].id;
+    }
+    const found = editor.getBlock(id);
+    if (found?.type !== "card") return;
+    const added = addTerm(cardData({ id, props: { data: found.props.data } }), term, crypto.randomUUID());
+    if (!added) return setNotice("This section already has 12 words to learn. Remove one first.");
+    setEditing({ id, isNew: !("card" in place), draft: { ...added, id, props: fillMeanings(added.props as Record<string, unknown>, dictionary) } });
+  }, [editor, dictionary]);
+  const tools = useMemo(() => ({ words, addWord, edit: (id: string) => setEditing({ id, isNew: false }) }), [words, addWord]);
   const openNew = useCallback((id: string) => setEditing({ id, isNew: true }), []);
   const card = editing ? editor.getBlock(editing.id) : undefined;
 
@@ -324,7 +351,8 @@ export default function LessonEditor({ open }: { open: OpenLesson }) {
       {editing && card?.type === "card" ? (
         <CardSheet
           key={editing.id}
-          block={cardData({ id: card.id, props: { data: card.props.data } })}
+          block={editing.draft ?? cardData({ id: card.id, props: { data: card.props.data } })}
+          dictionary={dictionary}
           choices={{ termIds: words.map((word) => ({ value: word.id, label: word.term })) }}
           onDone={({ id: _id, ...data }) => {
             void _id;

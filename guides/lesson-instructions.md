@@ -42,7 +42,7 @@ Think of a textbook chapter, with videos, Teaching Patterns and real-world exerc
 - `objectives`: 1 to 10 things the learner will be able to do
 - `syllabusRefs` (optional): section numbers such as `"3.1"`
 - `estimatedMinutes` (optional)
-- `vocabulary` (optional): `{ id, term, definition }` for each new word
+- `vocabulary` (optional): `{ id, term, definition }` for each new word. When the lesson is published, these words and those in `learn-the-words-first` join the site's dictionary, and their meaning shows wherever they appear. Keep a term under 80 characters and a definition under 1,000.
 - `sources` (optional): `{ id, title, creator }` for each book, page or document used, with optional `url`, `where` (section or pages) and `licence`
 - `sections`: `{ id, title, overview, blocks }` for each major section. `overview` is a list of 1 to 6 paragraphs.
 - `private`: for the teacher only, never shown to the learner
