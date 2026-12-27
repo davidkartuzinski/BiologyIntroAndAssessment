@@ -1,3 +1,5 @@
+"use client";
+
 import { ConceptAssociations, BreakItIntoParts, SequenceIt } from "@/components/teaching-patterns/ordering-patterns";
 import { LookAtItClosely, PerformAndReport, RepeatAfterMe, TalkingHeads } from "@/components/teaching-patterns/practise-patterns";
 import { AWalkThrough, CompareAndContrast, ExplainItToSomeone, GoodJudgement, MakeAProblem, ProveItRightOrWrong, WhatIsFalse } from "@/components/teaching-patterns/reasoning-patterns";
