@@ -208,6 +208,8 @@ Decisions made by the project owner. Check here before asking again.
 - **Uploaded pictures:** private bucket `lesson-images`. The site checks for an approved account on every view. The browser makes a picture smaller before sending it, which also removes where it was taken.
 - **Italics, bold and links:** a lesson with `"textFormat": "markdown"` may use `*italic*`, `**bold**` and `[words](https://address)` in its text (`src/lib/lessons/rich-text.ts`). Lessons without it show those signs as typed, so older ones look the same and keep their hash. Titles, words, questions and Teaching Patterns are still plain.
 - **Words:** publishing a lesson adds its words (its `vocabulary` and each "Learn the words first") to the dictionary, with a simple plural. A word that is already there keeps the dictionary's meaning. Lesson text has the same tooltips as the introduction. Text inside Teaching Patterns, exercises and questions has none yet. The dictionary is shared by all subjects.
+- **Answers and coach guidance:** written beside the activity, kept in the lesson's `private` part. A graded question that is changed gets the next question version when the lesson is saved as a version, so an old answer is never graded as an answer to new wording.
+- **Owner:** patterns done with a real person come first in the list: Talking heads, Explain it to someone, Perform and report.
 - **Apply migration 0018 before deploying the code that uses it.**
 
 ## Published lessons and saved work (2026-12-27)

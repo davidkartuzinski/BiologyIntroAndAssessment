@@ -10,6 +10,7 @@ import { emptyBlock, youTubeUrl } from "../src/lib/lessons/form-schema.ts";
 import { checkLesson, type LessonFile } from "../src/lib/lessons/format.ts";
 import { contentHash } from "../src/lib/lessons/hash.ts";
 import { imageSrc, isImageId, uploadedImageUrl } from "../src/lib/lessons/images.ts";
+import { canGrade, hasCoach, newQuestion, raiseQuestions, readParts, separateCopies, withParts } from "../src/lib/lessons/teacher-parts.ts";
 import { brokenLinks, escapeText, mapFormatted, parseRichText, plainText, writeRichText } from "../src/lib/lessons/rich-text.ts";
 import { describeProblems, finishLesson, newLesson, slugFrom, toWorking, workingLessonSchema, type WorkingLesson } from "../src/lib/lessons/working.ts";
 
@@ -174,7 +175,7 @@ test("editor: every usual kind of YouTube link becomes the one the lesson format
 });
 
 test("editor: a new empty card of every kind can be kept in an unfinished lesson", () => {
-  const cards = [...["image", "video", "table"].map((type) => emptyBlock(type)), ...PATTERN_SLUGS.map((slug) => emptyBlock("teaching-pattern", slug))];
+  const cards = [...["image", "video", "table", "article", "question", "real-world-exercise"].map((type) => emptyBlock(type)), ...PATTERN_SLUGS.map((slug) => emptyBlock("teaching-pattern", slug))];
   const blocks = cards.map((card, index) => ({ ...card, id: `card-${index}` }));
   const lesson = { ...newLesson("biology", "empty-cards", "Empty cards"), sections: [{ id: "one", title: "One", overview: [], blocks }] };
   const kept = workingLessonSchema.parse(JSON.parse(JSON.stringify(lesson)));
@@ -260,4 +261,48 @@ test("editor: a link typed without https is repaired, and an unsafe one becomes 
   assert.equal(link("example.org/a"), "[x](https://example.org/a)");
   assert.equal(link("http://example.org"), "[x](https://example.org)");
   for (const bad of ["javascript:alert(1)", "mailto:a@example.org", ""]) assert.equal(link(bad), "x");
+});
+
+test("answers: the grader's answer and the coach's guidance are kept beside their activity, in the private part", () => {
+  const block = { id: "e", type: "teaching-pattern", pattern: "explain-it-to-someone", question: { id: "q", version: 2 } };
+  assert.ok(canGrade(block) && hasCoach(block));
+  assert.ok(!canGrade({ type: "teaching-pattern", pattern: "talking-heads" }) && canGrade({ type: "question" }) && !canGrade({ type: "table" }));
+  const empty = { marking: [], teacherNotes: "Keep" };
+  const parts = { marking: { modelAnswer: "Because.", keyPoints: ["x"] }, coaching: { listenFor: ["y"] } };
+  const kept = withParts(empty, block, parts);
+  assert.deepEqual(kept, { teacherNotes: "Keep", marking: [{ modelAnswer: "Because.", keyPoints: ["x"], questionId: "q", questionVersion: 2 }], coaching: [{ listenFor: ["y"], blockId: "e" }] });
+  assert.equal(readParts(kept, block).marking.modelAnswer, "Because.");
+  assert.deepEqual(withParts(empty, block, { marking: { modelAnswer: "", keyPoints: [""] }, coaching: {} }), empty, "nothing written, nothing kept");
+  assert.match(newQuestion("a".repeat(80)).id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  assert.ok(newQuestion("a".repeat(80)).id.length <= 80);
+});
+
+test("answers: a changed graded question gets the next version, with its answer", () => {
+  const before = toWorking(sample());
+  const same = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
+  assert.equal(raiseQuestions(before, before, same), before);
+  const change = (id: string) => ({ ...before, sections: before.sections.map((section) => ({ ...section, blocks: section.blocks.map((block) => (block.id === id ? { ...block, prompt: "Another question?" } : block)) })) });
+  const after = raiseQuestions(change("temperature-question"), before, same);
+  assert.deepEqual(after.private.marking.map((entry) => entry.questionVersion), [1, 2]);
+  assert.ok(checkLesson(finishLesson(after, 2)).ok);
+});
+
+test("answers: a missing part of an answer is shown at its activity", () => {
+  const working = toWorking(sample());
+  const lesson = finishLesson({ ...working, private: { ...working.private, marking: working.private.marking.map((entry) => ({ ...entry, modelAnswer: "" })) } }, 2) as WorkingLesson;
+  const checked = checkLesson(lesson);
+  const problems = describeProblems(lesson, checked.ok ? [] : checked.issues);
+  assert.deepEqual(problems.map((problem) => problem.blockId), ["tea-exercise", "temperature-question"]);
+  assert.match(problems[1].where, /Question, Full answer$/);
+});
+
+test("answers: a copied graded question gets its own question and answer", () => {
+  const working = toWorking(sample());
+  assert.equal(separateCopies(working), working);
+  const question = working.sections.flatMap((section) => section.blocks).find((block) => block.id === "temperature-question")!;
+  const copied = separateCopies({ ...working, sections: [...working.sections, { id: "more", title: "More", overview: ["x"], blocks: [{ ...question, id: "copy" }] }] });
+  const copy = copied.sections.at(-1)!.blocks[0].question as { id: string };
+  assert.notEqual(copy.id, (question.question as { id: string }).id);
+  assert.equal(copied.private.marking.length, working.private.marking.length + 1);
+  assert.ok(checkLesson(finishLesson(copied, 2)).ok);
 });
