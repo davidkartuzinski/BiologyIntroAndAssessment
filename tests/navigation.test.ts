@@ -27,6 +27,8 @@ test("nav: the Administrator's menu", () => {
     "  Dictionary",
     "  Edit dictionary",
     "WHOLE SITE",
+    "Lesson Drafts",
+    "Teaching Patterns",
     "Export",
     "Settings",
   ]);

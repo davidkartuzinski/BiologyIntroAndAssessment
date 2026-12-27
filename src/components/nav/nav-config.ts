@@ -58,6 +58,8 @@ const ADMINISTRATOR: NavNode[] = [
     ],
   },
   { kind: "label", id: "whole-site", label: "Whole site" },
+  { kind: "link", id: "lesson-drafts", label: "Lesson Drafts", href: "/study/review/lessons" },
+  { kind: "link", id: "teaching-patterns", label: "Teaching Patterns", href: "/study/review/teaching-patterns" },
   { kind: "link", id: "export", label: "Export", href: "/study/review/export" },
   { kind: "link", id: "settings", label: "Settings", href: "/study/settings" },
 ];

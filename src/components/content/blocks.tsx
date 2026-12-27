@@ -1,13 +1,14 @@
 import { Fragment, type ReactNode } from "react";
-import type { ContentBlock, Unit } from "@/content/schema.ts";
+import type { ContentBlock } from "@/content/schema.ts";
 import { GlossaryTerm } from "@/components/glossary/glossary-term";
 import { buildMatcher, segmentText, type GlossaryEntry, type Matcher } from "@/lib/glossary/logic";
 import { Citations } from "@/components/content/citations";
 import { PracticalCard } from "@/components/content/practical-card";
 import { ResourceCard } from "@/components/content/resource-card";
+import { TeachingPattern } from "@/components/teaching-patterns";
 import { VocabularyList } from "@/components/content/vocabulary-list";
 import { Alert } from "@/components/ui/alert";
-import { getResource, getTerm } from "@/lib/content";
+import { getResource, getTerm, type BlockSource } from "@/lib/content";
 import { cn } from "@/lib/utils";
 
 /**
@@ -42,7 +43,7 @@ export class GlossaryLinker {
   }
 }
 
-function Block({ block, unit, linker }: { block: ContentBlock; unit: Unit; linker?: GlossaryLinker }) {
+function Block({ block, unit, linker }: { block: ContentBlock; unit: BlockSource; linker?: GlossaryLinker }) {
   const text = (value: string) => (linker ? linker.render(value) : value);
 
   switch (block.type) {
@@ -135,6 +136,8 @@ function Block({ block, unit, linker }: { block: ContentBlock; unit: Unit; linke
       const practical = unit.practicals.find((candidate) => candidate.id === block.practicalId);
       return practical ? <PracticalCard practical={practical} /> : null;
     }
+    case "teaching-pattern":
+      return <TeachingPattern block={block} />;
   }
 }
 
@@ -144,7 +147,7 @@ export function ContentBlocks({
   linker,
 }: {
   blocks: ContentBlock[];
-  unit: Unit;
+  unit: BlockSource;
   linker?: GlossaryLinker;
 }) {
   return (
@@ -152,7 +155,7 @@ export function ContentBlocks({
       {blocks.map((block) => (
         <div key={block.id} id={block.id} className="scroll-mt-20 space-y-2">
           <Block block={block} unit={unit} linker={linker} />
-          {block.citations.length > 0 && block.type !== "resource" ? (
+          {"citations" in block && block.citations.length > 0 && block.type !== "resource" ? (
             <Citations citations={block.citations} unit={unit} />
           ) : null}
         </div>

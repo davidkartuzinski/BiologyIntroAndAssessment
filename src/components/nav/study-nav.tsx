@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, ClipboardCheck, Download, House, Leaf, MessageSquare, Settings, UserRoundPlus } from "lucide-react";
+import { ChevronRight, ClipboardCheck, Download, FileText, House, Leaf, MessageSquare, Settings, Shapes, UserRoundPlus } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -24,6 +24,8 @@ const ICONS: Record<string, typeof House> = {
   "coach-messages": MessageSquare,
   "learner-messages": MessageSquare,
   "sign-ups": UserRoundPlus,
+  "lesson-drafts": FileText,
+  "teaching-patterns": Shapes,
   export: Download,
   settings: Settings,
 };

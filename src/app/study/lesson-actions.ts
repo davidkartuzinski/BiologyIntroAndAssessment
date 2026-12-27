@@ -1,0 +1,79 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { getViewer } from "@/lib/auth/viewer";
+import { checkLesson, checkLessonPlan, LESSON_FORMAT, LESSON_PLAN_FORMAT, MAX_BODY_BYTES, parseJsonText, type LessonIssue } from "@/lib/lessons/format";
+import { createApiKey, LessonsNotReadyError, LessonStoreError, revokeApiKey, submitDraft, type DraftKind } from "@/lib/lessons/store";
+
+export type ImportResult = { ok: boolean; message: string; issues: LessonIssue[]; href?: string };
+export type KeyResult = { ok: true; key?: string; message: string } | { ok: false; message: string };
+
+async function reviewerId() {
+  const viewer = await getViewer();
+  if (viewer.role !== "reviewer") throw new LessonStoreError("Only the reviewer can add lessons.");
+  return viewer.userId;
+}
+
+function message(error: unknown) {
+  if (error instanceof LessonStoreError) return error.message;
+  console.error("[lesson action] unexpected error", error);
+  return "Something went wrong. Nothing was changed.";
+}
+
+export async function importLessonAction(input: { text: string; save: boolean }): Promise<ImportResult> {
+  try {
+    const userId = await reviewerId();
+    const text = String(input.text ?? "");
+    if (Buffer.byteLength(text) > MAX_BODY_BYTES) return { ok: false, message: `The file is larger than ${MAX_BODY_BYTES / 1024} KB.`, issues: [] };
+    const json = parseJsonText(text);
+    if (!json.ok) return { ok: false, message: "The file could not be read.", issues: json.issues };
+    const format = json.value && typeof json.value === "object" && "format" in json.value ? json.value.format : undefined;
+    if (format !== LESSON_FORMAT && format !== LESSON_PLAN_FORMAT) {
+      return { ok: false, message: "The file does not say what it is.", issues: [{ path: "format", message: `must be "${LESSON_FORMAT}" or "${LESSON_PLAN_FORMAT}"` }] };
+    }
+    const kind: DraftKind = format === LESSON_FORMAT ? "lesson" : "lesson-plan";
+    try {
+      const result = await submitDraft(kind, json.value, { userId }, input.save !== true);
+      if ("issues" in result) return { ok: false, message: result.status === "conflict" ? "That version is already saved." : "The file has problems to fix.", issues: result.issues };
+      if (result.status === "saved") refresh();
+      const { subject, id, version } = result.draft;
+      const words = { checked: "No problems found. It is ready to save.", saved: `Saved as a draft, version ${version}.`, unchanged: `Version ${version} is already saved, with the same content.` };
+      return { ok: true, message: words[result.status], issues: [], href: result.status === "checked" ? undefined : `/study/review/lessons/${kind}/${subject}/${id}` };
+    } catch (error) {
+      // Without the database a file can still be checked against the format.
+      if (!(error instanceof LessonsNotReadyError) || input.save === true) throw error;
+      const checked = kind === "lesson" ? checkLesson(json.value) : checkLessonPlan(json.value);
+      return checked.ok ? { ok: true, message: "The format is right. It was not compared with saved drafts.", issues: [] } : { ok: false, message: "The file has problems to fix.", issues: checked.issues };
+    }
+  } catch (error) {
+    return { ok: false, message: message(error), issues: [] };
+  }
+}
+
+export async function createLessonKeyAction(input: { name: string; subjects: string }): Promise<KeyResult> {
+  try {
+    const userId = await reviewerId();
+    const name = String(input.name ?? "").trim();
+    const subjects = [...new Set(String(input.subjects ?? "").toLowerCase().split(",").map((subject) => subject.trim()).filter(Boolean))];
+    if (!name || name.length > 80) return { ok: false, message: "Give the key a name of up to 80 characters." };
+    if (subjects.length === 0 || subjects.length > 20 || subjects.some((subject) => !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(subject))) {
+      return { ok: false, message: "List the subjects as IDs separated by commas, such as biology, mathematics." };
+    }
+    const key = await createApiKey(userId, name, subjects);
+    refresh();
+    return { ok: true, key, message: "Copy this key now. It cannot be shown again." };
+  } catch (error) {
+    return { ok: false, message: message(error) };
+  }
+}
+
+export async function revokeLessonKeyAction(id: string): Promise<KeyResult> {
+  try {
+    await reviewerId();
+    await revokeApiKey(String(id));
+    refresh();
+    return { ok: true, message: "The key is off." };
+  } catch (error) {
+    return { ok: false, message: message(error) };
+  }
+}

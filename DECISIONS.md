@@ -176,3 +176,12 @@ Decisions made by the project owner. Check here before asking again.
 - **Front page:** titles, questions and one sample exercise only, never lesson content.
 - **Sign-ups list** (`/study/admin/sign-ups`): approving makes someone a student (`role: learner`) and links them to the Administrator who approved them. The student still chooses in Settings whether their work is shared. Declining sets `approval: declined`. Staff roles cannot be given here.
 - **Menus:** one per role. `reviewer` is the Administrator until the Content Creator role exists.
+
+## Teaching Patterns and the lesson API (2026-12-27)
+
+- **Owner:** the patterns come from Ellee, which David founded and owns. They are called Teaching Patterns, never "Learning Patterns".
+- **Owner:** each pattern is a React component with props, documented in `guides/teachingpatterns.md`. Another AI gets `guides/lesson-instructions.md`.
+- **Owner:** a lesson reads like a textbook chapter, with videos, Teaching Patterns and real-world exercises. Every major section opens with an overview. Every graded question must come with a clearly written answer for the grader, so a lesson without one is refused.
+- **Default, not yet confirmed by the owner:** the API only saves drafts. Publishing to students is a later step.
+- Answers to graded questions live in the lesson's `private` part, stored in a separate column. Patterns that check themselves in the browser hold their answers in props, so they cannot be graded.
+- Migration 0012 is additive. **Not yet applied.**

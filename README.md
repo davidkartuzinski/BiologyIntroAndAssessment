@@ -87,3 +87,11 @@ When materials exist:
 3. Replace the body of `retrieveStudyContext` so it embeds the question and returns the nearest chunks for that Clerk user.
 
 The chat component and `/api/chat` route can stay as they are.
+
+## Lessons written outside the app
+
+Lessons and lesson plans can be added as JSON, by pasting them at `/study/review/lessons` or through the API at `/api/v1`. They are saved as drafts that only the reviewer sees. Saving needs `supabase/migrations/0012_lesson_drafts.sql`.
+
+- `guides/lesson-instructions.md` tells another AI how to write a lesson, and lists the API requests.
+- `guides/teachingpatterns.md` lists the Teaching Patterns, their React components and their props.
+- Both are generated. After changing `src/content/teaching-patterns/schema.ts` or `src/lib/lessons/format.ts`, run `npm run lessons:guides`.
