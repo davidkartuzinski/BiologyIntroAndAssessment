@@ -1,10 +1,10 @@
 import { PageShell } from "@/components/page-shell";
 import { TeachingPattern } from "@/components/teaching-patterns";
 import { teachingPatternBlockSchema, PATTERN_SLUGS, TEACHING_PATTERNS } from "@/content/teaching-patterns/schema.ts";
-import { requireRole } from "@/lib/auth/viewer";
+import { requireAdministrator } from "@/lib/auth/viewer";
 
 export default async function TeachingPatternsPage() {
-  await requireRole("reviewer");
+  await requireAdministrator();
   return (
     <PageShell title="Teaching Patterns" intro="Every pattern a lesson can use, working, with example content. The name in grey is what a lesson file calls it.">
       <nav aria-label="Patterns">

@@ -3,11 +3,11 @@ import { notFound } from "next/navigation";
 import { LessonPlanView, LessonView } from "@/components/lessons/lesson-view";
 import { PageShell } from "@/components/page-shell";
 import { Alert } from "@/components/ui/alert";
-import { requireRole } from "@/lib/auth/viewer";
+import { requireAdministrator } from "@/lib/auth/viewer";
 import { getDraft, LessonStoreError } from "@/lib/lessons/store";
 
 export default async function LessonDraftPage({ params }: PageProps<"/study/review/lessons/[kind]/[subject]/[id]">) {
-  await requireRole("reviewer");
+  await requireAdministrator();
   const { kind, subject, id } = await params;
   if (kind !== "lesson" && kind !== "lesson-plan") notFound();
   const draft = await getDraft(kind, subject, id).catch((error) => {

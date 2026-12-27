@@ -66,7 +66,7 @@ export default async function ReviewQueuePage() {
     >
       <div className="flex flex-wrap items-center gap-3">
         <FreshOnShow label="Check for new submissions" />
-        <Link href="/study/review/export" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">Export assessment for course planning</Link>
+        {viewer.administrator ? <Link href="/study/review/export" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">Export assessment for course planning</Link> : null}
         {/* Messages are counted apart from the queue; they never add or remove queue items. */}
         <Button asChild variant="outline" className="relative gap-2">
           <Link href="/study/review/replies">

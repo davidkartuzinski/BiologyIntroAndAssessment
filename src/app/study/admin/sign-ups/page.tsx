@@ -1,7 +1,7 @@
 import { PageShell } from "@/components/page-shell";
 import { Alert } from "@/components/ui/alert";
 import { listSignUps, type SignUp } from "@/lib/auth/approvals";
-import { requireRole } from "@/lib/auth/viewer";
+import { requireAdministrator } from "@/lib/auth/viewer";
 import { DecisionForm } from "./decision-form";
 
 function People({ people }: { people: SignUp[] }) {
@@ -24,7 +24,7 @@ function People({ people }: { people: SignUp[] }) {
 }
 
 export default async function SignUpsPage() {
-  await requireRole("reviewer");
+  await requireAdministrator();
   const loaded = await listSignUps().catch((error: unknown) => {
     console.error("[approvals] list failed", error);
     return null;

@@ -63,7 +63,7 @@ test("messages: a student has one Messages link, outside the subjects", () => {
 });
 
 test("messages: the Administrator has one Messages link, next to the Review Queue", () => {
-  const lines = outline(buildNav("reviewer"));
+  const lines = outline(buildNav("administrator"));
   assert.deepEqual(lines.slice(0, 4), ["Home", "Review Queue", "Messages", "Sign-ups"]);
   assert.equal(lines.filter((line) => line.trim() === "Messages").length, 1);
   assert.ok(hrefs(buildNav("reviewer")).includes("/study/review/replies"));

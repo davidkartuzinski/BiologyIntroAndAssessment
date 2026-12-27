@@ -1,5 +1,5 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { parseRole } from "@/lib/auth/roles";
+import { parseAdministrator, parseRole } from "@/lib/auth/roles";
 import {
   StoreError,
   downloadAttachment,
@@ -23,14 +23,15 @@ import { createZip } from "@/lib/export/zip";
 const TIME_ZONE = "Asia/Kuala_Lumpur";
 
 /**
- * Reviewer-only, read-only export. Nothing here writes to the database or
+ * Administrator-only, read-only export. Nothing here writes to the database or
  * Storage, so queue counts, review status and "new feedback" state are unchanged.
  */
 export async function GET(request: Request) {
   const { isAuthenticated, userId } = await auth();
   if (!isAuthenticated || !userId) return Response.json({ error: "Please sign in." }, { status: 401 });
-  const role = parseRole((await currentUser())?.publicMetadata);
-  if (role !== "reviewer") return Response.json({ error: "Not found." }, { status: 404 });
+  const metadata = (await currentUser())?.publicMetadata;
+  const role = parseRole(metadata);
+  if (role !== "reviewer" || !parseAdministrator(metadata)) return Response.json({ error: "Not found." }, { status: 404 });
 
   const url = new URL(request.url);
   // Real learners by default. A test account is exported only when chosen on purpose (test=1).

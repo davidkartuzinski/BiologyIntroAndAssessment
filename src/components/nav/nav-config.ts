@@ -1,8 +1,8 @@
 /**
  * Sidebar structure, one menu per role. Pure data, so it is unit-tested.
- * "reviewer" is the Administrator until the Content Creator role exists.
+ * A reviewer grades and answers messages. An administrator does that and runs the site.
  */
-export type NavRole = "learner" | "reviewer" | null;
+export type NavRole = "learner" | "reviewer" | "administrator" | null;
 export type BadgeKey = "unread-feedback" | "pending-review" | "unread-messages" | "new-placement-results" | "new-placement-answers" | "new-sign-ups";
 
 export type NavLink = { kind: "link"; id: string; label: string; href: string; badge?: BadgeKey };
@@ -43,6 +43,7 @@ const ADMINISTRATOR: NavNode[] = [
   { kind: "link", id: "review-queue", label: "Review Queue", href: "/study/review", badge: "pending-review" },
   { kind: "link", id: "coach-messages", label: "Messages", href: "/study/review/replies", badge: "unread-messages" },
   { kind: "link", id: "sign-ups", label: "Sign-ups", href: "/study/admin/sign-ups", badge: "new-sign-ups" },
+  { kind: "link", id: "people", label: "People", href: "/study/admin/people" },
   { kind: "label", id: "subjects", label: "Subjects" },
   {
     kind: "group",
@@ -64,6 +65,9 @@ const ADMINISTRATOR: NavNode[] = [
   { kind: "link", id: "settings", label: "Settings", href: "/study/settings" },
 ];
 
+/** Pages behind requireAdministrator. Keep in step with the pages; tests/navigation.test.ts compares them. */
+export const ADMINISTRATOR_ONLY = ["sign-ups", "people", "glossary-editor", "whole-site", "lesson-drafts", "teaching-patterns", "export"];
+
 /**
  * Each role has its own menu. Only pages that exist are listed; a menu never
  * grants access, because every page checks the role itself.
@@ -73,14 +77,14 @@ const ADMINISTRATOR: NavNode[] = [
 export function buildNav(role: NavRole, hiddenIds: string[] = []): NavNode[] {
   // Not approved yet (or still loading): no menu at all.
   if (role === null) return [];
-  return prune(role === "reviewer" ? ADMINISTRATOR : STUDENT, new Set(hiddenIds));
+  if (role === "learner") return prune(STUDENT, new Set(hiddenIds));
+  return prune(ADMINISTRATOR, new Set(role === "administrator" ? hiddenIds : [...hiddenIds, ...ADMINISTRATOR_ONLY]));
 }
 
 /** Removes hidden links, then groups left with no links. */
 function prune(nodes: NavNode[], hidden: Set<string>): NavNode[] {
   return nodes.flatMap((node): NavNode[] => {
-    if (node.kind === "label") return [node];
-    if (node.kind === "link") return hidden.has(node.id) ? [] : [node];
+    if (node.kind !== "group") return hidden.has(node.id) ? [] : [node];
     const children = prune(node.children, hidden);
     return children.length ? [{ ...node, children }] : [];
   });

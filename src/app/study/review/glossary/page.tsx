@@ -1,12 +1,12 @@
 import { GlossaryManager } from "@/components/glossary/glossary-manager";
 import { PageShell } from "@/components/page-shell";
 import { Alert } from "@/components/ui/alert";
-import { requireRole } from "@/lib/auth/viewer";
+import { requireAdministrator } from "@/lib/auth/viewer";
 import { reviewerNames } from "@/lib/attempts/store";
 import { loadGlossary, refreshDefaultWording } from "@/lib/glossary/store";
 
 export default async function ManageGlossaryPage() {
-  await requireRole("reviewer");
+  await requireAdministrator();
   await refreshDefaultWording();
   const { entries, source, note } = await loadGlossary();
   const names = await reviewerNames(entries.flatMap((entry) => (entry.updatedBy ? [entry.updatedBy] : []))).catch(() => new Map<string, string>());

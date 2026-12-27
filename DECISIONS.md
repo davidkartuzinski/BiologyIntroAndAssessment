@@ -175,7 +175,12 @@ Decisions made by the project owner. Check here before asking again.
 - **Look (owner):** "Margin". Colours and corners are only in `src/site/theme.css`; components never hold their own colour.
 - **Front page:** titles, questions and one sample exercise only, never lesson content.
 - **Sign-ups list** (`/study/admin/sign-ups`): approving makes someone a student (`role: learner`) and links them to the Administrator who approved them. The student still chooses in Settings whether their work is shared. Declining sets `approval: declined`. Staff roles cannot be given here.
-- **Menus:** one per role. `reviewer` is the Administrator until the Content Creator role exists.
+- **Menus:** one per role.
+- **Administrator and reviewer (owner):** separate roles. A reviewer grades and answers messages for the students linked to them. Only an Administrator opens Sign-ups, People, Lesson Drafts, Teaching Patterns, Export and Edit dictionary.
+- **How the Administrator is stored:** Clerk public metadata `{"role": "reviewer", "administrator": true}`. The site before the switch ignores the second key, so it can be set early and going back stays safe. A `role` value of "administrator" is not recognised and would lock the account out.
+- **People page** (`/study/admin/people`): changes the role of anyone already approved. Nobody can change their own role, so one Administrator is always left. "No access" keeps the person's work.
+- **Planned:** Subject Content Creator and Coach get their own roles when their pages exist. Linking a reviewer to a student waits for the student's agreement, because the current consent names David only.
+- **Lessons and grading:** the page margin holds the contents list and the name of each activity. Grading shows what a good answer contains beside the student's answer.
 - **Previews:** the previews Vercel makes for pull requests have no Clerk keys but do have the live database keys. They show the front page only (`src/lib/auth/preview.ts`).
 
 ## Teaching Patterns and the lesson API (2026-12-27)

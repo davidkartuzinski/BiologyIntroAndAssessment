@@ -8,7 +8,7 @@ export type DecisionResult = { ok: boolean; message: string };
 
 export async function decideSignUpAction(_previous: DecisionResult | null, form: FormData): Promise<DecisionResult> {
   const viewer = await getViewer();
-  if (viewer.role !== "reviewer") return { ok: false, message: "Only an administrator can approve accounts." };
+  if (!viewer.administrator) return { ok: false, message: "Only an administrator can approve accounts." };
   const userId = form.get("userId");
   const decision = form.get("decision");
   if (typeof userId !== "string" || !userId || (decision !== "approve" && decision !== "decline")) return { ok: false, message: "Something was missing. Reload the page and try again." };

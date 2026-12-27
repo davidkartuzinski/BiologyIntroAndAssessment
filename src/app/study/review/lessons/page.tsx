@@ -4,11 +4,11 @@ import { ImportForm } from "@/components/lessons/import-form";
 import { PageShell } from "@/components/page-shell";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { requireRole } from "@/lib/auth/viewer";
+import { requireAdministrator } from "@/lib/auth/viewer";
 import { LessonStoreError, listApiKeys, listDrafts } from "@/lib/lessons/store";
 
 export default async function LessonDraftsPage() {
-  await requireRole("reviewer");
+  await requireAdministrator();
   const loaded = await Promise.all([listDrafts(), listApiKeys()]).catch((error) => {
     if (error instanceof LessonStoreError) return error.message;
     throw error;

@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { ExportForm } from "@/components/attempts/export-form";
 import { PageShell } from "@/components/page-shell";
-import { requireRole } from "@/lib/auth/viewer";
+import { requireAdministrator } from "@/lib/auth/viewer";
 import { learnerDisplayName, reviewableLearners } from "@/lib/attempts/store";
 import { testAccountIds } from "@/lib/auth/test-accounts";
 
 export default async function ExportPage() {
-  const viewer = await requireRole("reviewer");
+  const viewer = await requireAdministrator();
   const assigned = await reviewableLearners(viewer.userId).catch(() => [] as string[]);
   const tests = await testAccountIds(assigned);
   // Real learners are offered by default; test accounts only behind an explicit "test account" choice.

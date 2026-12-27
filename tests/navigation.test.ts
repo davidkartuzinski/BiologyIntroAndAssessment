@@ -13,11 +13,12 @@ const links = (nodes: NavNode[]): string[] =>
   nodes.flatMap((node) => (node.kind === "link" ? [node.href] : node.kind === "group" ? [...(node.href ? [node.href] : []), ...links(node.children)] : []));
 
 test("nav: the Administrator's menu", () => {
-  assert.deepEqual(outline(buildNav("reviewer")), [
+  assert.deepEqual(outline(buildNav("administrator")), [
     "Home",
     "Review Queue",
     "Messages",
     "Sign-ups",
+    "People",
     "SUBJECTS",
     "Biology",
     "  Lessons",
@@ -30,6 +31,22 @@ test("nav: the Administrator's menu", () => {
     "Lesson Drafts",
     "Teaching Patterns",
     "Export",
+    "Settings",
+  ]);
+});
+
+test("nav: a reviewer has the grading pages and none of the Administrator's", () => {
+  assert.deepEqual(outline(buildNav("reviewer")), [
+    "Home",
+    "Review Queue",
+    "Messages",
+    "SUBJECTS",
+    "Biology",
+    "  Lessons",
+    "  Course Map",
+    "  Placement Results",
+    "  Resources",
+    "  Dictionary",
     "Settings",
   ]);
 });
@@ -53,21 +70,23 @@ test("nav: a student sees only their subjects, messages and settings; an account
   assert.deepEqual(buildNav(null), []);
 });
 
-test("nav: every page only an Administrator can open checks the role itself, not only the menu", () => {
-  for (const href of links(buildNav("reviewer")).filter((path) => path.startsWith("/study/review") || path.startsWith("/study/admin"))) {
-    assert.match(readFileSync(`src/app${href}/page.tsx`, "utf8"), /await requireRole\("reviewer"\)/, href);
+test("nav: every staff page checks the role itself, and the Administrator's pages turn a reviewer away", () => {
+  const reviewer = links(buildNav("reviewer"));
+  for (const href of links(buildNav("administrator")).filter((path) => path.startsWith("/study/review") || path.startsWith("/study/admin"))) {
+    const check = reviewer.includes(href) ? /await requireRole\("reviewer"\)/ : /await requireAdministrator\(\)/;
+    assert.match(readFileSync(`src/app${href}/page.tsx`, "utf8"), check, href);
   }
 });
 
-test("nav: the glossary editor stays available to the existing reviewer, with one reading Dictionary link", () => {
-  const all = links(buildNav("reviewer"));
+test("nav: the glossary editor is for the Administrator, with one reading Dictionary link", () => {
+  const all = links(buildNav("administrator"));
   assert.ok(all.includes("/study/review/glossary"));
   assert.equal(all.filter((href) => href === "/study/glossary").length, 1);
 });
 
 test("nav: every destination is an existing page (existing URLs kept)", () => {
   const toFile = (href: string) => `src/app${href}/page.tsx`;
-  for (const href of links(buildNav("reviewer"))) assert.ok(existsSync(toFile(href)) || existsSync(`src/app/study/units/[unitId]/page.tsx`), href);
+  for (const href of links(buildNav("administrator"))) assert.ok(existsSync(toFile(href)) || existsSync(`src/app/study/units/[unitId]/page.tsx`), href);
   for (const href of ["/study", "/study/course", "/study/resources", "/study/library", "/study/progress", "/study/glossary", "/study/settings", "/study/review", "/study/review/glossary", "/study/courses/math", "/study/courses/chemistry"]) {
     assert.ok(existsSync(toFile(href)), `${href} page exists`);
   }
@@ -79,7 +98,7 @@ test("nav: Math and Chemistry placeholders say Coming soon", () => {
 });
 
 test("nav: active page uses the most specific match and opens its ancestor groups", () => {
-  const nav = buildNav("reviewer");
+  const nav = buildNav("administrator");
   assert.equal(activeHref("/study/units/introduction/section-b", nav), "/study/units/introduction");
   assert.deepEqual(ancestorGroups("/study/units/introduction", nav), ["biology"]);
   assert.equal(activeHref("/study/review/glossary", nav), "/study/review/glossary");
@@ -101,7 +120,7 @@ test("nav: badges stay on Progress and Review Queue", () => {
       }
     }
   };
-  const nav = buildNav("reviewer");
+  const nav = buildNav("administrator");
   assert.equal((find(buildNav("learner"), "progress") as { badge?: string }).badge, "unread-feedback");
   assert.equal((find(nav, "sign-ups") as { badge?: string }).badge, "new-sign-ups");
   assert.equal((find(nav, "review-queue") as { badge?: string }).badge, "pending-review");
