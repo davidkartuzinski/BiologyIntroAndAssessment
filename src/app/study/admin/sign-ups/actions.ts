@@ -11,9 +11,10 @@ export async function decideSignUpAction(_previous: DecisionResult | null, form:
   if (!viewer.administrator) return { ok: false, message: "Only an administrator can approve accounts." };
   const userId = form.get("userId");
   const decision = form.get("decision");
+  const checkedWith = form.get("checkedWith");
   if (typeof userId !== "string" || !userId || (decision !== "approve" && decision !== "decline")) return { ok: false, message: "Something was missing. Reload the page and try again." };
   try {
-    await decideSignUp(viewer.userId, userId, decision);
+    await decideSignUp(viewer.userId, userId, decision, typeof checkedWith === "string" ? checkedWith : null);
   } catch (error) {
     if (error instanceof ApprovalError) return { ok: false, message: error.message };
     console.error("[approvals] decision failed", error);

@@ -1,9 +1,13 @@
 import "server-only";
 
 import { clerkClient } from "@clerk/nextjs/server";
-import { approvalOf, canDecide, metadataFor, metadataForRole, roleChangeProblem, type Approval, type Decision, type NewRole } from "@/lib/auth/approval-rules";
+import { ConsentError, getAccountConsent, getAccountConsents, recordParentCheck, recordWithdrawal } from "@/lib/auth/account-consents";
+import { consentProblem, type AccountConsent } from "@/lib/auth/consent-rules";
+import { approvalOf, canDecide, metadataFor, metadataForRole, roleChangeProblem, WITHDRAWN_METADATA, type Approval, type Decision, type NewRole } from "@/lib/auth/approval-rules";
 import { accountRole, parseAdministrator, parseTestAccount, type AccountRole } from "@/lib/auth/roles";
+import { recordConsents } from "@/lib/attempts/store";
 import { createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { site } from "@/site/site";
 
 /** Sign-ups: who is waiting, and approving or declining them. Accounts live in Clerk. */
 
@@ -42,6 +46,11 @@ export async function listSignUps(): Promise<{ signUps: SignUp[]; complete: bool
   return { signUps, complete };
 }
 
+/** Who agreed for each person, or null when that cannot be read. Without it nobody can be approved. */
+export async function listAgreements(signUps: SignUp[]): Promise<Map<string, AccountConsent> | null> {
+  return getAccountConsents(signUps.map((person) => person.userId)).catch(() => null);
+}
+
 export type Person = { userId: string; name: string; email: string; role: AccountRole; testAccount: boolean };
 
 /** Everyone with a role: administrators first, then reviewers, then students. */
@@ -55,6 +64,7 @@ export async function listPeople(): Promise<{ people: Person[]; complete: boolea
   return { people: people.sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role) || a.name.localeCompare(b.name)), complete };
 }
 
+/** People waiting, including accounts a parent or guardian has closed: those may have asked for deletion. */
 export async function waitingCount(): Promise<number> {
   return (await listSignUps()).signUps.filter((person) => person.approval === "waiting").length;
 }
@@ -73,17 +83,49 @@ async function linkStudent(administratorId: string, userId: string) {
   }
 }
 
-/** The caller must already be checked as an Administrator (getViewer). */
-export async function decideSignUp(administratorId: string, userId: string, decision: Decision) {
+/**
+ * The caller must already be checked as an Administrator (getViewer).
+ * Nobody is approved without an agreement on record, and nobody under 18
+ * without the Administrator having checked with the parent or guardian.
+ */
+export async function decideSignUp(administratorId: string, userId: string, decision: Decision, checkedWith: string | null = null) {
   const { users } = await clerkClient();
   const user = await users.getUser(userId).catch(() => null);
   if (!user) throw new ApprovalError("This account no longer exists. Reload the page to see the current list.");
   if (!canDecide(user.publicMetadata)) throw new ApprovalError("This person has already been approved. Reload the page to see the current list.");
   if (decision === "approve") {
+    const consent = await getAccountConsent(userId).catch((error: unknown) => {
+      if (error instanceof ConsentError) throw new ApprovalError("The agreement for this account could not be read, so nothing was changed. Please try again.");
+      throw error;
+    });
+    const problem = consentProblem(consent, site.policyVersion, checkedWith);
+    if (problem) throw new ApprovalError(problem);
+    if (consent.status === "parent") {
+      await recordParentCheck(administratorId, userId, site.policyVersion).catch(() => {
+        throw new ApprovalError("Your check with the parent or guardian could not be saved, so nothing was changed. Please try again.");
+      });
+    }
     // Link first: a failure then leaves the person waiting, not half approved.
     await linkStudent(administratorId, userId);
   }
   await users.updateUserMetadata(userId, { publicMetadata: metadataFor(decision) });
+}
+
+/**
+ * A parent or guardian takes back their agreement. The record is saved first,
+ * then sharing is switched off and the account is closed. If a later step
+ * fails, the same form can be sent again and finishes the job.
+ */
+export async function withdrawAgreement(userId: string, deletionRequested: boolean) {
+  const { users } = await clerkClient();
+  const user = await users.getUser(userId);
+  const role = accountRole(user.publicMetadata);
+  if (role && role !== "student") throw new ApprovalError("This is a staff account. Ask an administrator to close it.");
+  const consent = await getAccountConsent(userId);
+  if (!consent.guardian) throw new ApprovalError("There is no agreement by a parent or guardian on this account.");
+  if (consent.status !== "withdrawn") await recordWithdrawal(userId, deletionRequested);
+  await users.updateUserMetadata(userId, { publicMetadata: WITHDRAWN_METADATA });
+  await recordConsents(userId, { ai_processing: false, reviewer_access: false, submission_emails: false });
 }
 
 /** Changes the role of someone who is already approved. The caller must already be checked as an Administrator (getViewer). */

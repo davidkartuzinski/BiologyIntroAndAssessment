@@ -12,6 +12,10 @@ export const site = {
   description: "Lessons for understanding, not simply for passing tests.",
   logo: { src: "/brand/logo.webp", width: 480, height: 160 },
   copyright: "LaurenStudies.com",
+  /** Raise this with every change to the privacy page or terms that people must agree to again (src/site/legal.tsx). */
+  policyVersion: 2,
+  /** The contact address, backwards and in base64, so that programs collecting addresses do not find it. See readContact. */
+  contact: "Z3JvLmVlbGxlQHRjYXRub2M=",
 } as const;
 
 export type SubjectId = "biology" | "mathematics" | "chemistry";

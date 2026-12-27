@@ -1,5 +1,6 @@
 import { Show, SignInButton, SignUpButton } from "@clerk/nextjs";
 import { Suspense } from "react";
+import { ContactAddress } from "@/components/contact-address";
 import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -185,7 +186,7 @@ export function FrontPage() {
         <div className="border-t border-border">
           <div className={cn(WIDTH, "flex flex-wrap items-center justify-between gap-x-10 gap-y-1 py-4 text-xs text-muted-foreground")}>
             <p>Copyright {site.copyright}</p>
-            <LegalLinks />
+            <div className="flex flex-wrap gap-x-6"><LegalLinks /><ContactAddress /></div>
           </div>
         </div>
       </footer>

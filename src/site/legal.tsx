@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ContactAddress } from "@/components/contact-address";
 import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { site } from "@/site/site";
@@ -7,7 +8,8 @@ import { site } from "@/site/site";
 /*
  * This site's privacy page and terms. They describe what the system really
  * does. When a page starts storing something new, a new service is added or
- * AI is switched on, change these words in the same pull request.
+ * AI is switched on, change these words in the same pull request. If people
+ * must agree again, also raise policyVersion in site.ts.
  */
 
 const UPDATED = "27 December 2026";
@@ -34,11 +36,11 @@ function LegalPage({ title, intro, children }: { title: string; intro: string; c
       </header>
       <main className="pt-8 lg:pt-14">
         <h1 className="font-heading text-4xl font-medium tracking-tight lg:text-5xl">{title}</h1>
-        <p className="mt-3 text-sm text-muted-foreground">Last updated {UPDATED}</p>
+        <p className="mt-3 text-sm text-muted-foreground">Version {site.policyVersion}, last updated {UPDATED}</p>
         <p className="mt-6 max-w-[62ch] font-serif text-xl">{intro}</p>
         <div className="mt-10 max-w-[66ch] space-y-9 leading-relaxed">{children}</div>
       </main>
-      <footer className="mt-14 border-t border-border pt-4 text-sm text-muted-foreground"><LegalLinks /></footer>
+      <footer className="mt-14 border-t border-border pt-4 text-sm text-muted-foreground"><div className="flex flex-wrap gap-x-6"><LegalLinks /><ContactAddress /></div></footer>
     </div>
   );
 }
@@ -65,6 +67,7 @@ export function PrivacyPage() {
           <li><b>Your work:</b> your answers, drafts and test answers, how much help you say you had, and any photos you upload.</li>
           <li><b>Feedback and messages:</b> the reviews you receive, the messages about your work, and when they were read.</li>
           <li><b>Your choices:</b> who may review your work, with the date of each change.</li>
+          <li><b>Who agreed:</b> whether you are 18 or older, or the name and email address of the parent or guardian who agreed for you, with the date and the version of this page.</li>
           <li><b>Technical records:</b> the services that run the site record things like your internet address and browser, to keep the site working and safe.</li>
         </List>
         <p>Please don’t put private details, such as your home address, in an answer, a photo or a message.</p>
@@ -76,7 +79,7 @@ export function PrivacyPage() {
         <List>
           <li><b>You</b> can see your own work, feedback and messages.</li>
           <li><b>Your reviewer</b> can see the work you submit, your photos and your messages, but only after you allow it in Settings. You can switch this off at any time.</li>
-          <li><b>An administrator</b> can see your name, email address and role, to approve accounts. The people who run the site can also reach stored information when they need to repair it or keep it safe.</li>
+          <li><b>An administrator</b> can see your name, email address and role, and who agreed for you, to approve accounts. The people who run the site can also reach stored information when they need to repair it or keep it safe.</li>
         </List>
         <p>Other students cannot see your work. We would give information to an authority only if the law required it.</p>
       </Part>
@@ -84,7 +87,7 @@ export function PrivacyPage() {
         <p>These companies handle information for us so that the site can work:</p>
         <List>
           <li><b>Clerk</b> runs sign-up and sign-in. It keeps your account details, and may keep them in the United States or another country.</li>
-          <li><b>Supabase</b> stores your work, photos, feedback and messages in Singapore.</li>
+          <li><b>Supabase</b> stores your work, photos, feedback, messages and the record of who agreed, in Singapore.</li>
           <li><b>Vercel</b> runs the website and passes your requests to it.</li>
         </List>
         <p>Lesson videos come from YouTube. Nothing loads from YouTube until you choose to load a video. After that, Google’s own privacy policy applies to the video.</p>
@@ -94,13 +97,16 @@ export function PrivacyPage() {
         <p>We use only the cookies needed to keep you signed in, keep the site safe and remember a list you were looking at. Your choice of light or dark mode and text size is saved on your own device. There are no advertising cookies.</p>
       </Part>
       <Part title="If you are under 18">
-        <p>Ask a parent or guardian to read this page with you and agree before you create an account. A parent or guardian can ask to see, correct or delete your information at any time.</p>
+        <p>A parent or guardian must create the account with you and agree to this page. They can use their own email address. We ask for their name and email address, and an administrator writes to them to check before the account opens.</p>
+        <p>We don’t ask for the child’s name, age or date of birth. Please give a first name only, or none.</p>
+        <p>A parent or guardian can ask to see, correct or delete the information at any time. They can also withdraw their agreement in Settings. The account then closes straight away, and they can ask us there to delete everything in it.</p>
       </Part>
       <Part title="How long we keep it">
         <p>We keep your account and your work until you ask us to delete them. Copies in backups can last a little longer. Submitted answers and reviews can’t be changed on the site, so that you and your reviewer can look back at your progress.</p>
       </Part>
       <Part title="Your choices">
-        <p>You can ask to see your information, correct it, get a copy of it or have it deleted. You can also change your mind about who reviews your work, in Settings. To ask, send a message to your reviewer from inside your account, or speak to the person who told you about this site.</p>
+        <p>You can ask to see your information, correct it, get a copy of it or have it deleted. You can also change your mind about who reviews your work, in Settings. To ask, write to us. Deleting your sign-in from the profile menu does not delete your work, so please ask us to do that too.</p>
+        <p><ContactAddress className={LINK} /></p>
       </Part>
       <Part title="Changes to this page">
         <p>When something here changes, we change the date at the top. If a change matters to how your information is used, we will tell you before it starts.</p>
@@ -115,8 +121,8 @@ export function TermsPage() {
       <Part title="Your account">
         <List>
           <li>An administrator approves each account before it opens, and may decline one.</li>
-          <li>If you are under 18, a parent or guardian must agree to these terms and to our <Link href="/privacy" className={LINK}>privacy page</Link> first.</li>
-          <li>Use your own email address, keep your password to yourself, and don’t let anyone else use your account.</li>
+          <li>If you are under 18, a parent or guardian must create the account with you and agree to these terms and to our <Link href="/privacy" className={LINK}>privacy page</Link>.</li>
+          <li>Use your own email address, or your parent’s if you are under 18. Keep your password to yourself, and don’t let anyone else use your account.</li>
         </List>
       </Part>
       <Part title="Using the site well">
@@ -144,7 +150,7 @@ export function TermsPage() {
         <p>We link to other websites, and we don’t control them. Their own terms and privacy pages apply there.</p>
       </Part>
       <Part title="Closing an account">
-        <p>You can stop using the site at any time and ask us to delete your account. We may close an account that breaks these rules or puts someone at risk.</p>
+        <p>You can stop using the site at any time and ask us to delete your account. A parent or guardian can close a child’s account in Settings. We may close an account that breaks these rules or puts someone at risk.</p>
       </Part>
       <Part title="Changes to these terms">
         <p>When these terms change, we change the date at the top. If a change is important, we will tell you before it starts. These terms never take away rights that the law gives you.</p>

@@ -28,6 +28,9 @@ export function canDecide(publicMetadata: unknown): boolean {
   return approvalOf(publicMetadata) !== "approved";
 }
 
+/** Set when a parent or guardian withdraws. Access closes, and the account is back on the waiting list so an Administrator sees it. */
+export const WITHDRAWN_METADATA: { role: null; administrator: null; approval: null } = { role: null, administrator: null, approval: null };
+
 /** What the People page can set. "none" closes the account's access; it then appears under Declined on Sign-ups. */
 export type NewRole = AccountRole | "none";
 export const NEW_ROLES: NewRole[] = ["student", "reviewer", "administrator", "none"];
