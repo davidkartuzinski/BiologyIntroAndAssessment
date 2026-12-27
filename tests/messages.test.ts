@@ -55,21 +55,17 @@ test("messages: the reply box keeps its 'Reply to feedback' wording, and review 
 
 // 2. Menu position and visibility ---------------------------------------------
 
-test("messages: Lauren's Messages link is under Student Dashboard, above COURSES", () => {
-  const lines = outline(buildNav("learner"));
-  // Placement Test (approved 2026-12-02) sits between Messages and COURSES; Messages stays first.
-  assert.deepEqual(lines.slice(0, 4), ["Student Dashboard", "  Messages", "  Placement Test", "  COURSES"]);
-  assert.equal(lines.filter((line) => line.trim() === "Messages").length, 1);
-  assert.ok(hrefs(buildNav("learner")).includes("/study/messages"));
-  assert.ok(!hrefs(buildNav("learner")).includes("/study/review/replies"));
+test("messages: a student has one Messages link, outside the subjects", () => {
+  const nav = buildNav("learner");
+  assert.equal(outline(nav).filter((line) => line.trim() === "Messages").length, 1);
+  assert.ok(nav.some((node) => node.kind === "link" && node.href === "/study/messages"));
+  assert.ok(!hrefs(nav).includes("/study/review/replies"));
 });
 
-test("messages: David's Messages link is in Coach Dashboard directly above Review Queue, and only there", () => {
+test("messages: the Administrator has one Messages link, next to the Review Queue", () => {
   const lines = outline(buildNav("reviewer"));
-  const coach = lines.indexOf("Coach Dashboard");
-  // Placement Results (approved 2026-12-02) sits between Messages and Review Queue; Messages stays first.
-  assert.deepEqual(lines.slice(coach, coach + 4), ["Coach Dashboard", "  Messages", "  Placement Results", "  Review Queue"]);
-  assert.equal(lines.filter((line) => line.trim() === "Messages").length, 1); // not also in Student Dashboard
+  assert.deepEqual(lines.slice(0, 4), ["Home", "Review Queue", "Messages", "Sign-ups"]);
+  assert.equal(lines.filter((line) => line.trim() === "Messages").length, 1);
   assert.ok(hrefs(buildNav("reviewer")).includes("/study/review/replies"));
   assert.ok(!hrefs(buildNav("reviewer")).includes("/study/messages"));
 });
@@ -88,11 +84,11 @@ test("messages: the Messages pages exist at the kept URLs and are highlighted wh
   assert.ok(existsSync("src/app/study/review/replies/page.tsx")); // existing URL kept, not renamed
   const reviewer = buildNav("reviewer");
   assert.equal(activeHref("/study/review/replies", reviewer), "/study/review/replies"); // not Review Queue
-  assert.deepEqual(ancestorGroups("/study/review/replies", reviewer), ["coach"]);
+  assert.deepEqual(ancestorGroups("/study/review/replies", reviewer), []);
   assert.equal(activeHref("/study/review/abc", reviewer), "/study/review"); // queue highlighting unchanged
   const learner = buildNav("learner");
   assert.equal(activeHref("/study/messages", learner), "/study/messages");
-  assert.deepEqual(ancestorGroups("/study/messages", learner), ["student"]);
+  assert.deepEqual(ancestorGroups("/study/messages", learner), []);
 });
 
 // 3. The red dot ----------------------------------------------------------------

@@ -168,3 +168,11 @@ Decisions made by the project owner. Check here before asking again.
 
 - **Rule (owner):** visitors may sign up, but nobody can read any content without an account the Administrator has approved. Approved means the account has a `role` in Clerk public metadata.
 - **One check:** `getViewer` in `src/lib/auth/viewer.ts`. An account with no role is sent to `/waiting` before any content loads. `tests/approval.test.ts` fails if a page under `/study` does not start with `getViewer` or `requireRole`.
+
+## Rebuild, first part (2026-12-27)
+
+- **Ellee and Lauren Studies (owner):** this app is the first version of the Ellee.org LMS, and LaurenStudies.com is the first site on it. Everything that belongs to the site (name, logo, colours, front page) is in `src/site`. The rest is the shared system. New shared tables carry the site id `lauren-studies`.
+- **Look (owner):** "Margin". Colours and corners are only in `src/site/theme.css`; components never hold their own colour.
+- **Front page:** titles, questions and one sample exercise only, never lesson content.
+- **Sign-ups list** (`/study/admin/sign-ups`): approving makes someone a student (`role: learner`) and links them to the Administrator who approved them. The student still chooses in Settings whether their work is shared. Declining sets `approval: declined`. Staff roles cannot be given here.
+- **Menus:** one per role. `reviewer` is the Administrator until the Content Creator role exists.

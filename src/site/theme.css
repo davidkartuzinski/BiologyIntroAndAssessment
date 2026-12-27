@@ -1,0 +1,101 @@
+/*
+ * Lauren Studies, Margin look: the one shared set of theme values.
+ * Uses the variable names the app already has, so components need no changes.
+ * Change a colour here and it changes everywhere. No component should hold its own colour.
+ */
+:root {
+  color-scheme: light;
+
+  /* Paper and ink */
+  --background: #ffffff;
+  --foreground: #14171f;
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-subtle: #f3f4f8;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: #ffffff;
+  --popover-foreground: var(--foreground);
+  --muted: var(--surface-subtle);
+  --muted-foreground: #5a6070;
+  --border: #d5d8e0;   /* ruled lines and dividers */
+  --input: #7a8090;    /* edges of controls */
+
+  /* Blue pen: links, buttons and what the student writes */
+  --primary: #2238b8;
+  --primary-foreground: #ffffff;
+  --primary-soft: #e9ecfa;
+  --ring: #2238b8;
+  --secondary: var(--surface-subtle);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--primary-soft);
+  --accent-foreground: #17277f;
+
+  /* Green pen: feedback from the person grading */
+  --feedback: #0b6b4f;
+  --feedback-surface: #e9f4ef;
+
+  /* Marker: selected words */
+  --highlight: #ffe48a;
+  --highlight-foreground: #14171f;
+
+  /* Room for colour later: a subject can set these two on its own pages */
+  --subject: var(--primary);
+  --subject-soft: var(--primary-soft);
+  --biology: #a8246c;
+  --mathematics: #ad4300;
+  --chemistry: #00707a;
+
+  --success: #0b6b4f;  --success-foreground: #0a4b38;  --success-surface: #e9f4ef;  --success-border: #5fa48d;
+  --warning: #8a5300;  --warning-foreground: #5c3700;  --warning-surface: #fdf3dc;  --warning-border: #c99437;
+  --error: #b3261e;    --error-foreground: #7f1a15;    --error-surface: #fcebe9;    --error-border: #d9746d;
+  --destructive: var(--error);
+  --info: #2238b8;     --info-foreground: #17277f;     --info-surface: #e9ecfa;     --info-border: #8391de;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent: var(--surface-subtle);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+
+  /* Corners are nearly square */
+  --radius-small: 2px;
+  --radius-inner: 4px;
+  --radius: 4px;
+  --radius-large: 6px;
+}
+
+.dark, [data-theme="dark"] {
+  color-scheme: dark;
+  --background: #14171f;
+  --foreground: #f1f2f6;
+  --surface: #14171f;
+  --surface-elevated: #1d212c;
+  --surface-subtle: #1d212c;
+  --card: #14171f;
+  --popover: #1d212c;
+  --muted-foreground: #a9afbe;
+  --border: #363c4b;
+  --input: #7f8697;
+  --primary: #a9b6ff;
+  --primary-foreground: #14171f;
+  --primary-soft: #232b52;
+  --ring: #a9b6ff;
+  --accent-foreground: #d5dbff;
+  --feedback: #7fd3b5;
+  --feedback-surface: #16302a;
+  --highlight: #6b5710;
+  --highlight-foreground: #ffffff;
+  --biology: #f39ac6;
+  --mathematics: #f5a26c;
+  --chemistry: #6ccad3;
+  --success: #7fd3b5;  --success-foreground: #c3ecdd;  --success-surface: #16302a;  --success-border: #3f7d69;
+  --warning: #f0bf66;  --warning-foreground: #f8dfb0;  --warning-surface: #35290f;  --warning-border: #8c6a27;
+  --error: #ff9d95;    --error-foreground: #ffd0cc;    --error-surface: #3d1b19;    --error-border: #99504a;
+  --info: #a9b6ff;     --info-foreground: #d5dbff;     --info-surface: #232b52;     --info-border: #5b69b5;
+  --sidebar: #14171f;
+  --sidebar-primary-foreground: #14171f;
+}

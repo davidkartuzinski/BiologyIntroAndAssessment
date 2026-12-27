@@ -1,41 +1,16 @@
 import { cn } from "@/lib/utils";
+import { site } from "@/site/site";
 
-/**
- * Lauren Studies mark: placeholder butterfly (public/logo.svg) paired with the
- * Source Serif 4 wordmark. The SVG uses currentColor and inverts cleanly in dark mode.
- */
-export function BrandLogo({
-  compact = false,
-  hideWordmarkInCollapsedSidebar = false,
-  className,
-}: {
-  compact?: boolean;
-  hideWordmarkInCollapsedSidebar?: boolean;
-  className?: string;
-}) {
+/** The site's logo, including its name. The black artwork is inverted in dark mode. */
+export function BrandLogo({ compact = false, className }: { compact?: boolean; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5 select-none", className)}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- static local SVG slot so public/logo.svg can be swapped directly */}
-      <img
-        src="/logo.svg"
-        alt=""
-        aria-hidden="true"
-        width={compact ? 28 : 34}
-        height={compact ? 28 : 34}
-        className={cn(
-          "shrink-0 object-contain opacity-90 dark:invert",
-          compact ? "size-7" : "size-8.5",
-        )}
-      />
-      <span
-        className={cn(
-          "font-heading font-semibold tracking-tight text-foreground",
-          compact ? "text-lg" : "text-xl",
-          hideWordmarkInCollapsedSidebar && "truncate group-data-[collapsible=icon]:hidden",
-        )}
-      >
-        Lauren Studies
-      </span>
-    </span>
+    // eslint-disable-next-line @next/next/no-img-element -- small, already sized local file
+    <img
+      src={site.logo.src}
+      alt={site.name}
+      width={site.logo.width}
+      height={site.logo.height}
+      className={cn("w-auto shrink-0 self-start object-contain select-none dark:invert", compact ? "h-10" : "h-12", className)}
+    />
   );
 }

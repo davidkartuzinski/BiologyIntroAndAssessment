@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { approvalOf, canDecide, metadataFor } from "../src/lib/auth/approval-rules.ts";
 import { buildNav } from "../src/components/nav/nav-config.ts";
 
 /** Approval (2026-12-27): nobody reads any content before the Administrator gives their account a role. */
@@ -34,4 +35,34 @@ test("approval: every signed-in API route reads the role, not only the session",
 
 test("approval: an account with no role sees no study menu", () => {
   assert.deepEqual(buildNav(null), []);
+});
+
+test("sign-ups: an account is waiting until it has a known role, and declined only when marked so", () => {
+  assert.equal(approvalOf({}), "waiting");
+  assert.equal(approvalOf(undefined), "waiting");
+  assert.equal(approvalOf({ role: "admin" }), "waiting");
+  assert.equal(approvalOf({ approval: "declined" }), "declined");
+  assert.equal(approvalOf({ role: "learner", approval: "declined" }), "approved");
+});
+
+test("sign-ups: approving only ever makes a student, and people who already have a role cannot be changed here", () => {
+  assert.deepEqual(metadataFor("approve"), { role: "learner", approval: null });
+  assert.deepEqual(metadataFor("decline"), { role: null, approval: "declined" });
+  assert.equal(canDecide({}), true);
+  assert.equal(canDecide({ approval: "declined" }), true);
+  assert.equal(canDecide({ role: "reviewer" }), false);
+  assert.equal(canDecide({ role: "learner" }), false);
+});
+
+test("sign-ups: the action checks the Administrator role on the server before anything changes", () => {
+  const action = read("study/admin/sign-ups/actions.ts");
+  assert.ok(action.indexOf('viewer.role !== "reviewer"') > 0);
+  assert.ok(action.indexOf('viewer.role !== "reviewer"') < action.indexOf("await decideSignUp("));
+});
+
+test("front page: visitors are shown titles and questions only, never lesson content", () => {
+  for (const file of ["front-page.tsx", "site.ts", "figures.tsx"]) {
+    const source = readFileSync(new URL(`../src/site/${file}`, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /from "@\/(content|lib\/(content|placement|glossary))/, file);
+  }
 });

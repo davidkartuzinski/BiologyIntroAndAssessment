@@ -1,12 +1,11 @@
 /**
- * Sidebar structure. Pure data, so the hierarchy, destinations and
- * visibility rules are unit-tested. Visibility mirrors the permission each
- * destination page already enforces; it never grants or removes access.
+ * Sidebar structure, one menu per role. Pure data, so it is unit-tested.
+ * "reviewer" is the Administrator until the Content Creator role exists.
  */
 export type NavRole = "learner" | "reviewer" | null;
-export type BadgeKey = "unread-feedback" | "pending-review" | "unread-messages" | "new-placement-results" | "new-placement-answers";
+export type BadgeKey = "unread-feedback" | "pending-review" | "unread-messages" | "new-placement-results" | "new-placement-answers" | "new-sign-ups";
 
-export type NavLink = { kind: "link"; id: string; label: string; href: string; badge?: BadgeKey; placeholder?: boolean };
+export type NavLink = { kind: "link"; id: string; label: string; href: string; badge?: BadgeKey };
 export type NavLabel = { kind: "label"; id: string; label: string };
 export type NavGroup = {
   kind: "group";
@@ -18,83 +17,71 @@ export type NavGroup = {
 };
 export type NavNode = NavLink | NavLabel | NavGroup;
 
-/** Who may open each restricted destination (matches requireRole checks in those pages). */
-const REVIEWER_ONLY = new Set(["/study/review", "/study/review/glossary", "/study/review/replies", "/study/review/placement"]);
-const LEARNER_ONLY = new Set(["/study/messages", "/study/placement"]);
+const STUDENT: NavNode[] = [
+  { kind: "link", id: "home", label: "Home", href: "/study" },
+  { kind: "label", id: "my-subjects", label: "My subjects" },
+  {
+    kind: "group",
+    id: "biology",
+    label: "Biology",
+    children: [
+      { kind: "link", id: "intro-unit", label: "Lessons", href: "/study/units/introduction" },
+      { kind: "link", id: "course-map", label: "Course Map", href: "/study/course" },
+      { kind: "link", id: "placement-test", label: "Placement Test", href: "/study/placement", badge: "new-placement-results" },
+      { kind: "link", id: "progress", label: "Progress", href: "/study/progress", badge: "unread-feedback" },
+      { kind: "link", id: "resources", label: "Resources", href: "/study/resources" },
+      { kind: "link", id: "glossary", label: "Dictionary", href: "/study/glossary" },
+    ],
+  },
+  { kind: "label", id: "you", label: "You" },
+  { kind: "link", id: "learner-messages", label: "Messages", href: "/study/messages", badge: "unread-messages" },
+  { kind: "link", id: "settings", label: "Settings", href: "/study/settings" },
+];
+
+const ADMINISTRATOR: NavNode[] = [
+  { kind: "link", id: "home", label: "Home", href: "/study" },
+  { kind: "link", id: "review-queue", label: "Review Queue", href: "/study/review", badge: "pending-review" },
+  { kind: "link", id: "coach-messages", label: "Messages", href: "/study/review/replies", badge: "unread-messages" },
+  { kind: "link", id: "sign-ups", label: "Sign-ups", href: "/study/admin/sign-ups", badge: "new-sign-ups" },
+  { kind: "label", id: "subjects", label: "Subjects" },
+  {
+    kind: "group",
+    id: "biology",
+    label: "Biology",
+    children: [
+      { kind: "link", id: "intro-unit", label: "Lessons", href: "/study/units/introduction" },
+      { kind: "link", id: "course-map", label: "Course Map", href: "/study/course" },
+      { kind: "link", id: "placement-results", label: "Placement Results", href: "/study/review/placement", badge: "new-placement-answers" },
+      { kind: "link", id: "resources", label: "Resources", href: "/study/resources" },
+      { kind: "link", id: "glossary", label: "Dictionary", href: "/study/glossary" },
+      { kind: "link", id: "glossary-editor", label: "Edit dictionary", href: "/study/review/glossary" },
+    ],
+  },
+  { kind: "label", id: "whole-site", label: "Whole site" },
+  { kind: "link", id: "export", label: "Export", href: "/study/review/export" },
+  { kind: "link", id: "settings", label: "Settings", href: "/study/settings" },
+];
 
 /**
+ * Each role has its own menu. Only pages that exist are listed; a menu never
+ * grants access, because every page checks the role itself.
  * hiddenIds: links to leave out for this person even though the role could
  * open them (for example the Placement Test before any chapter is visible).
  */
 export function buildNav(role: NavRole, hiddenIds: string[] = []): NavNode[] {
   // Not approved yet (or still loading): no menu at all.
   if (role === null) return [];
-  const tree: NavNode[] = [
-    {
-      kind: "group",
-      id: "student",
-      label: "Student Dashboard",
-      href: "/study",
-      children: [
-        { kind: "link", id: "learner-messages", label: "Messages", href: "/study/messages", badge: "unread-messages" },
-        { kind: "link", id: "placement-test", label: "Placement Test", href: "/study/placement", badge: "new-placement-results" },
-        { kind: "label", id: "courses", label: "Courses" },
-        {
-          kind: "group",
-          id: "biology",
-          label: "Biology",
-          children: [
-            { kind: "link", id: "course-map", label: "Course Map", href: "/study/course" },
-            { kind: "link", id: "intro-unit", label: "Introductory Unit", href: "/study/units/introduction" },
-            { kind: "link", id: "resources", label: "Resources", href: "/study/resources" },
-            { kind: "link", id: "library", label: "Library", href: "/study/library", placeholder: true },
-            { kind: "link", id: "progress", label: "Progress", href: "/study/progress", badge: "unread-feedback" },
-          ],
-        },
-        { kind: "link", id: "math", label: "Math", href: "/study/courses/math", placeholder: true },
-        { kind: "link", id: "chemistry", label: "Chemistry", href: "/study/courses/chemistry", placeholder: true },
-      ],
-    },
-    {
-      kind: "group",
-      id: "coach",
-      label: "Coach Dashboard",
-      children: [
-        { kind: "link", id: "coach-messages", label: "Messages", href: "/study/review/replies", badge: "unread-messages" },
-        { kind: "link", id: "placement-results", label: "Placement Results", href: "/study/review/placement", badge: "new-placement-answers" },
-        { kind: "link", id: "review-queue", label: "Review Queue", href: "/study/review", badge: "pending-review" },
-      ],
-    },
-    { kind: "link", id: "glossary", label: "Glossary", href: "/study/glossary" },
-    { kind: "link", id: "settings", label: "Settings", href: "/study/settings" },
-    {
-      kind: "group",
-      id: "admin",
-      label: "Administrator Dashboard",
-      children: [{ kind: "link", id: "glossary-editor", label: "Glossary Editor", href: "/study/review/glossary" }],
-    },
-  ];
-  return prune(tree, role, new Set(hiddenIds));
+  return prune(role === "reviewer" ? ADMINISTRATOR : STUDENT, new Set(hiddenIds));
 }
 
-function canSee(href: string, role: NavRole) {
-  if (REVIEWER_ONLY.has(href)) return role === "reviewer";
-  if (LEARNER_ONLY.has(href)) return role === "learner";
-  return true;
-}
-
-/** Removes links the role cannot open, then groups left with no links. */
-function prune(nodes: NavNode[], role: NavRole, hidden: Set<string> = new Set()): NavNode[] {
-  const out: NavNode[] = [];
-  for (const node of nodes) {
-    if (node.kind === "link") {
-      if (canSee(node.href, role) && !hidden.has(node.id)) out.push(node);
-    } else if (node.kind === "group") {
-      const children = prune(node.children, role, hidden);
-      if (children.some((child) => child.kind !== "label") || node.href) out.push({ ...node, children });
-    } else out.push(node);
-  }
-  return out;
+/** Removes hidden links, then groups left with no links. */
+function prune(nodes: NavNode[], hidden: Set<string>): NavNode[] {
+  return nodes.flatMap((node): NavNode[] => {
+    if (node.kind === "label") return [node];
+    if (node.kind === "link") return hidden.has(node.id) ? [] : [node];
+    const children = prune(node.children, hidden);
+    return children.length ? [{ ...node, children }] : [];
+  });
 }
 
 /** Longest-prefix match, so /study/review/glossary activates only the editor, not the queue. */

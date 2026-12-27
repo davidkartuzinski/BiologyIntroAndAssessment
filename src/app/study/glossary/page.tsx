@@ -7,7 +7,7 @@ export default async function GlossaryPage() {
   const { entries } = await loadGlossary();
   const active = entries.filter((entry) => entry.active).sort((a, b) => a.term.localeCompare(b.term));
   return (
-    <PageShell title="Glossary" intro="Every word defined so far, in alphabetical order. In lessons, tap any dotted-underlined word to see its definition.">
+    <PageShell title="Dictionary" intro="Every word defined so far, in alphabetical order. In lessons, tap any dotted-underlined word to see its definition.">
       <dl className="divide-y divide-border rounded-2xl border border-border bg-card shadow-2xs">
         {active.map((entry) => (
           <div key={entry.id} id={`term-${entry.id}`} className="scroll-mt-20 space-y-1.5 px-6 py-4 target:bg-primary-soft/70">

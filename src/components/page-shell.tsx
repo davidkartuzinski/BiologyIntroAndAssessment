@@ -5,11 +5,11 @@ export function PageShell({ eyebrow, title, intro, children }: { eyebrow?: strin
     <main className="mx-auto w-full max-w-4xl space-y-8 px-5 py-9 leading-relaxed sm:px-8 sm:py-12">
       <header className="space-y-3 border-b border-border/70 pb-6">
         {eyebrow ? (
-          <p className="text-xs font-semibold tracking-wider text-primary uppercase">
+          <p className="text-xs font-medium text-muted-foreground">
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+        <h1 className="font-heading text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
           {title}
         </h1>
         {intro ? (

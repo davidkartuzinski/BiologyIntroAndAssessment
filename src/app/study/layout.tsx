@@ -1,10 +1,8 @@
-import { Separator } from "@/components/ui/separator";
 import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { BrandLogo } from "@/components/brand-logo";
 import { StudySidebar } from "@/components/study-sidebar";
 import { TextSizeControl } from "@/components/text-size-control";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -24,8 +22,6 @@ export default function StudyLayout({
       <SidebarInset className="min-h-0 overflow-hidden">
         <header className="flex min-h-16 shrink-0 flex-wrap items-center gap-3 border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur-xs sm:px-6">
           <SidebarTrigger />
-          <Separator orientation="vertical" className="h-6" />
-          <BrandLogo compact />
           <div className="ml-auto flex items-center gap-3">
             <TextSizeControl />
             <ThemeToggle />

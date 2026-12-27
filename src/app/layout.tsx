@@ -1,19 +1,15 @@
 import { shadcn } from "@clerk/ui/themes";
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
-import { Atkinson_Hyperlegible, Geist_Mono, Source_Serif_4 } from "next/font/google";
+import { Geist_Mono, Instrument_Sans, Literata } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { site } from "@/site/site";
 import "./globals.css";
 
-const atkinson = Atkinson_Hyperlegible({
-  variable: "--font-atkinson",
-  weight: ["400", "700"],
-  style: ["normal", "italic"],
-  subsets: ["latin"],
-});
+const ui = Instrument_Sans({ variable: "--font-ui", subsets: ["latin"] });
 
-const sourceSerif = Source_Serif_4({
-  variable: "--font-source-serif",
+const reading = Literata({
+  variable: "--font-reading",
   style: ["normal", "italic"],
   subsets: ["latin"],
 });
@@ -24,8 +20,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Lauren Studies",
-  description: "A calm place where Lauren and others come to study, answer thoughtfully, and learn for real.",
+  title: site.name,
+  description: site.description,
 };
 
 /** Synchronous pre-paint script: restores saved theme (light by default, never follows OS setting). */
@@ -37,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       data-theme="light"
       suppressHydrationWarning
-      className={`${atkinson.variable} ${sourceSerif.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${ui.variable} ${reading.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
