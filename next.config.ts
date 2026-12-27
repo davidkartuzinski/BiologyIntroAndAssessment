@@ -17,6 +17,15 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "geolocation=(), microphone=(), payment=(), usb=()" },
         ],
       },
+      // The address of a Live Coach page is its private key: never pass it on, keep it or list it.
+      {
+        source: "/coach/:path*",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
     ];
   },
   // The guide download reads these files at run time, so they must be deployed with it.

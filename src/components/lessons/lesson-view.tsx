@@ -49,7 +49,7 @@ function SourceLine({ sources }: { sources: Source[] }) {
 }
 
 /** Given for a student, whose work is saved. Without it the activities are for practice only. */
-type Saving = { lesson: { subject: string; id: string; version: number }; entries: Record<string, { answers: Record<string, string> }>; grading?: Grading };
+type Saving = { lesson: { subject: string; id: string; version: number }; entries: Record<string, { answers: Record<string, string> }>; grading?: Grading; coachPanels?: Record<string, React.ReactNode> };
 
 function blockContent(block: LessonBlock, source: BlockSource, saving?: Saving) {
   if (saving && isEntryBlock(block)) {
@@ -64,6 +64,7 @@ function blockContent(block: LessonBlock, source: BlockSource, saving?: Saving) 
           grading={block.question && grading ? { mayGrade: grading.mayGrade, sent: sent ? { answers: sent.answers, sentAt: sent.sentAt, current: sent.current, graded: sent.feedback?.onNewest ?? false } : null } : undefined}
         />
         {sent?.feedback ? <SentFeedback block={block} feedback={sent.feedback} /> : null}
+        {saving.coachPanels?.[block.id]}
       </>
     );
   }
@@ -101,9 +102,9 @@ function LessonBlockView({ block, source, sources, saving }: { block: LessonBloc
  * A lesson as the student sees it. "lesson" has no private part, so answers and
  * notes cannot reach a student by accident. A draft page passes them as "teacher".
  */
-export function LessonView({ lesson: shown, teacher = { marking: [] }, entries, grading }: { lesson: Omit<LessonFile, "private">; teacher?: LessonFile["private"]; entries?: Saving["entries"]; grading?: Grading }) {
+export function LessonView({ lesson: shown, teacher = { marking: [] }, entries, grading, coachPanels }: { lesson: Omit<LessonFile, "private">; teacher?: LessonFile["private"]; entries?: Saving["entries"]; grading?: Grading; coachPanels?: Saving["coachPanels"] }) {
   const lesson: LessonFile = { ...shown, private: teacher };
-  const saving = entries ? { lesson: { subject: lesson.subject, id: lesson.id, version: lesson.version }, entries, grading } : undefined;
+  const saving = entries ? { lesson: { subject: lesson.subject, id: lesson.id, version: lesson.version }, entries, grading, coachPanels } : undefined;
   const graded = lesson.sections.some((section) => section.blocks.some((block) => "question" in block && block.question));
   const source: BlockSource = {
     vocabulary: lesson.vocabulary.map((term) => ({ ...term, aliases: [], introducedIn: lesson.id, linkInText: true, definedInline: false })),

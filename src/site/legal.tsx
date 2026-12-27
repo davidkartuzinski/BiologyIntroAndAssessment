@@ -66,6 +66,7 @@ export function PrivacyPage() {
           <li><b>Your account:</b> your email address, your name if you give it, and whether your account is approved. If you sign in with Google, Google confirms your email address and may give us your name and picture.</li>
           <li><b>Your work:</b> your answers, drafts and test answers, how much help you say you had, and any photos you upload.</li>
           <li><b>Feedback and messages:</b> the reviews you receive, the messages about your work, and when they were read.</li>
+          <li><b>Your Live Coaches:</b> if you ask someone to be your coach, the names and the email address you type, when we emailed them, and what they reply.</li>
           <li><b>Your choices:</b> who may review your work, with the date of each change.</li>
           <li><b>Who agreed:</b> whether you are 18 or older, or the name and email address of the parent or guardian who agreed for you, with the date and the version of this page.</li>
           <li><b>Technical records:</b> the services that run the site record things like your internet address and browser, to keep the site working and safe.</li>
@@ -79,7 +80,8 @@ export function PrivacyPage() {
         <List>
           <li><b>You</b> can see your own work, feedback and messages.</li>
           <li><b>Your reviewer</b> can see the work you submit, your photos and your messages, but only after you allow it in Settings. You can switch this off at any time.</li>
-          <li><b>An administrator</b> can see your name, email address and role, and who agreed for you, to approve accounts. The people who run the site can also reach stored information when they need to repair it or keep it safe.</li>
+          <li><b>A Live Coach</b> you choose gets the first name you type, the lesson and how to help. They don’t see your answers, your account or your email address. Your reviewer can read what the coach replies, if you allowed them to review your work.</li>
+          <li><b>An administrator</b> can see your name, email address and role, your coaches’ addresses, and who agreed for you, to approve accounts. The people who run the site can also reach stored information when they need to repair it or keep it safe.</li>
         </List>
         <p>Other students cannot see your work. We would give information to an authority only if the law required it.</p>
       </Part>
@@ -87,7 +89,8 @@ export function PrivacyPage() {
         <p>These companies handle information for us so that the site can work:</p>
         <List>
           <li><b>Clerk</b> runs sign-up and sign-in. It keeps your account details, and may keep them in the United States or another country.</li>
-          <li><b>Supabase</b> stores your work, photos, feedback, messages and the record of who agreed, in Singapore.</li>
+          <li><b>Supabase</b> stores your work, photos, feedback, messages, Live Coach requests and the record of who agreed, in Singapore.</li>
+          <li><b>Resend</b> sends the emails to Live Coaches, and to parents who approve them. It handles their name and email address and the email itself, and may keep them in the United States or another country.</li>
           <li><b>Vercel</b> runs the website and passes your requests to it.</li>
         </List>
         <p>Lesson videos come from YouTube. Nothing loads from YouTube until you choose to load a video. After that, Google’s own privacy policy applies to the video.</p>
@@ -99,7 +102,17 @@ export function PrivacyPage() {
       <Part title="If you are under 18">
         <p>A parent or guardian must create the account with you and agree to this page. They can use their own email address. We ask for their name and email address, and an administrator writes to them to check before the account opens.</p>
         <p>We don’t ask for the child’s name, age or date of birth. Please give a first name only, or none.</p>
+        <p>Before we email a Live Coach for someone under 18, we ask the parent or guardian to approve that person. They can take the approval back at any time.</p>
         <p>A parent or guardian can ask to see, correct or delete the information at any time. They can also withdraw their agreement in Settings. The account then closes straight away, and they can ask us there to delete everything in it.</p>
+      </Part>
+      <Part title="If a student chose you as their Live Coach">
+        <p>A student gave us your name and email address so that we could send you one email about a lesson. We use them for nothing else unless you say so. You don’t need an account.</p>
+        <List>
+          <li>We write again only if you tick a box that says we may, or if a different student asks for your help.</li>
+          <li>Your reply and notes go to the student, and to their reviewer if the student allows it.</li>
+          <li>“Don’t email me again” is in every email and always works. We then remove your address, and keep only a scrambled fingerprint of it so that nobody can ask us to email you again.</li>
+          <li>You can ask us to show you, correct or delete what we have about you.</li>
+        </List>
       </Part>
       <Part title="How long we keep it">
         <p>We keep your account and your work until you ask us to delete them. Copies in backups can last a little longer. Submitted answers and reviews can’t be changed on the site, so that you and your reviewer can look back at your progress.</p>
@@ -129,6 +142,7 @@ export function TermsPage() {
         <List>
           <li>Submit your own work, and say honestly when you had help.</li>
           <li>Be kind in messages. Don’t send anything hurtful, unsafe or against the law.</li>
+          <li>Ask someone before you give us their email address as your Live Coach.</li>
           <li>Upload only photos of your work. Don’t upload pictures of other people.</li>
           <li>Don’t try to open other people’s work, copy lessons in bulk or interfere with how the site runs.</li>
         </List>

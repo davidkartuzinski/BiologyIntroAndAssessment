@@ -50,6 +50,7 @@ const ADMINISTRATOR: NavNode[] = [
   { kind: "link", id: "home", label: "Home", href: "/study" },
   { kind: "link", id: "review-queue", label: "Review Queue", href: "/study/review", badge: "pending-review" },
   { kind: "link", id: "coach-messages", label: "Messages", href: "/study/review/replies", badge: "unread-messages" },
+  { kind: "link", id: "live-coaches", label: "Live Coaches", href: "/study/review/coaches" },
   { kind: "link", id: "sign-ups", label: "Sign-ups", href: "/study/admin/sign-ups", badge: "new-sign-ups" },
   { kind: "link", id: "people", label: "People", href: "/study/admin/people" },
   { kind: "label", id: "subjects", label: "Subjects" },
