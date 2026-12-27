@@ -14,7 +14,7 @@ const ITEMS = [
   {
     kind: "submission_emails",
     title: "Email copies of my submissions and feedback to David",
-    body: "Emails are not being sent yet. They will start only after this is on and live email has been approved.",
+    body: "No copies are being sent yet. They will start only after this is on and has been approved. Emails that only say something is waiting never contain your work.",
   },
 ] as const;
 

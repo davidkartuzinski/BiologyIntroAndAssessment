@@ -109,7 +109,7 @@ test("live coach: the parent sees who it is, and that nothing is sent without th
 
 test("live coach: one place sends, it checks the switch first, and only students start it", () => {
   const send = read("src/lib/coaching/send.ts");
-  assert.ok(send.indexOf("if (!mayEmail(mailRule(process.env), to)) return false;") < send.indexOf("fetch(ENDPOINT"));
+  assert.ok(send.indexOf("if (!mayEmail(mailRule(process.env, mail), to)) return false;") < send.indexOf("fetch(ENDPOINT"));
   for (const action of ["inviteCoachAction", "cancelCoachAction"]) assert.match(read("src/app/study/coach-actions.ts").split(`function ${action}`)[1], /^[^\n]*\n {2}const viewer = await getViewer\(\);\n {2}if \(viewer\.role !== "learner"\) return/);
 });
 

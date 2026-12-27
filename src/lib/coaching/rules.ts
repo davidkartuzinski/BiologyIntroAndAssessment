@@ -46,14 +46,17 @@ export function readName(raw: unknown): string | null {
   return name.length <= 40 && /^\p{L}[\p{L}\p{M}'’ -]*$/u.test(name) ? name : null;
 }
 
+/** Each kind of email has its own switch in Vercel, so one can be tested or stopped without the other. */
+export type MailSwitch = "LIVE_COACH_EMAILS" | "NOTIFICATION_EMAILS";
+
 /**
  * Who may be emailed: nobody, anyone, or only the listed addresses (for a
- * test). LIVE_COACH_EMAILS is "on", a list of addresses, or empty for off.
+ * test). A switch is "on", a list of addresses, or empty for off.
  * Previews share the live database, so only the live site ever sends.
  */
 export type MailRule = "off" | "on" | string[];
-export function mailRule(env: Record<string, string | undefined>): MailRule {
-  const setting = env.LIVE_COACH_EMAILS?.trim().toLowerCase() ?? "";
+export function mailRule(env: Record<string, string | undefined>, name: MailSwitch = "LIVE_COACH_EMAILS"): MailRule {
+  const setting = env[name]?.trim().toLowerCase() ?? "";
   if (env.VERCEL_ENV !== "production" || !env.RESEND_API_KEY?.trim() || setting === "off") return "off";
   if (setting === "on") return "on";
   const addresses = setting.split(",").flatMap((address) => readEmail(address) ?? []);

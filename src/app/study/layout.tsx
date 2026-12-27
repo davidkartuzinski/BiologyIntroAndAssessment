@@ -6,6 +6,7 @@ import {
 import { StudySidebar } from "@/components/study-sidebar";
 import { TextSizeControl } from "@/components/text-size-control";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { NotificationNotice } from "@/components/notifications/notice-data";
 import { NavData } from "@/components/nav/nav-data";
 import { StudyNav } from "@/components/nav/study-nav";
 import { FRONT_PAGE_ONLY } from "@/lib/auth/preview";
@@ -33,7 +34,10 @@ export default function StudyLayout({
             </Suspense>
           </div>
         </header>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background">{children}</div>
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background">
+          <Suspense fallback={null}><NotificationNotice /></Suspense>
+          {children}
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

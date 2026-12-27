@@ -10,11 +10,11 @@ export type CoachBlock = Extract<TeachingPatternBlock, { pattern: "explain-it-to
 export type Guidance = NonNullable<LessonFile["private"]["coaching"]>[number];
 export type Activity = { lessonTitle: string; block: CoachBlock; guidance: Guidance | null };
 export type Email = { subject: string; html: string; text: string };
-type SiteMail = { name: string; url: string; colors: { ink: string; soft: string; link: string; line: string } };
+export type SiteMail = { name: string; url: string; colors: { ink: string; soft: string; link: string; line: string } };
 
 export const topicOf = (block: CoachBlock) => (block.pattern === "explain-it-to-someone" ? block.props.topic : block.props.skill);
 
-type Part = { heading?: string; paragraphs?: string[]; list?: string[]; button?: { label: string; href: string }; small?: string[]; link?: { label: string; href: string } };
+export type Part = { heading?: string; paragraphs?: string[]; list?: string[]; button?: { label: string; href: string }; small?: string[]; link?: { label: string; href: string } };
 
 /** What a coach needs to know about the topic. The email, the reply page and the parent's page all use it. */
 export function topicParts({ block, guidance }: Activity, knowsTopic: boolean): Part[] {
@@ -32,7 +32,7 @@ export function topicParts({ block, guidance }: Activity, knowsTopic: boolean): 
 
 const escape = (value: string) => value.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 
-function render(site: SiteMail, subject: string, parts: Part[]): Email {
+export function render(site: SiteMail, subject: string, parts: Part[]): Email {
   const { ink, soft, link, line } = site.colors;
   const paragraph = (value: string, style = "") => `<p style="margin:0 0 14px;${style}">${escape(value).replaceAll("\n", "<br>")}</p>`;
   const html = parts.map((part) => [
@@ -59,7 +59,7 @@ function render(site: SiteMail, subject: string, parts: Part[]): Email {
 }
 
 const stopLink = (site: SiteMail, token: string) => ({ label: "Don’t email me again", href: `${site.url}/coach/stop/${token}` });
-const privacy = (site: SiteMail) => ({ label: "How we use your information", href: `${site.url}/privacy` });
+export const privacy = (site: SiteMail) => ({ label: "How we use your information", href: `${site.url}/privacy` });
 const NO_REPLIES = "Nobody reads replies to this email address, so please use the button.";
 
 export function coachEmail(site: SiteMail, input: { studentName: string; coachName: string; knowsTopic: boolean; activity: Activity; token: string }): Email {

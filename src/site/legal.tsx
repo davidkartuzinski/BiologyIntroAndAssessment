@@ -68,6 +68,7 @@ export function PrivacyPage() {
           <li><b>Feedback and messages:</b> the reviews you receive, the messages about your work, and when they were read.</li>
           <li><b>Your Live Coaches:</b> if you ask someone to be your coach, the names and the email address you type, when we emailed them, and what they reply.</li>
           <li><b>Your choices:</b> who may review your work, with the date of each change.</li>
+          <li><b>Email notifications:</b> which kinds you want, and when we last emailed you. We don’t keep a copy of the email.</li>
           <li><b>Who agreed:</b> whether you are 18 or older, or the name and email address of the parent or guardian who agreed for you, with the date and the version of this page.</li>
           <li><b>Technical records:</b> the services that run the site record things like your internet address and browser, to keep the site working and safe.</li>
         </List>
@@ -90,7 +91,7 @@ export function PrivacyPage() {
         <List>
           <li><b>Clerk</b> runs sign-up and sign-in. It keeps your account details, and may keep them in the United States or another country.</li>
           <li><b>Supabase</b> stores your work, photos, feedback, messages, Live Coach requests and the record of who agreed, in Singapore.</li>
-          <li><b>Resend</b> sends the emails to Live Coaches, and to parents who approve them. It handles their name and email address and the email itself, and may keep them in the United States or another country.</li>
+          <li><b>Resend</b> sends our emails: to Live Coaches, to parents who approve them, and to you when something is waiting on the site. It handles the email address and the email itself, with the names in it, and may keep them in the United States or another country.</li>
           <li><b>Vercel</b> runs the website and passes your requests to it.</li>
         </List>
         <p>Lesson videos come from YouTube. Nothing loads from YouTube until you choose to load a video. After that, Google’s own privacy policy applies to the video.</p>
@@ -98,6 +99,10 @@ export function PrivacyPage() {
       </Part>
       <Part title="Cookies and your device">
         <p>We use only the cookies needed to keep you signed in, keep the site safe and remember a list you were looking at. Your choice of light or dark mode and text size is saved on your own device. There are no advertising cookies.</p>
+      </Part>
+      <Part title="Emails about your account">
+        <p>We can email you when a message, a graded answer or a new lesson is waiting, or when there is work for you as a reviewer or administrator. We tell you on the site before the first one.</p>
+        <p>These emails say only that something is waiting. They never contain your answers, messages or grades. If your account uses a parent’s address, they go to your parent. You can switch each kind on or off in Settings, and every email has a link that stops them all.</p>
       </Part>
       <Part title="If you are under 18">
         <p>A parent or guardian must create the account with you and agree to this page. They can use their own email address. We ask for their name and email address, and an administrator writes to them to check before the account opens.</p>

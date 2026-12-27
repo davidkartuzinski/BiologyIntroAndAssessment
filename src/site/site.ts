@@ -12,12 +12,12 @@ export const site = {
   description: "Lessons for understanding, not simply for passing tests.",
   /** Where links in emails lead. */
   url: "https://www.laurenstudies.com",
-  /** The sender of Live Coach emails, a domain verified at Resend. Mail programs cannot read theme.css, so its colours are repeated here. */
-  mail: { from: "Lauren Studies <coach@mail.laurenstudies.com>", colors: { ink: "#14171f", soft: "#5a6070", link: "#2238b8", line: "#d5d8e0" } },
+  /** The senders of Live Coach emails and of notifications, on a domain verified at Resend. Mail programs cannot read theme.css, so its colours are repeated here. */
+  mail: { from: "Lauren Studies <coach@mail.laurenstudies.com>", notificationsFrom: "Lauren Studies <news@mail.laurenstudies.com>", colors: { ink: "#14171f", soft: "#5a6070", link: "#2238b8", line: "#d5d8e0" } },
   logo: { src: "/brand/logo.webp", width: 480, height: 160 },
   copyright: "LaurenStudies.com",
   /** Raise this with every change to the privacy page or terms that people must agree to again (src/site/legal.tsx). */
-  policyVersion: 3,
+  policyVersion: 4,
   /** The contact address, backwards and in base64, so that programs collecting addresses do not find it. See readContact. */
   contact: "Z3JvLmVlbGxlQHRjYXRub2M=",
 } as const;

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { assessmentHref, getCourse, sectionHref, unitHref } from "@/lib/content";
 import { getServiceStatus } from "@/lib/env/services";
 import { getViewer } from "@/lib/auth/viewer";
+import { mailRule } from "@/lib/coaching/rules.ts";
 import { learnerProgress } from "@/lib/attempts/learner-progress";
 import { reviewQueueItems } from "@/lib/attempts/progress";
 import { reviewQueue } from "@/lib/attempts/store";
@@ -148,7 +149,7 @@ export default async function DashboardPage() {
         <ul className="list-disc space-y-1 pl-6">
           <li>Saving answers: {status.supabase ? "connected" : "not connected"}</li>
           <li>AI tutor and AI feedback: deferred</li>
-          <li>Email: off (not built yet)</li>
+          <li>Email notifications: {mailRule(process.env, "NOTIFICATION_EMAILS") === "off" ? "off" : "on, see Settings"}</li>
         </ul>
       </section>
     </PageShell>
