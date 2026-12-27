@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
-import { blockKind, cleanResponse, isEntryBlock, readableResponse } from "@/content/teaching-patterns/responses.ts";
+import { blockKind, cleanResponse, isEntryBlock, readableResponse, workOnly } from "@/content/teaching-patterns/responses.ts";
 import { attemptsForQuestion, getConsents, submitAttempt } from "@/lib/attempts/store";
 import { lessonQuestionId } from "@/lib/lessons/answers.ts";
 import { lessonFileSchema, type LessonFile } from "@/lib/lessons/format";
@@ -153,10 +153,10 @@ export async function sendEntry(userId: string, input: EntryInput) {
   const questionId = lessonQuestionId(lesson.subject, lesson.id, block.question.id);
   const latest = (await attemptsForQuestion(userId, questionId)).at(-1);
   // Pressing the button twice must not make two answers.
-  if (latest && latest.questionVersion === block.question.version && sameEntry(latest.answer.parts, answers)) return;
+  if (latest && latest.questionVersion === block.question.version && sameEntry(latest.answer.parts, workOnly(answers))) return;
   await submitAttempt({
     userId, questionId, questionVersion: block.question.version, contentVersion: lesson.version,
-    answer: { text: "", parts: answers }, assistance: null, unclearWords: "",
+    answer: { text: "", parts: workOnly(answers) }, assistance: null, unclearWords: "",
     lesson: { draftId: await draftId(lesson.subject, lesson.id, lesson.version), blockId: block.id },
   });
 }

@@ -1,9 +1,12 @@
 "use client";
 
 import type { z } from "zod";
-import { useId, useState, type ReactNode } from "react";
+import { Check } from "lucide-react";
+import { createContext, useContext, useId, useState, type ReactNode } from "react";
 import { PEN_BOX, Ruled } from "@/components/ruled";
+import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { DONE } from "@/content/teaching-patterns/responses.ts";
 import type { imageSchema } from "@/content/teaching-patterns/schema.ts";
 import { imageSrc } from "@/lib/lessons/images";
 
@@ -16,14 +19,50 @@ export type PatternResponse = Record<string, string>;
  */
 export type PatternHooks = { onResponse?: (response: PatternResponse) => void; initial?: PatternResponse; sentencesKey?: string };
 
-export function usePatternAnswers({ onResponse, initial }: PatternHooks) {
-  const [answers, setAnswers] = useState<PatternResponse>(initial ?? {});
-  const setAnswer = (key: string, value: string) => {
-    const next = { ...answers, [key]: value };
-    setAnswers(next);
+export type PatternAnswers = { answers: PatternResponse; setAnswer: (key: string, value: string) => void; /** For more than one field at once. */ setAnswers: (change: PatternResponse) => void };
+
+/** The answers of the pattern around a component, so that its "Mark as done" sees them too, and what is still to do. */
+export const PatternContext = createContext<(PatternAnswers & { todo: string[] }) | null>(null);
+
+export function useOwnAnswers({ onResponse, initial }: PatternHooks): PatternAnswers {
+  const [answers, setAll] = useState<PatternResponse>(initial ?? {});
+  const setAnswers = (change: PatternResponse) => {
+    const next = { ...answers, ...change };
+    setAll(next);
     onResponse?.(next);
   };
-  return { answers, setAnswer };
+  return { answers, setAnswer: (key, value) => setAnswers({ [key]: value }), setAnswers };
+}
+
+export function usePatternAnswers(hooks: PatternHooks): PatternAnswers {
+  const own = useOwnAnswers(hooks);
+  return useContext(PatternContext) ?? own;
+}
+
+/** The student, or the person helping them, marks the pattern as done after the minimum in done.ts. */
+function MarkDone() {
+  const pattern = useContext(PatternContext);
+  if (!pattern) return null;
+  const { answers, setAnswer, todo } = pattern;
+  if (answers[DONE] && todo.length === 0) {
+    return (
+      <div role="status" className="flex flex-wrap items-center gap-4">
+        <p className="flex items-center gap-2 font-semibold text-foreground"><Check aria-hidden className="size-5 text-primary" />Done</p>
+        <Button variant="outline" size="sm" onClick={() => setAnswer(DONE, "")}>Undo</Button>
+      </div>
+    );
+  }
+  return (
+    <div role="status" className="space-y-2">
+      <Button disabled={todo.length > 0} onClick={() => setAnswer(DONE, "yes")}>Mark as done</Button>
+      {todo.length > 0 ? (
+        <div className="text-sm text-muted-foreground">
+          <p>Still to do:</p>
+          <ul className="list-disc pl-5">{todo.map((item) => <li key={item}>{item}</li>)}</ul>
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 /** One line in the margin that says what kind of thinking each pattern asks for. */
@@ -55,6 +94,7 @@ export function PatternFrame({ name, title, instruction, practice, children }: {
         {instruction ? <p className="max-w-[66ch] leading-relaxed text-foreground">{instruction}</p> : null}
       </header>
       {children}
+      <MarkDone />
       {practice ? <p className="text-sm text-muted-foreground">This is a practice space. What you enter here is not saved.</p> : null}
     </Ruled>
   );

@@ -7,7 +7,7 @@ import { LessonQuestion, RealWorldExercise } from "@/components/lessons/lesson-b
 import { TeachingPattern } from "@/components/teaching-patterns";
 import type { PatternResponse } from "@/components/teaching-patterns/frame";
 import { Button } from "@/components/ui/button";
-import { readableResponse, type EntryBlock } from "@/content/teaching-patterns/responses.ts";
+import { readableResponse, workOnly, type EntryBlock } from "@/content/teaching-patterns/responses.ts";
 import { sameEntry } from "@/lib/lessons/same-entry.ts";
 
 const WAIT = 1500;
@@ -99,7 +99,7 @@ export function SavedBlock({ block, lesson, initial, grading }: { block: EntryBl
         <p role="status">{status.kind === "waiting" ? "Saving…" : status.kind === "saved" ? "Saved" : status.kind === "error" ? <span className="text-error">{status.message}</span> : null}</p>
         {status.kind === "error" ? <Button size="sm" variant="outline" onClick={() => { setStatus({ kind: "waiting" }); void save(); }}>Try again</Button> : null}
       </div>
-      {grading ? <SendAnswer {...grading} empty={readableResponse(block, answers).length === 0} changed={!grading.sent || !grading.sent.current || !sameEntry(grading.sent.answers, answers)} send={send} /> : null}
+      {grading ? <SendAnswer {...grading} empty={readableResponse(block, answers).length === 0} changed={!grading.sent || !grading.sent.current || !sameEntry(grading.sent.answers, workOnly(answers))} send={send} /> : null}
     </div>
   );
 }

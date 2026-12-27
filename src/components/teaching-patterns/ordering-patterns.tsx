@@ -21,20 +21,19 @@ function MoveButtons({ label, index, count, onMove }: { label: string; index: nu
 }
 
 export function SequenceIt({ goal, steps, extraSteps, onResponse, initial }: PatternProps<"sequence-it"> & PatternHooks) {
-  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
+  const { answers, setAnswer, setAnswers } = usePatternAnswers({ onResponse, initial });
   const shownSteps = steps.filter((step) => !step.missing);
   const missing = steps.filter((step) => step.missing);
   const byId = new Map([...steps, ...extraSteps].map((step) => [step.id, step.text]));
   const [start] = useState(() => orderFrom(initial?.order, shuffled([...shownSteps, ...extraSteps]).map((step) => step.id), extraSteps.map((step) => step.id)));
   const [kept, setKept] = useState(start.kept);
   const [removed, setRemoved] = useState<string[]>(start.removed);
-  const [checked, setChecked] = useState(false);
+  const checked = Boolean(answers._checked);
 
   const update = (nextKept: string[], nextRemoved: string[]) => {
     setKept(nextKept);
     setRemoved(nextRemoved);
-    setChecked(false);
-    setAnswer("order", nextKept.join(","));
+    setAnswers({ order: nextKept.join(","), _checked: "" });
   };
   const result = checkSequence(shownSteps.map((step) => step.id), extraSteps.map((step) => step.id), kept, removed);
   const allRight = result.orderRight && result.extrasLeftIn.length === 0 && result.wronglyRemoved.length === 0;
@@ -65,7 +64,7 @@ export function SequenceIt({ goal, steps, extraSteps, onResponse, initial }: Pat
         </div>
       ) : null}
       {missing.length > 0 ? <AnswerField label={missing.length === 1 ? "One step is missing. What is it, and where does it go?" : `${missing.length} steps are missing. What are they, and where do they go?`} value={answers.missing} onChange={(value) => setAnswer("missing", value)} /> : null}
-      <Button onClick={() => setChecked(true)}>Check my order</Button>
+      <Button variant="outline" onClick={() => setAnswers({ order: kept.join(","), _checked: "yes" })}>Check my order</Button>
       <div role="status" className="space-y-3">
         {checked ? (
           <Alert tone={allRight ? "success" : "warning"}>
@@ -90,8 +89,8 @@ export function SequenceIt({ goal, steps, extraSteps, onResponse, initial }: Pat
 }
 
 export function ConceptAssociations({ instruction, groups, items, onResponse, initial }: PatternProps<"concept-associations"> & PatternHooks) {
-  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
-  const [checked, setChecked] = useState(false);
+  const { answers, setAnswer, setAnswers } = usePatternAnswers({ onResponse, initial });
+  const checked = Boolean(answers._checked);
   const right = items.filter((item) => answers[item.id] === item.groupId).length;
   return (
     <PatternFrame name="Concept associations" title={instruction ?? "Which group does each one belong to?"} practice={!onResponse}>
@@ -103,7 +102,7 @@ export function ConceptAssociations({ instruction, groups, items, onResponse, in
             <li key={item.id} className="space-y-1.5 py-3">
               <label className="flex flex-wrap items-center justify-between gap-3">
                 <span className="min-w-0 flex-1 basis-40 font-medium">{item.text}</span>
-                <select className="min-h-11 max-w-full rounded-xl border border-input bg-surface-elevated px-3.5 text-base text-foreground focus-visible:ring-3 focus-visible:ring-ring/40" value={chosen} onChange={(event) => { setChecked(false); setAnswer(item.id, event.target.value); }}>
+                <select className="min-h-11 max-w-full rounded-xl border border-input bg-surface-elevated px-3.5 text-base text-foreground focus-visible:ring-3 focus-visible:ring-ring/40" value={chosen} onChange={(event) => setAnswers({ [item.id]: event.target.value, _checked: "" })}>
                   <option value="">Choose a group</option>
                   {groups.map((group) => <option key={group.id} value={group.id}>{group.label}</option>)}
                 </select>
@@ -114,7 +113,7 @@ export function ConceptAssociations({ instruction, groups, items, onResponse, in
         })}
       </ul>
       <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={() => setChecked(true)}>Check my groups</Button>
+        <Button variant="outline" onClick={() => setAnswer("_checked", "yes")}>Check my groups</Button>
         <p role="status" className="text-sm text-muted-foreground">{checked ? `${right} of ${items.length} right` : ""}</p>
       </div>
     </PatternFrame>
