@@ -9,11 +9,11 @@ import type { imageSchema } from "@/content/teaching-patterns/schema.ts";
 /** What the learner has entered so far, keyed by field. */
 export type PatternResponse = Record<string, string>;
 
-/** Every pattern accepts this beside its own props. Pass it to save answers. */
-export type PatternHooks = { onResponse?: (response: PatternResponse) => void };
+/** Every pattern accepts these beside its own props. Pass onResponse to save answers, and initial to put saved ones back. */
+export type PatternHooks = { onResponse?: (response: PatternResponse) => void; initial?: PatternResponse };
 
-export function usePatternAnswers(onResponse: PatternHooks["onResponse"]) {
-  const [answers, setAnswers] = useState<PatternResponse>({});
+export function usePatternAnswers({ onResponse, initial }: PatternHooks) {
+  const [answers, setAnswers] = useState<PatternResponse>(initial ?? {});
   const setAnswer = (key: string, value: string) => {
     const next = { ...answers, [key]: value };
     setAnswers(next);

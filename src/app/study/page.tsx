@@ -11,6 +11,8 @@ import { learnerProgress } from "@/lib/attempts/learner-progress";
 import { reviewQueueItems } from "@/lib/attempts/progress";
 import { reviewQueue } from "@/lib/attempts/store";
 import { findQuestion } from "@/lib/content/questions";
+import { LessonList } from "@/components/lessons/lesson-list";
+import { listPublished } from "@/lib/lessons/published";
 import { unreadReplySummary } from "@/lib/replies/store";
 
 export default async function DashboardPage() {
@@ -18,7 +20,7 @@ export default async function DashboardPage() {
   const course = getCourse();
   const unit = course.units[0];
   const status = getServiceStatus();
-  const progress = await learnerProgress(viewer, unit);
+  const [progress, lessons] = await Promise.all([learnerProgress(viewer, unit), listPublished().catch(() => [])]);
   const awaitingReview =
     viewer.role === "reviewer" && status.supabase
       ? await reviewQueue(viewer.userId)
@@ -52,6 +54,12 @@ export default async function DashboardPage() {
           </Button>
         </div>
       </section>
+      {lessons.length > 0 ? (
+        <section className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-2xs">
+          <h2 className="font-heading text-2xl font-semibold text-foreground">Lessons</h2>
+          <LessonList lessons={lessons} />
+        </section>
+      ) : null}
       {viewer.role === "reviewer" ? (
         <section className="space-y-4 rounded-2xl border border-info-border border-l-4 border-l-info bg-info-surface p-6 text-info-foreground shadow-2xs" aria-labelledby="awaiting-heading">
           <h2 id="awaiting-heading" className="font-heading text-2xl font-semibold">Awaiting review</h2>

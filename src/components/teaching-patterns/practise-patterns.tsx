@@ -11,8 +11,8 @@ import type { PatternProps } from "@/content/teaching-patterns/schema.ts";
 
 const REPEAT_DEFAULT = { say: "Say each line aloud, exactly as it is written.", write: "Type each line exactly as it is written.", do: "Copy each action exactly." };
 
-export function RepeatAfterMe({ instruction, mode, lines, onResponse }: PatternProps<"repeat-after-me"> & PatternHooks) {
-  const { answers, setAnswer } = usePatternAnswers(onResponse);
+export function RepeatAfterMe({ instruction, mode, lines, onResponse, initial }: PatternProps<"repeat-after-me"> & PatternHooks) {
+  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
   return (
     <PatternFrame name="Repeat after me" title={instruction ?? REPEAT_DEFAULT[mode]} practice={!onResponse}>
       <ol className="space-y-5">
@@ -43,8 +43,8 @@ export function RepeatAfterMe({ instruction, mode, lines, onResponse }: PatternP
   );
 }
 
-export function LookAtItClosely({ object, instruction, image, properties, onResponse }: PatternProps<"look-at-it-closely"> & PatternHooks) {
-  const { answers, setAnswer } = usePatternAnswers(onResponse);
+export function LookAtItClosely({ object, instruction, image, properties, onResponse, initial }: PatternProps<"look-at-it-closely"> & PatternHooks) {
+  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
   return (
     <PatternFrame name="Look at it closely" title={object} instruction={instruction ?? "Look carefully, then record what you notice."} practice={!onResponse}>
       {image ? (
@@ -57,8 +57,8 @@ export function LookAtItClosely({ object, instruction, image, properties, onResp
   );
 }
 
-export function TalkingHeads({ scenario, learnerRole, turns, onResponse }: PatternProps<"talking-heads"> & PatternHooks) {
-  const { answers, setAnswer } = usePatternAnswers(onResponse);
+export function TalkingHeads({ scenario, learnerRole, turns, onResponse, initial }: PatternProps<"talking-heads"> & PatternHooks) {
+  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
   const [hidden, setHidden] = useState(false);
   const [shown, setShown] = useState<number[]>([]);
   const rehearsals = Number(answers.rehearsals ?? 0);
@@ -88,8 +88,8 @@ export function TalkingHeads({ scenario, learnerRole, turns, onResponse }: Patte
   );
 }
 
-export function LearnTheWordsFirst({ terms, instruction, onResponse }: PatternProps<"learn-the-words-first"> & PatternHooks) {
-  const { answers, setAnswer } = usePatternAnswers(onResponse);
+export function LearnTheWordsFirst({ terms, instruction, onResponse, initial }: PatternProps<"learn-the-words-first"> & PatternHooks) {
+  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
   return (
     <PatternFrame name="Learn the words first" title="Words for this lesson" instruction={instruction ?? "Read each meaning, then use the word in a sentence of your own."} practice={!onResponse}>
       <dl className="space-y-6">
@@ -107,8 +107,8 @@ export function LearnTheWordsFirst({ terms, instruction, onResponse }: PatternPr
   );
 }
 
-export function PerformAndReport({ skill, steps, checklist, safety, reportPrompt, onResponse }: PatternProps<"perform-and-report"> & PatternHooks) {
-  const { answers, setAnswer } = usePatternAnswers(onResponse);
+export function PerformAndReport({ skill, steps, checklist, safety, reportPrompt, onResponse, initial }: PatternProps<"perform-and-report"> & PatternHooks) {
+  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
   const marked = checklist.filter((item) => answers[item.id]).length;
   return (
     <PatternFrame name="Perform and report" title={skill} instruction="Show this skill to a friend. They mark what they saw." practice={!onResponse}>

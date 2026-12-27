@@ -17,6 +17,12 @@ export type NavGroup = {
 };
 export type NavNode = NavLink | NavLabel | NavGroup;
 
+/** Subjects beside Biology. NavData hides each "lessons-" link until a lesson is published, and its group with it. */
+const MORE_SUBJECTS: NavNode[] = [
+  { kind: "group", id: "mathematics", label: "Mathematics", children: [{ kind: "link", id: "lessons-mathematics", label: "Lessons", href: "/study/lessons/mathematics" }] },
+  { kind: "group", id: "chemistry", label: "Chemistry", children: [{ kind: "link", id: "lessons-chemistry", label: "Lessons", href: "/study/lessons/chemistry" }] },
+];
+
 const STUDENT: NavNode[] = [
   { kind: "link", id: "home", label: "Home", href: "/study" },
   { kind: "label", id: "my-subjects", label: "My subjects" },
@@ -25,7 +31,8 @@ const STUDENT: NavNode[] = [
     id: "biology",
     label: "Biology",
     children: [
-      { kind: "link", id: "intro-unit", label: "Lessons", href: "/study/units/introduction" },
+      { kind: "link", id: "intro-unit", label: "Introduction", href: "/study/units/introduction" },
+      { kind: "link", id: "lessons-biology", label: "Lessons", href: "/study/lessons/biology" },
       { kind: "link", id: "course-map", label: "Course Map", href: "/study/course" },
       { kind: "link", id: "placement-test", label: "Placement Test", href: "/study/placement", badge: "new-placement-results" },
       { kind: "link", id: "progress", label: "Progress", href: "/study/progress", badge: "unread-feedback" },
@@ -33,6 +40,7 @@ const STUDENT: NavNode[] = [
       { kind: "link", id: "glossary", label: "Dictionary", href: "/study/glossary" },
     ],
   },
+  ...MORE_SUBJECTS,
   { kind: "label", id: "you", label: "You" },
   { kind: "link", id: "learner-messages", label: "Messages", href: "/study/messages", badge: "unread-messages" },
   { kind: "link", id: "settings", label: "Settings", href: "/study/settings" },
@@ -50,7 +58,8 @@ const ADMINISTRATOR: NavNode[] = [
     id: "biology",
     label: "Biology",
     children: [
-      { kind: "link", id: "intro-unit", label: "Lessons", href: "/study/units/introduction" },
+      { kind: "link", id: "intro-unit", label: "Introduction", href: "/study/units/introduction" },
+      { kind: "link", id: "lessons-biology", label: "Lessons", href: "/study/lessons/biology" },
       { kind: "link", id: "course-map", label: "Course Map", href: "/study/course" },
       { kind: "link", id: "placement-results", label: "Placement Results", href: "/study/review/placement", badge: "new-placement-answers" },
       { kind: "link", id: "resources", label: "Resources", href: "/study/resources" },
@@ -58,6 +67,7 @@ const ADMINISTRATOR: NavNode[] = [
       { kind: "link", id: "glossary-editor", label: "Edit dictionary", href: "/study/review/glossary" },
     ],
   },
+  ...MORE_SUBJECTS,
   { kind: "label", id: "whole-site", label: "Whole site" },
   { kind: "link", id: "lesson-drafts", label: "Lesson Drafts", href: "/study/review/lessons" },
   { kind: "link", id: "teaching-patterns", label: "Teaching Patterns", href: "/study/review/teaching-patterns" },

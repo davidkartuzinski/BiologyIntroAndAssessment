@@ -90,7 +90,7 @@ The chat component and `/api/chat` route can stay as they are.
 
 ## Lessons written outside the app
 
-Lessons and lesson plans can be added as JSON, by pasting them at `/study/review/lessons` or through the API at `/api/v1`. They are saved as drafts that only the reviewer sees. Saving needs migrations `0012_lesson_drafts.sql` and `0013_lesson_sites.sql`.
+Lessons and lesson plans can be added as JSON, by pasting them at `/study/review/lessons` or through the API at `/api/v1`. They are saved as drafts. An Administrator opens a lesson there and publishes it, and approved students then read it at `/study/lessons`. Saving needs migrations `0012_lesson_drafts.sql` and `0013_lesson_sites.sql`; publishing needs `0015_published_lessons.sql`.
 
 - `guides/lesson-instructions.md` tells another AI how to write a lesson, and lists the API requests.
 - `guides/teachingpatterns.md` lists the Teaching Patterns, their React components and their props.

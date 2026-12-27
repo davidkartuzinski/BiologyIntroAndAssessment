@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { getViewer } from "@/lib/auth/viewer";
 import { checkLesson, checkLessonPlan, LESSON_FORMAT, LESSON_PLAN_FORMAT, MAX_BODY_BYTES, parseJsonText, type LessonIssue } from "@/lib/lessons/format";
+import { hideLesson, publishLesson } from "@/lib/lessons/published";
 import { createApiKey, LessonsNotReadyError, LessonStoreError, revokeApiKey, submitDraft, type DraftKind } from "@/lib/lessons/store";
 
 export type ImportResult = { ok: boolean; message: string; issues: LessonIssue[]; href?: string };
@@ -47,6 +48,22 @@ export async function importLessonAction(input: { text: string; save: boolean })
     }
   } catch (error) {
     return { ok: false, message: message(error), issues: [] };
+  }
+}
+
+export type PublishResult = { ok: boolean; message: string };
+
+/** Shows the version the Administrator is looking at to students, or hides the lesson again. */
+export async function publishLessonAction(input: { subject: string; id: string; version: number; visible: boolean }): Promise<PublishResult> {
+  try {
+    const userId = await reviewerId();
+    const [subject, id] = [String(input.subject), String(input.id)];
+    if (input.visible === true) await publishLesson(userId, subject, id, Number(input.version));
+    else await hideLesson(userId, subject, id);
+    refresh();
+    return { ok: true, message: input.visible === true ? "Students can now read this version." : "The lesson is hidden from students." };
+  } catch (error) {
+    return { ok: false, message: message(error) };
   }
 }
 

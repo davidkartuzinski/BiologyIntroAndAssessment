@@ -200,6 +200,16 @@ Decisions made by the project owner. Check here before asking again.
 - **Contact address (owner):** never in plain text in the code or on a page. A button puts it together (`ContactAddress`).
 - **Security:** pages cannot be framed by another site, and browser keys have no rights on any table the app uses.
 
+## Published lessons and saved work (2026-12-27)
+
+- **Publishing:** an Administrator opens a saved lesson and publishes that version. Every approved student can then read it at `/study/lessons/<subject>/<id>`. A newer version stays hidden until it is published too. Hiding a lesson keeps all work. Lesson plans are never published.
+- **History:** `lesson_publications` (migration 0015) is append-only, newest row wins.
+- **Private part:** student pages read only the `published_lessons` view, which has no answers or teacher notes. Self-checking patterns still hold their own answers in the page, as before.
+- **Saved work:** `lesson_entries` holds what a student typed, one row per block and lesson version, saved over as they type. It is not submitted work: no reviewer page shows it yet. A new lesson version starts from the student's earlier answers when the block is still the same kind.
+- **Fields:** `src/content/teaching-patterns/responses.ts` lists every field a block can save. Anything else a browser sends is dropped.
+- **Menu:** the introduction unit is now "Introduction". A subject's "Lessons" link appears with its first published lesson, so Mathematics and Chemistry stay out of the menu until then.
+- **Next:** sending answers from these lessons for grading, then Live Coach emails.
+
 ## Teaching Patterns and the lesson API (2026-12-27)
 
 - **Owner:** the patterns come from Ellee, which David founded and owns. They are called Teaching Patterns, never "Learning Patterns".

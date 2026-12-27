@@ -8,6 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { checkSequence, move, shuffled } from "@/content/teaching-patterns/logic.ts";
+import { orderFrom, partsFrom } from "@/content/teaching-patterns/responses.ts";
 import type { PatternProps } from "@/content/teaching-patterns/schema.ts";
 
 function MoveButtons({ label, index, count, onMove }: { label: string; index: number; count: number; onMove: (by: -1 | 1) => void }) {
@@ -19,13 +20,14 @@ function MoveButtons({ label, index, count, onMove }: { label: string; index: nu
   );
 }
 
-export function SequenceIt({ goal, steps, extraSteps, onResponse }: PatternProps<"sequence-it"> & PatternHooks) {
-  const { answers, setAnswer } = usePatternAnswers(onResponse);
+export function SequenceIt({ goal, steps, extraSteps, onResponse, initial }: PatternProps<"sequence-it"> & PatternHooks) {
+  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
   const shownSteps = steps.filter((step) => !step.missing);
   const missing = steps.filter((step) => step.missing);
   const byId = new Map([...steps, ...extraSteps].map((step) => [step.id, step.text]));
-  const [kept, setKept] = useState(() => shuffled([...shownSteps, ...extraSteps]).map((step) => step.id));
-  const [removed, setRemoved] = useState<string[]>([]);
+  const [start] = useState(() => orderFrom(initial?.order, shuffled([...shownSteps, ...extraSteps]).map((step) => step.id), extraSteps.map((step) => step.id)));
+  const [kept, setKept] = useState(start.kept);
+  const [removed, setRemoved] = useState<string[]>(start.removed);
   const [checked, setChecked] = useState(false);
 
   const update = (nextKept: string[], nextRemoved: string[]) => {
@@ -87,8 +89,8 @@ export function SequenceIt({ goal, steps, extraSteps, onResponse }: PatternProps
   );
 }
 
-export function ConceptAssociations({ instruction, groups, items, onResponse }: PatternProps<"concept-associations"> & PatternHooks) {
-  const { answers, setAnswer } = usePatternAnswers(onResponse);
+export function ConceptAssociations({ instruction, groups, items, onResponse, initial }: PatternProps<"concept-associations"> & PatternHooks) {
+  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
   const [checked, setChecked] = useState(false);
   const right = items.filter((item) => answers[item.id] === item.groupId).length;
   return (
@@ -121,9 +123,12 @@ export function ConceptAssociations({ instruction, groups, items, onResponse }: 
 
 type Part = { id: number; text: string };
 
-export function BreakItIntoParts({ task, hint, minimumParts, onResponse }: PatternProps<"break-it-into-parts"> & PatternHooks) {
-  const { answers, setAnswer } = usePatternAnswers(onResponse);
-  const [parts, setParts] = useState<Part[]>(() => Array.from({ length: minimumParts }, (_, id) => ({ id, text: "" })));
+export function BreakItIntoParts({ task, hint, minimumParts, onResponse, initial }: PatternProps<"break-it-into-parts"> & PatternHooks) {
+  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
+  const [parts, setParts] = useState<Part[]>(() => {
+    const saved = partsFrom(initial?.parts);
+    return Array.from({ length: Math.max(minimumParts, saved.length) }, (_, id) => ({ id, text: saved[id] ?? "" }));
+  });
   const update = (next: Part[]) => {
     setParts(next);
     setAnswer("parts", next.map((part, index) => `${index + 1}. ${part.text}`).join("\n"));
