@@ -82,7 +82,7 @@ export function blockName(block: { type: string; pattern?: unknown }): string {
 
 const FIELD_NAMES: Record<string, string> = {
   url: "Link", creator: "Made by", lookFor: "What to look for", minutes: "Minutes", storageAndDisposal: "Storing and clearing up", reportPrompt: "What the student writes afterwards",
-  syllabusRefs: "Syllabus sections", estimatedMinutes: "Minutes to complete", objectives: "What students will be able to do", where: "Section or pages", licence: "Licence", termIds: "Words", groupId: "Group", terms: "Words", term: "Word", definition: "Meaning",
+  syllabusRefs: "Syllabus sections", estimatedMinutes: "Minutes to complete", objectives: "What students will be able to do", where: "Section or pages", licence: "Licence", termIds: "Words", vocabulary: "Words with a tooltip only", groupId: "Group", terms: "Words", term: "Word", definition: "Meaning", examples: "Example sentences", image: "Picture", explainedBelow: "Explained more fully below", otherMeanings: "Other meanings to show",
   modelAnswer: "Full answer", keyPoints: "What a correct answer must say", misconceptions: "Wrong answers to expect", simpleExplanation: "For a coach who knows nothing about it", expertExplanation: "For a coach who knows it well", listenFor: "Signs that the student understands",
 };
 
@@ -92,7 +92,7 @@ export const fieldName = (key: string) => FIELD_NAMES[key] ?? key.replace(/([A-Z
 /** One thing to fix before a version can be saved, in words, with the part of the page it is about. */
 export type Problem = { blockId: string | null; where: string; message: string };
 
-const LESSON_FIELDS: Record<string, string> = { title: "Title", summary: "Summary", objectives: "What students will be able to do", syllabusRefs: "Syllabus sections", estimatedMinutes: "Minutes", vocabulary: "Words", sources: "Sources", sections: "The lesson" };
+const LESSON_FIELDS: Record<string, string> = { title: "Title", summary: "Summary", objectives: "What students will be able to do", syllabusRefs: "Syllabus sections", estimatedMinutes: "Minutes", vocabulary: "Words with a tooltip only", sources: "Sources", sections: "The lesson" };
 
 function plainMessage(path: string, message: string): string {
   if (/^sections\[\d+\]\.overview$/.test(path)) return "Add an overview: a sentence or two on what this section covers and how it fits the subject.";

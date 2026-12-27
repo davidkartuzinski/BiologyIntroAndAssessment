@@ -16,6 +16,8 @@ export const site = {
   mail: { from: "Lauren Studies <coach@mail.laurenstudies.com>", notificationsFrom: "Lauren Studies <news@mail.laurenstudies.com>", colors: { ink: "#14171f", soft: "#5a6070", link: "#2238b8", line: "#d5d8e0" } },
   logo: { src: "/brand/logo.webp", width: 480, height: 160 },
   copyright: "LaurenStudies.com",
+  /** Where students look a word up outside the site. The word goes at the end of the address. */
+  dictionary: { name: "Merriam-Webster", url: "https://www.merriam-webster.com/dictionary/" },
   /** Raise this with every change to the privacy page or terms that people must agree to again (src/site/legal.tsx). */
   policyVersion: 4,
   /** The contact address, backwards and in base64, so that programs collecting addresses do not find it. See readContact. */

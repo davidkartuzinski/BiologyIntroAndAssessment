@@ -29,7 +29,8 @@ const nextConfig: NextConfig = {
     ];
   },
   // The guide download reads these files at run time, so they must be deployed with it.
-  outputFileTracingIncludes: { "/api/review/guides/*": ["./guides/*.md"] },
+  // The lesson editor reads the open dictionary the same way.
+  outputFileTracingIncludes: { "/api/review/guides/*": ["./guides/*.md"], "/study/review/lessons/edit/*/*": ["./node_modules/@treehousecreations/oewn-data/data/*"] },
   experimental: {
     // Enables forbidden() for server-side role checks (src/lib/auth/viewer.ts).
     authInterrupts: true,

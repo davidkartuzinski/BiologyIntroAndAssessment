@@ -9,7 +9,7 @@ export type GlossaryResult = { ok: true; message: string; id?: string } | { ok: 
 
 async function reviewer() {
   const viewer = await getViewer();
-  if (!viewer.administrator) throw new GlossaryError("Only an administrator can change the dictionary.");
+  if (!viewer.administrator) throw new GlossaryError("Only an administrator can change the glossary.");
   return viewer;
 }
 
@@ -19,7 +19,7 @@ function failure(error: unknown): GlossaryResult {
   return { ok: false, message: "The change could not be saved. Please try again." };
 }
 
-export async function saveGlossaryEntryAction(input: { id?: string; subject: string; term: string; definition: string; aliases: string; active: boolean }): Promise<GlossaryResult> {
+export async function saveGlossaryEntryAction(input: { id?: string; subject: string; term: string; definition: string; aliases: string; otherMeanings: string[]; active: boolean }): Promise<GlossaryResult> {
   try {
     const viewer = await reviewer();
     const subject = String(input.subject);
@@ -30,6 +30,7 @@ export async function saveGlossaryEntryAction(input: { id?: string; subject: str
       term: String(input.term ?? ""),
       definition: String(input.definition ?? ""),
       aliases: String(input.aliases ?? "").split(","),
+      otherMeanings: (Array.isArray(input.otherMeanings) ? input.otherMeanings : []).map(String),
       active: Boolean(input.active),
     });
     refresh();

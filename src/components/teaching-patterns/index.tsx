@@ -1,6 +1,7 @@
 import { ConceptAssociations, BreakItIntoParts, SequenceIt } from "@/components/teaching-patterns/ordering-patterns";
-import { LearnTheWordsFirst, LookAtItClosely, PerformAndReport, RepeatAfterMe, TalkingHeads } from "@/components/teaching-patterns/practise-patterns";
+import { LookAtItClosely, PerformAndReport, RepeatAfterMe, TalkingHeads } from "@/components/teaching-patterns/practise-patterns";
 import { AWalkThrough, CompareAndContrast, ExplainItToSomeone, GoodJudgement, MakeAProblem, ProveItRightOrWrong, WhatIsFalse } from "@/components/teaching-patterns/reasoning-patterns";
+import { LearnTheWordsFirst } from "@/components/teaching-patterns/learn-the-words-first";
 import type { PatternHooks } from "@/components/teaching-patterns/frame";
 import type { TeachingPatternBlock } from "@/content/teaching-patterns/schema.ts";
 

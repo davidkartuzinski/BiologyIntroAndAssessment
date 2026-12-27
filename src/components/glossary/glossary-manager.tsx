@@ -13,10 +13,10 @@ import { subjectName } from "@/lib/subjects/rules.ts";
 import { subjects } from "@/site/site";
 
 type Entry = GlossaryEntry & { updatedByName: string | null };
-type Form = { id?: string; subject: string; term: string; definition: string; aliases: string; active: boolean };
+type Form = { id?: string; subject: string; term: string; definition: string; aliases: string; otherMeanings: string[]; active: boolean };
 
-const empty: Form = { subject: subjects[0].id, term: "", definition: "", aliases: "", active: true };
-const toForm = (entry: Entry): Form => ({ id: entry.id, subject: entry.subject, term: entry.term, definition: entry.definition, aliases: entry.aliases.join(", "), active: entry.active });
+const empty: Form = { subject: subjects[0].id, term: "", definition: "", aliases: "", otherMeanings: [], active: true };
+const toForm = (entry: Entry): Form => ({ id: entry.id, subject: entry.subject, term: entry.term, definition: entry.definition, aliases: entry.aliases.join(", "), otherMeanings: entry.otherMeanings.map((meaning) => meaning.definition), active: entry.active });
 
 export function GlossaryManager({ entries, editable }: { entries: Entry[]; editable: boolean }) {
   const [query, setQuery] = useState("");
@@ -95,9 +95,19 @@ export function GlossaryManager({ entries, editable }: { entries: Entry[]; edita
               <p className="text-sm text-muted-foreground">Only students of this subject find the word.</p>
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="g-definition" className="block text-sm font-semibold">Definition</label>
+              <label htmlFor="g-definition" className="block text-sm font-semibold">Definition, shown when a lesson doesn’t say which meaning applies</label>
               <Textarea id="g-definition" required rows={3} value={form.definition} onChange={(event) => setForm({ ...form, definition: event.target.value })} />
             </div>
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-semibold">Other meanings (optional)</legend>
+              {form.otherMeanings.map((meaning, index) => (
+                <div key={index} className="flex items-start gap-2">
+                  <Textarea aria-label={`Other meaning ${index + 1}`} rows={2} value={meaning} onChange={(event) => setForm({ ...form, otherMeanings: form.otherMeanings.map((other, position) => (position === index ? event.target.value : other)) })} />
+                  <Button type="button" size="sm" variant="outline" aria-label={`Remove other meaning ${index + 1}`} onClick={() => setForm({ ...form, otherMeanings: form.otherMeanings.filter((_, position) => position !== index) })}>Remove</Button>
+                </div>
+              ))}
+              <Button type="button" size="sm" variant="outline" onClick={() => setForm({ ...form, otherMeanings: [...form.otherMeanings, ""] })}>Add a meaning</Button>
+            </fieldset>
             <div className="space-y-1.5">
               <label htmlFor="g-aliases" className="block text-sm font-semibold">Alternative forms (optional, separated by commas)</label>
               <Input id="g-aliases" value={form.aliases} onChange={(event) => setForm({ ...form, aliases: event.target.value })} placeholder="for example: cells" />
@@ -151,6 +161,7 @@ export function GlossaryManager({ entries, editable }: { entries: Entry[]; edita
                 {!entry.active ? <Badge variant="warning">Inactive — hidden from Lauren</Badge> : null}
               </div>
               <p className="max-w-[66ch]">{entry.definition}</p>
+              {entry.otherMeanings.length > 0 ? <ul className="max-w-[66ch] list-disc pl-6">{entry.otherMeanings.map((meaning, index) => <li key={index}>{meaning.definition}</li>)}</ul> : null}
               {entry.aliases.length ? <p className="text-sm text-muted-foreground">Alternative forms: {entry.aliases.join(", ")}</p> : null}
               {entry.updatedAt ? (
                 <p className="text-sm text-muted-foreground">Last changed by {entry.updatedByName ?? "a reviewer"}, {new Date(entry.updatedAt).toLocaleString()}</p>

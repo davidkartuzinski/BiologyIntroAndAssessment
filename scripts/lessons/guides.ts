@@ -96,7 +96,7 @@ ${patterns
 
 - Pattern ID: \`${p.pattern}\`
 - Component: \`${p.component}\`
-- Can be graded: ${p.canBeGraded ? "yes" : "no, it checks itself in the browser"}${p.hasLiveCoach ? "\n- Live Coach: yes. Add an entry to \`private.coaching\` for this block." : ""}
+- Can be graded: ${p.canBeGraded ? "yes" : "no, it is for practice"}${p.hasLiveCoach ? "\n- Live Coach: yes. Add an entry to \`private.coaching\` for this block." : ""}
 
 ${p.summary} **Use it when:** ${p.useWhen}
 

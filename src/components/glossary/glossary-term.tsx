@@ -2,6 +2,7 @@
 
 import { Popover } from "radix-ui";
 import { useRef, useState } from "react";
+import { wordAnchor } from "@/lib/glossary/logic";
 
 /**
  * Inline definition trigger. A button (it opens a definition, it does not
@@ -9,7 +10,7 @@ import { useRef, useState } from "react";
  * Escape, outside tap, or the Close button. type="button" so it can never
  * submit a form. Definition text is rendered as plain text, never as HTML.
  */
-export function GlossaryTerm({ text, term, definition }: { text: string; term: string; definition: string }) {
+export function GlossaryTerm({ text, term, definition, more }: { text: string; term: string; definition: string; /** The word has other meanings, which the glossary lists. */ more?: boolean }) {
   const [open, setOpen] = useState(false);
   const pinned = useRef(false);
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -61,8 +62,13 @@ export function GlossaryTerm({ text, term, definition }: { text: string; term: s
         >
           <p className="font-heading text-lg font-semibold text-foreground">{term}</p>
           <p className="mt-1.5 text-sm leading-relaxed text-foreground">{definition}</p>
+          {more ? (
+            <a href={`/study/glossary#${wordAnchor(term)}`} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4">
+              Its other meanings<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          ) : null}
           <Popover.Close
-            className="mt-3 inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-border bg-secondary px-4 py-2 text-xs font-semibold text-secondary-foreground hover:bg-accent"
+            className="mt-3 flex min-h-11 cursor-pointer items-center rounded-xl border border-border bg-secondary px-4 py-2 text-xs font-semibold text-secondary-foreground hover:bg-accent"
             aria-label={`Close definition of ${term}`}
           >
             Close

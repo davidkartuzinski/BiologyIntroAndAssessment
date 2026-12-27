@@ -1,5 +1,6 @@
 import "server-only";
 
+import { loadGlossary } from "@/lib/glossary/store";
 import { MAX_BODY_BYTES, parseJsonText, type LessonIssue } from "@/lib/lessons/format";
 import { findApiKey, getDraft, LessonStoreError, LessonsNotReadyError, listDrafts, submitDraft, type DraftKind } from "@/lib/lessons/store";
 
@@ -77,5 +78,17 @@ export function getDrafts(kind: DraftKind, request: Request) {
     }
     const drafts = await listDrafts(subject ? [subject] : key.subjects);
     return reply(200, { ok: true, drafts: drafts.filter((draft) => draft.kind === kind) });
+  });
+}
+
+/** Every word of a subject with its meanings, so that a new lesson can use the same ones. */
+export function getGlossaryWords(request: Request) {
+  return withApiKey(request, async (key) => {
+    const subject = new URL(request.url).searchParams.get("subject");
+    if (!subject) return problem(400, "Give a subject, such as ?subject=biology");
+    if (!key.subjects.includes(subject)) return problem(403, "This key is not allowed to read that subject.");
+    const { entries } = await loadGlossary();
+    const words = entries.filter((entry) => entry.active && entry.subject === subject);
+    return reply(200, { ok: true, words: words.map((entry) => ({ term: entry.term, otherForms: entry.aliases, meanings: [entry.definition, ...entry.otherMeanings.map((meaning) => meaning.definition)] })) });
   });
 }

@@ -94,8 +94,29 @@ export const whatIsFalseProps = z.strictObject({
   learnerPrompt: line.optional().describe("Asks the learner for their own examples."),
 });
 
+const exampleSentences = z.array(line).max(5).optional().describe("Sentences that use the word with this meaning.");
+
 export const learnTheWordsFirstProps = z.strictObject({
-  terms: z.array(z.strictObject({ id: slug, term: line, definition: text })).min(1).max(12).describe("Each word gets a box for the learner's own sentence."),
+  terms: z
+    .array(
+      z.strictObject({
+        id: slug,
+        term: line,
+        definition: text.describe("The meaning that applies in this section."),
+        examples: exampleSentences,
+        note: text.optional().describe("Anything else worth knowing about the word, such as its plural or a common mix-up."),
+        image: imageSchema.optional().describe("A picture of what the word means."),
+        explainedBelow: z.boolean().optional().describe("true = say that the section below explains this word more fully. Only when it does."),
+        otherMeanings: z
+          .array(z.strictObject({ id: slug, definition: text, examples: exampleSentences }))
+          .max(8)
+          .optional()
+          .describe("Other meanings of the same word that are worth knowing. The learner is told that they do not apply here."),
+      }).superRefine((value, context) => uniqueIds(context, value.otherMeanings ?? [], "otherMeanings")),
+    )
+    .min(1)
+    .max(12)
+    .describe("The words this section studies. The learner can write any number of sentences for each meaning. They are never saved or graded."),
   instruction: text.optional(),
 }).superRefine((value, context) => uniqueIds(context, value.terms, "terms"));
 
@@ -157,7 +178,7 @@ type PatternEntry = {
   component: string;
   summary: string;
   useWhen: string;
-  /** Self-checking patterns hold their answers in props, so they cannot be graded work. */
+  /** Self-checking patterns hold their answers in props, so they cannot be graded work. Sentences for new words are never graded either. */
   canBeGraded: boolean;
   /** Someone the learner knows takes part, so the lesson can carry guidance for them in private.coaching. */
   hasLiveCoach?: true;
@@ -244,12 +265,24 @@ export const TEACHING_PATTERNS = {
   "learn-the-words-first": {
     name: "Learn the words first",
     component: "LearnTheWordsFirst",
-    summary: "The learner meets the key words and uses each in a sentence before the lesson.",
-    useWhen: "At the start of a lesson with new technical words.",
-    canBeGraded: true,
+    summary: "The learner meets the key words, with the meaning that applies, and uses them in sentences of their own.",
+    useWhen: "Before a section that studies new words. A word that is only mentioned belongs in vocabulary, which gives it a tooltip.",
+    canBeGraded: false,
     version: 1,
     props: learnTheWordsFirstProps,
-    example: { terms: [{ id: "solute", term: "Solute", definition: "A substance that dissolves in a liquid." }, { id: "solvent", term: "Solvent", definition: "The liquid that a solute dissolves in." }] },
+    example: {
+      terms: [
+        {
+          id: "root",
+          term: "Root",
+          definition: "The part of a plant, usually underground, that holds it in place and takes in water.",
+          examples: ["The roots of the mango tree spread wide under the soil."],
+          explainedBelow: true,
+          otherMeanings: [{ id: "root-origin", definition: "Where something begins.", examples: ["Let's get to the root of the problem."] }],
+        },
+        { id: "root-hair", term: "Root hair", definition: "A tiny thread on a root that takes in water from the soil." },
+      ],
+    },
   },
   "a-walk-through": {
     name: "A walk through",
@@ -371,7 +404,7 @@ export const teachingPatternBlockSchema = z
   ])
   .superRefine((block, context) => {
     if (block.question && !TEACHING_PATTERNS[block.pattern].canBeGraded) {
-      context.addIssue({ code: "custom", path: ["question"], message: `"${block.pattern}" checks itself in the browser, so it cannot be graded. Remove "question".` });
+      context.addIssue({ code: "custom", path: ["question"], message: `"${block.pattern}" is for practice, so it cannot be graded. Remove "question".` });
     }
   });
 

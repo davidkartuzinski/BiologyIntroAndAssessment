@@ -10,8 +10,11 @@ import { imageSrc } from "@/lib/lessons/images";
 /** What the learner has entered so far, keyed by field. */
 export type PatternResponse = Record<string, string>;
 
-/** Every pattern accepts these beside its own props. Pass onResponse to save answers, and initial to put saved ones back. */
-export type PatternHooks = { onResponse?: (response: PatternResponse) => void; initial?: PatternResponse };
+/**
+ * Every pattern accepts these beside its own props. Pass onResponse to save answers, and initial to put saved ones back.
+ * Pass sentencesKey to keep the sentences for new words in the student's own browser (src/lib/lessons/sentences.ts).
+ */
+export type PatternHooks = { onResponse?: (response: PatternResponse) => void; initial?: PatternResponse; sentencesKey?: string };
 
 export function usePatternAnswers({ onResponse, initial }: PatternHooks) {
   const [answers, setAnswers] = useState<PatternResponse>(initial ?? {});

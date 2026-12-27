@@ -208,7 +208,7 @@ That is 31 lessons. None had been published on that date.
 
 Most of the lessons already have this pattern, with Gemini's words in it and some that Claude added. Those definitions are the starting point for step 2, not the final version.
 
-**Do step 2 before you publish.** Publishing a lesson adds its words to the site's dictionary, and a word that is already there keeps its first meaning. A definition you improve later doesn't replace it. You would have to change it by hand under "Edit dictionary".
+**Do step 2 before you publish.** Publishing a lesson adds its words to the site's glossary, and Lauren sees them there. A new version of the same lesson replaces the meanings that lesson gave. Meanings from other lessons, or changed by hand under "Edit glossary", stay as they are.
 
 Still to come: pictures, videos and the other Teaching Patterns. The notes for each section already list which pictures and videos to add, and where.
 

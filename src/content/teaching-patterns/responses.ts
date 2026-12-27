@@ -45,7 +45,8 @@ function patternFields(block: TeachingPatternBlock): ResponseField[] {
     case "what-is-false":
       return [{ key: "first", label: "What do you think is wrong with it?" }, { key: "example", label: block.props.learnerPrompt ?? "Now give your own example." }];
     case "learn-the-words-first":
-      return block.props.terms.map((term) => ({ key: term.id, label: `Your sentence with “${term.term}”` }));
+      // Sentences stay in the student's own browser (src/lib/lessons/sentences.ts).
+      return [];
     case "a-walk-through":
       return [{ key: "explanation", label: block.props.explainPrompt ?? "Explain the main steps in your own words." }];
     case "explain-it-to-someone":
@@ -113,7 +114,9 @@ export function readableResponse(block: EntryBlock, answers: Record<string, stri
 /** Saved beside the answers. Answers are only put back into the same kind of block. */
 export const blockKind = (block: EntryBlock) => (block.type === "teaching-pattern" ? block.pattern : block.type);
 
-export const isEntryBlock = (block: LessonBlock): block is EntryBlock => block.type === "teaching-pattern" || block.type === "question" || block.type === "real-world-exercise";
+/** Whether what is written in this block is saved on the site. */
+export const isEntryBlock = (block: LessonBlock): block is EntryBlock =>
+  block.type === "teaching-pattern" ? block.pattern !== "learn-the-words-first" : block.type === "question" || block.type === "real-world-exercise";
 
 /** Keeps only the fields this block has. Never trusts what a browser sent. */
 export function cleanResponse(block: EntryBlock, raw: unknown): { ok: true; answers: Record<string, string> } | { ok: false; message: string } {

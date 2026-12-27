@@ -11,8 +11,8 @@ import { SubjectsForm } from "./subjects-form";
 
 const ROLES = [
   { name: "Student", can: "Opens lessons in their own subjects, answers questions and sends messages." },
-  { name: "Reviewer", can: "Grades and answers messages for the students linked to them. Cannot open Sign-ups, People, Lesson Drafts or Export, and cannot change the dictionary." },
-  { name: "Administrator", can: "Does everything a reviewer does, and runs the site: accounts, roles, lesson drafts, the dictionary and exports." },
+  { name: "Reviewer", can: "Grades and answers messages for the students linked to them. Cannot open Sign-ups, People, Lesson Drafts or Export, and cannot change the glossary." },
+  { name: "Administrator", can: "Does everything a reviewer does, and runs the site: accounts, roles, lesson drafts, the glossary and exports." },
   { name: "No access", can: "Sees only a page saying the account was not approved. Their work is kept, and you can approve them again from Sign-ups." },
 ];
 

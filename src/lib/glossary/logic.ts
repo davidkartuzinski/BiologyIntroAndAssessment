@@ -3,12 +3,19 @@
  * No I/O here, so every rule is unit-tested.
  */
 
+/** "from" is the lesson that gave it, so that a new version of that lesson can replace it. */
+export type GlossaryMeaning = { definition: string; from?: string };
+
 export type GlossaryEntry = {
   id: string;
   /** Only students of this subject find the word. */
   subject: string;
   term: string;
+  /** The first meaning. Shown wherever the word appears, unless the lesson says that another one applies. */
   definition: string;
+  /** The lesson that gave the first meaning. Null once a person has changed it. */
+  definitionFrom: string | null;
+  otherMeanings: GlossaryMeaning[];
   aliases: string[];
   active: boolean;
   isDefault: boolean;
@@ -31,6 +38,8 @@ export function entryFromDefault(term: DefaultTerm): GlossaryEntry {
     subject: DEFAULT_SUBJECT,
     term: term.term,
     definition: term.definition,
+    definitionFrom: null,
+    otherMeanings: [],
     aliases: term.aliases,
     active: true,
     isDefault: true,
@@ -62,6 +71,22 @@ export function planDefaultSeed(existing: GlossaryEntry[], defaults: DefaultTerm
 /** Two spellings of the same word: capitals and spaces do not count. */
 export const normalizeWord = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase("en");
 
+/** Whether two meanings say the same thing. Capitals, spaces and a final full stop do not count. */
+export const sameText = (left: string, right: string) => normalizeWord(left).replace(/\.$/, "") === normalizeWord(right).replace(/\.$/, "");
+
+/** Adds the meanings that are new, and never the first one again. */
+export function addMeanings(known: GlossaryMeaning[], more: string[], first: string, from?: string): GlossaryMeaning[] {
+  const all = known.filter((meaning) => !sameText(meaning.definition, first));
+  for (const text of more) {
+    const definition = text.trim();
+    if (definition && !sameText(definition, first) && !all.some((meaning) => sameText(meaning.definition, definition))) all.push({ definition, ...(from ? { from } : {}) });
+  }
+  return all;
+}
+
+/** Where a word stands on the glossary page. */
+export const wordAnchor = (term: string) => `word-${normalizeWord(term).replace(/[^\p{L}\p{N}]+/gu, "-")}`;
+
 export function cleanAliases(raw: string[] | string): string[] {
   const list = Array.isArray(raw) ? raw : raw.split(/[,\n]/);
   const seen = new Set<string>();
@@ -75,9 +100,11 @@ export function cleanAliases(raw: string[] | string): string[] {
   return out;
 }
 
-export type EntryDraft = { id?: string; term: string; definition: string; aliases: string[] };
+export type EntryDraft = { id?: string; term: string; definition: string; aliases: string[]; otherMeanings?: string[] };
 
-/** Validation for add/edit. `others` are all other entries (active or not). */
+const MOST_MEANINGS = 30;
+
+/** Validation for add/edit. `others` are all other entries of the same subject (active or not). */
 export function validateEntry(draft: EntryDraft, others: GlossaryEntry[]): string[] {
   const errors: string[] = [];
   const term = draft.term.trim();
@@ -85,6 +112,8 @@ export function validateEntry(draft: EntryDraft, others: GlossaryEntry[]): strin
   if (!draft.definition.trim()) errors.push("Enter a definition.");
   if (term.length > 80) errors.push("Keep the word or phrase under 80 characters.");
   if (draft.definition.length > 1000) errors.push("Keep the definition under 1000 characters.");
+  if ((draft.otherMeanings ?? []).some((meaning) => meaning.length > 1000)) errors.push("Keep every meaning under 1000 characters.");
+  if ((draft.otherMeanings ?? []).length > MOST_MEANINGS) errors.push(`Keep a word to ${MOST_MEANINGS} other meanings.`);
   const ownForms = [term, ...draft.aliases].map(normalizeWord).filter(Boolean);
   if (new Set(ownForms).size !== ownForms.length) errors.push("An alternative form repeats the word itself.");
   for (const other of others) {
@@ -140,5 +169,5 @@ export function segmentText(text: string, matcher: Matcher): TextSegment[] {
 export function filterEntries<T extends GlossaryEntry>(entries: T[], query: string): T[] {
   const q = normalizeWord(query);
   if (!q) return entries;
-  return entries.filter((entry) => [entry.term, entry.definition, ...entry.aliases].some((value) => normalizeWord(value).includes(q)));
+  return entries.filter((entry) => [entry.term, entry.definition, ...entry.aliases, ...entry.otherMeanings.map((meaning) => meaning.definition)].some((value) => normalizeWord(value).includes(q)));
 }

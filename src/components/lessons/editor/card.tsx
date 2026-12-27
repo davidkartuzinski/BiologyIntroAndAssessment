@@ -16,8 +16,8 @@ import { lessonBlockSchema, type LessonBlock } from "@/lib/lessons/format";
 import { blockName, describeProblems, type WorkingBlock } from "@/lib/lessons/working";
 
 type Word = { id: string; term: string; definition: string };
-export type CardTools = { edit: (id: string) => void; words: Word[]; addWord: (text: string) => void };
-export const CardContext = createContext<CardTools>({ edit: () => {}, words: [], addWord: () => {} });
+export type CardTools = { edit: (id: string) => void; words: Word[]; defineWord: (text: string) => void };
+export const CardContext = createContext<CardTools>({ edit: () => {}, words: [], defineWord: () => {} });
 
 /** The block as a student sees it. */
 function Preview({ block, words }: { block: LessonBlock; words: Word[] }) {
