@@ -8,6 +8,7 @@ import { TextSizeControl } from "@/components/text-size-control";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { NavData } from "@/components/nav/nav-data";
 import { StudyNav } from "@/components/nav/study-nav";
+import { FRONT_PAGE_ONLY } from "@/lib/auth/preview";
 import { UserButton } from "@clerk/nextjs";
 import { Suspense } from "react";
 
@@ -16,6 +17,7 @@ export default function StudyLayout({
 }: {
   children: React.ReactNode;
 }) {
+  if (FRONT_PAGE_ONLY) return null;
   return (
     <SidebarProvider className="h-svh overflow-hidden">
       <StudySidebar nav={<Suspense fallback={<StudyNav role={null} counts={{}} />}><NavData /></Suspense>} />

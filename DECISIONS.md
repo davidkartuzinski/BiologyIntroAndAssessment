@@ -176,6 +176,7 @@ Decisions made by the project owner. Check here before asking again.
 - **Front page:** titles, questions and one sample exercise only, never lesson content.
 - **Sign-ups list** (`/study/admin/sign-ups`): approving makes someone a student (`role: learner`) and links them to the Administrator who approved them. The student still chooses in Settings whether their work is shared. Declining sets `approval: declined`. Staff roles cannot be given here.
 - **Menus:** one per role. `reviewer` is the Administrator until the Content Creator role exists.
+- **Previews:** the previews Vercel makes for pull requests have no Clerk keys but do have the live database keys. They show the front page only (`src/lib/auth/preview.ts`).
 
 ## Teaching Patterns and the lesson API (2026-12-27)
 

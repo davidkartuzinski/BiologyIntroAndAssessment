@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import { FRONT_PAGE_ONLY } from "@/lib/auth/preview";
 import { cn } from "@/lib/utils";
 import { SubjectFigure } from "@/site/figures";
 import { network, patterns, promotedLessons, site, subjects, type SubjectId } from "@/site/site";
@@ -50,6 +51,7 @@ export function FrontPage() {
             <p className="mt-5 max-w-[30rem] font-serif text-base">
               Lessons for understanding, not simply for passing tests. Biology comes first. Mathematics and Chemistry are planned.
             </p>
+            {FRONT_PAGE_ONLY ? <p className="mt-7 max-w-[30rem] text-muted-foreground">This is a preview of the front page. Sign-in is not set up here.</p> : (
             <Suspense fallback={<div className="mt-7 h-11" />}>
               <Show when="signed-out">
                 <div className="mt-7 flex flex-wrap gap-3">
@@ -62,6 +64,7 @@ export function FrontPage() {
                 </div>
               </Show>
             </Suspense>
+            )}
             <p className="mt-3 text-muted-foreground">An administrator approves each account before it opens.</p>
           </div>
 
