@@ -212,6 +212,16 @@ Decisions made by the project owner. Check here before asking again.
 - **Highlighting (owner):** a highlight becomes a Teaching Pattern, or later a question in a final section exam, which is a separate task. "Define" is the first one.
 - **Apply migration 0021 before deploying the code that uses it.**
 
+### Editing the glossary (2026-12-27)
+
+- **Owner:** a word is edited where it stands in the list, with the open dictionary's meanings beside it. Each meaning can have example sentences, a note and a picture, as in "Learn the words first". A word can say where it comes from, also in "Learn the words first".
+- **Owner:** the page links to the lessons that teach the word in "Learn the words first", and only there. A later pattern that defines words is added to `WORD_PATTERNS` in `src/lib/lessons/words.ts` and must hold its words in `props.terms`.
+- **Owner:** each lesson keeps its own copy of a meaning. After a change the page offers to put it into the lessons, each as a new draft; publishing stays a separate step. A tooltip in the same lesson that said the same changes with it. What the glossary leaves empty stays as the lesson has it. A lesson with unfinished writing is left alone, because a new version would force a choice between the two.
+- **Reviewed:** saving a word, or "mark as reviewed", counts. A lesson that brings a new meaning undoes it.
+- **A meaning that a person changes, also by adding an example,** no longer belongs to its lesson, so a new version of that lesson does not replace it.
+- **Pictures** uploaded for the glossary are open to students of that word's subject (migration 0022).
+- **Apply migration 0022 before deploying.** Without it, plain definitions can still be edited and the page says what is missing.
+
 ## Lesson editor (2026-12-27)
 
 - **Owner:** lessons are written on the site: text first, then pictures and YouTube videos, then words, then Teaching Patterns. The editor is BlockNote. Do not add its `@blocknote/xl-*` packages, which are GPL or paid.

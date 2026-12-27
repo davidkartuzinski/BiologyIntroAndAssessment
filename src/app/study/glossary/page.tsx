@@ -1,7 +1,9 @@
+import Link from "next/link";
+import { MeaningDetails, WordOrigin } from "@/components/glossary/meaning-details";
 import { PageShell } from "@/components/page-shell";
 import { dictionaryFor } from "@/lib/glossary/linker";
 import { OPEN_WORDNET } from "@/lib/dictionary/credit";
-import { wordAnchor } from "@/lib/glossary/logic";
+import { meaningsOf, wordAnchor } from "@/lib/glossary/logic";
 import { getViewer } from "@/lib/auth/viewer";
 
 export default async function GlossaryPage() {
@@ -14,9 +16,15 @@ export default async function GlossaryPage() {
         {active.map((entry) => (
           <div key={entry.id} id={wordAnchor(entry.term)} className="scroll-mt-20 space-y-1.5 px-6 py-4 target:bg-primary-soft/70">
             <dt className="font-heading text-xl font-semibold text-foreground">{entry.term}</dt>
-            <dd className="max-w-[66ch] leading-relaxed">{entry.otherMeanings.length > 0 ? "1. " : ""}{entry.definition}</dd>
-            {entry.otherMeanings.map((meaning, index) => <dd key={index} className="max-w-[66ch] leading-relaxed">{index + 2}. {meaning.definition}</dd>)}
+            {meaningsOf(entry).map(({ definition, ...details }, index) => (
+              <dd key={index} className="space-y-1.5 leading-relaxed">
+                <p className="max-w-[66ch]">{entry.otherMeanings.length > 0 ? `${index + 1}. ` : ""}{definition}</p>
+                <MeaningDetails {...details} />
+              </dd>
+            ))}
+            {entry.origin ? <dd><WordOrigin text={entry.origin} /></dd> : null}
             {entry.aliases.length ? <dd className="text-sm text-muted-foreground">Also: {entry.aliases.join(", ")}</dd> : null}
+            {viewer.administrator ? <dd><Link href={`/study/review/glossary?word=${encodeURIComponent(entry.id)}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4">Edit<span className="sr-only"> {entry.term}</span></Link></dd> : null}
           </div>
         ))}
       </dl>

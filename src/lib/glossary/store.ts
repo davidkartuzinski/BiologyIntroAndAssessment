@@ -4,18 +4,20 @@ import { cache } from "react";
 import { getCourse } from "@/lib/content";
 import { createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import {
-  cleanAliases,
   DEFAULT_SUBJECT,
   entryFromDefault,
   planDefaultSeed,
   validateEntry,
   type DefaultTerm,
-  type EntryDraft,
   addMeanings,
-  sameText,
+  detailsOf,
+  meaningsOf,
   type GlossaryEntry,
   type GlossaryMeaning,
+  type MeaningDetails,
 } from "@/lib/glossary/logic";
+import type { CheckedWord } from "@/lib/glossary/check";
+import { canonical } from "@/lib/lessons/canonical.ts";
 import { planWords, type LessonWord } from "@/lib/lessons/words";
 
 export class GlossaryError extends Error {}
@@ -29,6 +31,10 @@ type Row = {
   /** These two are missing until script 0021 is run. */
   definition_from?: string | null;
   other_meanings?: GlossaryMeaning[];
+  /** These three are missing until script 0022 is run. */
+  details?: MeaningDetails;
+  origin?: string | null;
+  reviewed_at?: string | null;
   aliases: string[] | null;
   active: boolean;
   is_default: boolean;
@@ -45,7 +51,10 @@ const toEntry = (row: Row): GlossaryEntry => ({
   term: row.term,
   definition: row.definition,
   definitionFrom: row.definition_from ?? null,
+  details: row.details ?? {},
   otherMeanings: row.other_meanings ?? [],
+  origin: row.origin ?? null,
+  reviewedAt: row.reviewed_at ?? null,
   aliases: row.aliases ?? [],
   active: row.active,
   isDefault: row.is_default,
@@ -79,7 +88,7 @@ function missingTable(error: { code?: string; message: string } | null) {
   return Boolean(error && (error.code === "42P01" || error.code === "PGRST205" || /glossary_entries/.test(error.message)));
 }
 
-export type GlossaryLoad = { entries: GlossaryEntry[]; source: "database" | "defaults"; note?: string };
+export type GlossaryLoad = { entries: GlossaryEntry[]; source: "database" | "defaults"; note?: string; /** False until script 0022 is run. */ complete: boolean };
 
 /**
  * Current glossary, read fresh on each request (no rebuild needed after edits).
@@ -87,7 +96,7 @@ export type GlossaryLoad = { entries: GlossaryEntry[]; source: "database" | "def
  */
 export const loadGlossary = cache(async (): Promise<GlossaryLoad> => {
   const defaults = defaultTerms();
-  const fallback = (note: string): GlossaryLoad => ({ entries: defaults.map(entryFromDefault), source: "defaults", note });
+  const fallback = (note: string): GlossaryLoad => ({ entries: defaults.map(entryFromDefault), source: "defaults", note, complete: false });
   if (!isSupabaseConfigured()) return fallback("Saving is not connected, so the built-in definitions are shown.");
   const client = createServiceClient();
   const result = await client.from("glossary_entries").select("*").order("term");
@@ -96,7 +105,8 @@ export const loadGlossary = cache(async (): Promise<GlossaryLoad> => {
     console.error(`[glossary] load failed: ${result.error.message}`);
     return fallback("The glossary could not be loaded, so the built-in definitions are shown.");
   }
-  let entries = (result.data as Row[]).map(toEntry);
+  const rows = result.data as Row[];
+  let entries = rows.map(toEntry);
   const { toInsert } = planDefaultSeed(entries, defaults);
   if (toInsert.length > 0) {
     // ignoreDuplicates: never overwrite an existing (possibly edited) entry.
@@ -104,7 +114,7 @@ export const loadGlossary = cache(async (): Promise<GlossaryLoad> => {
     if (seeded.error) console.error(`[glossary] seeding failed: ${seeded.error.message}`);
     else entries = [...entries, ...toInsert].sort((a, b) => a.term.localeCompare(b.term));
   }
-  return { entries, source: "database" };
+  return { entries, source: "database", complete: rows.length === 0 || "details" in rows[0] };
 });
 
 /** Reviewer page only: refresh the stored default wording without touching live text. */
@@ -125,63 +135,75 @@ export async function refreshDefaultWording() {
 /** A word can stand in the glossary of several subjects, each with its own meanings. */
 const inSubject = (entries: GlossaryEntry[], subject: string) => entries.filter((entry) => entry.subject === subject);
 
-async function writableEntries() {
-  const { entries, source } = await loadGlossary();
+async function writable() {
+  const { entries, source, complete } = await loadGlossary();
   if (source !== "database") throw new GlossaryError("The glossary cannot be edited until migration 0005 has been applied.");
-  return entries;
+  return { entries, complete };
 }
+const writableEntries = async () => (await writable()).entries;
 
 function slug(term: string) {
   const base = term.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "term";
   return `${base}-${crypto.randomUUID().slice(0, 6)}`;
 }
 
-export async function saveEntry(reviewerId: string, draft: EntryDraft & { subject: string; active: boolean; otherMeanings: string[] }) {
-  const entries = await writableEntries();
-  const clean = { ...draft, term: draft.term.trim().replace(/\s+/g, " "), definition: draft.definition.trim(), aliases: cleanAliases(draft.aliases) };
-  const before = entries.find((entry) => entry.id === clean.id);
+const failedSave = (error: { code?: string; message: string }) => {
+  if (error.code !== "23505") console.error(`[glossary] save failed: ${error.message}`);
+  return new GlossaryError(error.code === "23505" ? "That word is already in the glossary." : "The entry could not be saved.");
+};
+
+/** Saving a word also says that it was looked at, so it counts as reviewed. */
+export async function saveEntry(reviewerId: string, word: CheckedWord): Promise<string> {
+  const { entries, complete } = await writable();
+  const { id, subject, term, aliases, origin, active } = word;
+  const before = entries.find((entry) => entry.id === id);
+  if (id && !before) throw new GlossaryError("That entry no longer exists.");
   // A meaning that a person leaves as it is stays with its lesson. A changed one is theirs.
-  const otherMeanings = addMeanings([], clean.otherMeanings, clean.definition).map((meaning) => before?.otherMeanings.find((known) => known.definition === meaning.definition) ?? meaning);
-  const definitionFrom = before && sameText(before.definition, clean.definition) ? before.definitionFrom : null;
-  const errors = validateEntry({ ...clean, otherMeanings: otherMeanings.map((meaning) => meaning.definition) }, inSubject(entries, clean.subject));
+  const known: GlossaryMeaning[] = before ? [{ ...meaningsOf(before)[0], from: before.definitionFrom ?? undefined }, ...before.otherMeanings] : [];
+  const fromOf = (meaning: GlossaryMeaning) => known.find((other) => other.definition === meaning.definition && canonical(detailsOf(other)) === canonical(detailsOf(meaning)))?.from;
+  const [first, ...others] = word.meanings.map((meaning) => ({ from: fromOf(meaning), meaning }));
+  const errors = validateEntry({ id, term, definition: first.meaning.definition, aliases, otherMeanings: others.map(({ meaning }) => meaning.definition) }, inSubject(entries, subject));
   if (errors.length) throw new GlossaryError(errors.join(" "));
-  const client = createServiceClient();
+  const details = detailsOf(first.meaning);
+  if (!complete && (origin || Object.keys(details).length > 0)) throw new GlossaryError("Example sentences, notes, pictures and word origins need database script 0022, which has not been run yet. Nothing was saved.");
   const now = new Date().toISOString();
-  if (clean.id) {
-    if (!before) throw new GlossaryError("That entry no longer exists.");
-    const result = await client
-      .from("glossary_entries")
-      .update({ subject: clean.subject, term: clean.term, definition: clean.definition, definition_from: definitionFrom, other_meanings: otherMeanings, aliases: clean.aliases, active: clean.active, updated_by: reviewerId, updated_at: now })
-      .eq("id", clean.id);
-    if (result.error) throw new GlossaryError(result.error.code === "23505" ? "That word is already in the glossary." : "The entry could not be saved.");
-    return clean.id;
+  const row = {
+    subject, term, definition: first.meaning.definition, definition_from: first.from ?? null, aliases, active,
+    other_meanings: others.map(({ meaning, from }) => ({ ...meaning, ...(from ? { from } : {}) })),
+    ...(complete ? { details, origin: origin || null, reviewed_at: now } : {}),
+    updated_by: reviewerId, updated_at: now,
+  };
+  const table = createServiceClient().from("glossary_entries");
+  if (before) {
+    const { error } = await table.update(row).eq("id", before.id);
+    if (error) throw failedSave(error);
+    return before.id;
   }
-  const id = slug(clean.term);
-  const result = await client.from("glossary_entries").insert({
-    id,
-    subject: clean.subject,
-    term: clean.term,
-    definition: clean.definition,
-    other_meanings: otherMeanings,
-    aliases: clean.aliases,
-    active: clean.active,
-    is_default: false,
-    updated_by: reviewerId,
-    updated_at: now,
-  });
-  if (result.error) throw new GlossaryError(result.error.code === "23505" ? "That word is already in the glossary." : "The entry could not be saved.");
-  return id;
+  const fresh = slug(term);
+  const { error } = await table.insert({ id: fresh, is_default: false, ...row });
+  if (error) throw failedSave(error);
+  return fresh;
+}
+
+/** Says that a word is right as it stands. */
+export async function markReviewed(id: string) {
+  const { entries, complete } = await writable();
+  if (!complete) throw new GlossaryError("Marking words as reviewed needs database script 0022, which has not been run yet.");
+  if (!entries.some((entry) => entry.id === id)) throw new GlossaryError("That entry no longer exists.");
+  const { error } = await createServiceClient().from("glossary_entries").update({ reviewed_at: new Date().toISOString() }).eq("id", id);
+  if (error) throw new GlossaryError("The change could not be saved.");
 }
 
 /** Adds the words and meanings of a published lesson to the glossary of its subject. */
 export async function addWords(administratorId: string, lesson: { subject: string; id: string }, words: LessonWord[]): Promise<{ added: string[]; changed: string[]; refused: string[] }> {
-  const { add, change, refused } = planWords(words, inSubject(await writableEntries(), lesson.subject), lesson.id);
+  const { entries, complete } = await writable();
+  const { add, change, refused } = planWords(words, inSubject(entries, lesson.subject), lesson.id);
   const client = createServiceClient();
   const by = { updated_by: administratorId, updated_at: new Date().toISOString() };
-  const rows = add.map(({ term, definition, aliases, others }) => ({ id: slug(term), subject: lesson.subject, term, definition, definition_from: lesson.id, other_meanings: addMeanings([], others, definition, lesson.id), aliases, active: true, is_default: false, ...by }));
+  const rows = add.map(({ term, definition, details = {}, origin, aliases, others }) => ({ id: slug(term), subject: lesson.subject, term, definition, definition_from: lesson.id, other_meanings: addMeanings([], others, definition, lesson.id), aliases, active: true, is_default: false, ...(complete ? { details, origin: origin ?? null } : {}), ...by }));
   const results = [
     ...(rows.length > 0 ? [await client.from("glossary_entries").insert(rows)] : []),
-    ...(await Promise.all(change.map(({ id, definition, otherMeanings }) => client.from("glossary_entries").update({ definition, other_meanings: otherMeanings, ...by }).eq("id", id)))),
+    ...(await Promise.all(change.map(({ id, definition, details, origin, otherMeanings }) => client.from("glossary_entries").update({ definition, other_meanings: otherMeanings, ...(complete ? { details, origin, reviewed_at: null } : {}), ...by }).eq("id", id)))),
   ];
   const failed = results.find((result) => result.error);
   if (failed?.error) {

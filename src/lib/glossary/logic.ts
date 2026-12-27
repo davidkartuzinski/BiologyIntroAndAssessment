@@ -3,8 +3,13 @@
  * No I/O here, so every rule is unit-tested.
  */
 
+import type { PatternProps } from "../../content/teaching-patterns/schema.ts";
+
+type Term = PatternProps<"learn-the-words-first">["terms"][number];
+/** What a meaning can have beside its definition. The same as in "Learn the words first". */
+export type MeaningDetails = Pick<Term, "examples" | "note" | "image">;
 /** "from" is the lesson that gave it, so that a new version of that lesson can replace it. */
-export type GlossaryMeaning = { definition: string; from?: string };
+export type GlossaryMeaning = MeaningDetails & { definition: string; from?: string };
 
 export type GlossaryEntry = {
   id: string;
@@ -15,7 +20,13 @@ export type GlossaryEntry = {
   definition: string;
   /** The lesson that gave the first meaning. Null once a person has changed it. */
   definitionFrom: string | null;
+  /** Belongs to the first meaning. */
+  details: MeaningDetails;
   otherMeanings: GlossaryMeaning[];
+  /** Where the word comes from. */
+  origin: string | null;
+  /** When an Administrator last said that the word is right. */
+  reviewedAt: string | null;
   aliases: string[];
   active: boolean;
   isDefault: boolean;
@@ -39,7 +50,10 @@ export function entryFromDefault(term: DefaultTerm): GlossaryEntry {
     term: term.term,
     definition: term.definition,
     definitionFrom: null,
+    details: {},
     otherMeanings: [],
+    origin: null,
+    reviewedAt: null,
     aliases: term.aliases,
     active: true,
     isDefault: true,
@@ -74,14 +88,43 @@ export const normalizeWord = (value: string) => value.trim().replace(/\s+/g, " "
 /** Whether two meanings say the same thing. Capitals, spaces and a final full stop do not count. */
 export const sameText = (left: string, right: string) => normalizeWord(left).replace(/\.$/, "") === normalizeWord(right).replace(/\.$/, "");
 
+/** Only the fields that are filled in. */
+export function detailsOf({ examples, note, image }: MeaningDetails): MeaningDetails {
+  return { ...(examples?.length ? { examples } : {}), ...(note ? { note } : {}), ...(image ? { image } : {}) };
+}
+
 /** Adds the meanings that are new, and never the first one again. */
-export function addMeanings(known: GlossaryMeaning[], more: string[], first: string, from?: string): GlossaryMeaning[] {
+export function addMeanings(known: GlossaryMeaning[], more: GlossaryMeaning[], first: string, from?: string): GlossaryMeaning[] {
   const all = known.filter((meaning) => !sameText(meaning.definition, first));
-  for (const text of more) {
-    const definition = text.trim();
-    if (definition && !sameText(definition, first) && !all.some((meaning) => sameText(meaning.definition, definition))) all.push({ definition, ...(from ? { from } : {}) });
+  for (const meaning of more) {
+    const definition = meaning.definition.trim();
+    if (definition && !sameText(definition, first) && !all.some((other) => sameText(other.definition, definition))) all.push({ definition, ...detailsOf(meaning), ...(from ? { from } : {}) });
   }
   return all;
+}
+
+/** Every meaning of a word, the first one first. */
+export const meaningsOf = (entry: Pick<GlossaryEntry, "definition" | "details" | "otherMeanings">): GlossaryMeaning[] => [{ definition: entry.definition, ...detailsOf(entry.details) }, ...entry.otherMeanings];
+
+/** The lists of words that need attention, on the page that edits the glossary. */
+export const ATTENTION = {
+  review: "Not reviewed yet",
+  example: "No example sentence",
+  picture: "No picture",
+  lesson: "In no lesson",
+} as const;
+export type Attention = keyof typeof ATTENTION;
+
+/** taught: the words that lessons teach, by subject. Null when that is not known. */
+export function needsAttention(entry: GlossaryEntry, taught: Record<string, string[]> | null): Attention[] {
+  const meanings = meaningsOf(entry);
+  const words = taught && Object.hasOwn(taught, entry.subject) ? taught[entry.subject] : [];
+  return [
+    ...(entry.reviewedAt ? [] : ["review" as const]),
+    ...(meanings.some((meaning) => meaning.examples?.length) ? [] : ["example" as const]),
+    ...(meanings.some((meaning) => meaning.image) ? [] : ["picture" as const]),
+    ...(!taught || [entry.term, ...entry.aliases].some((form) => words.includes(normalizeWord(form))) ? [] : ["lesson" as const]),
+  ];
 }
 
 /** Where a word stands on the glossary page. */

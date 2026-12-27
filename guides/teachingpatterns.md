@@ -363,6 +363,7 @@ Props:
       - `author` (string, up to 300 characters; optional)
       - `sourceUrl` (string, up to 1000 characters; required): The page the image comes from.
       - `licence` (string, up to 300 characters; required): Such as CC BY 4.0 or Public domain.
+  - `origin` (string, up to 300 characters; optional): Where the word comes from, such as: From the Greek for spider.
   - `explainedBelow` (boolean; optional): true = say that the section below explains this word more fully. Only when it does.
   - `otherMeanings` (list of objects, up to 8; optional): Other meanings of the same word that are worth knowing. The learner is told that they do not apply here.
     - `id` (string, up to 80 characters; required)

@@ -4,6 +4,7 @@ import { Check, ExternalLink, X } from "lucide-react";
 import { useId, useState } from "react";
 import { PEN_BOX } from "@/components/ruled";
 import { CreditedImage, PatternFrame, type PatternHooks } from "@/components/teaching-patterns/frame";
+import { Examples, WordOrigin } from "@/components/glossary/meaning-details";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,11 +17,6 @@ import { site } from "@/site/site";
 type Term = PatternProps<"learn-the-words-first">["terms"][number];
 
 const linkStyle = "inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary underline underline-offset-4";
-
-function Examples({ items = [] }: { items?: string[] }) {
-  if (items.length === 0) return null;
-  return <ul className="max-w-[66ch] space-y-1 font-serif italic">{items.map((item) => <li key={item}>“{item}”</li>)}</ul>;
-}
 
 /** The sentences written so far, and one box below them. Enter moves a sentence from the box into the list. */
 function Sentences({ word, sentences, onAdd, onRemove }: { word: string; sentences: string[]; onAdd: (text: string) => void; onRemove: (index: number) => void }) {
@@ -94,7 +90,7 @@ export function LearnTheWordsFirst({ terms, instruction, sentencesKey }: Pattern
     <PatternFrame name="Learn the words first" title="Words for this section" instruction={instruction ?? "Read each meaning. Then use the word in sentences of your own."} practice={!sentencesKey}>
       <p className="max-w-[66ch] font-semibold text-foreground">Write at least two different sentences for each word. Write more if you like, until you are sure of it.</p>
       <dl className="space-y-9">
-        {terms.map(({ id, term, definition, examples, note, image, explainedBelow, otherMeanings = [] }) => (
+        {terms.map(({ id, term, definition, examples, note, image, origin, explainedBelow, otherMeanings = [] }) => (
           <div key={id} className="space-y-3">
             <dt className="font-heading text-xl font-semibold text-foreground">{term}</dt>
             <dd className="space-y-3">
@@ -102,6 +98,7 @@ export function LearnTheWordsFirst({ terms, instruction, sentencesKey }: Pattern
               <p className="max-w-[66ch] text-foreground">{definition}</p>
               <Examples items={examples} />
               {note ? <p className="max-w-[66ch] whitespace-pre-line text-muted-foreground">{note}</p> : null}
+              {origin ? <WordOrigin text={origin} /> : null}
               {image ? <div className="max-w-md"><CreditedImage image={image} /></div> : null}
               {explainedBelow ? <p className="max-w-[66ch] text-muted-foreground">The section below explains this more fully.</p> : null}
               {done ? null : <Sentences word={term} sentences={sentencesFor(id)} onAdd={(text) => add(id, text)} onRemove={(index) => remove(id, index)} />}

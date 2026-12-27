@@ -6,7 +6,7 @@ import { teachingPatternBlockSchema } from "../src/content/teaching-patterns/sch
 import { formsOf, lookUp } from "../src/lib/dictionary/open-wordnet.ts";
 import { buildMatcher, entryFromDefault, segmentText, type GlossaryEntry } from "../src/lib/glossary/logic.ts";
 import { addSentence, parseSentences, removeSentence, sentenceProblem, sentencesLeft } from "../src/lib/lessons/sentences.ts";
-import { addTerm, addTooltip, chosenWord, knownMeanings, lessonMeanings, lessonWords, planWords, withLessonWords, wordsNear, wordsPlace } from "../src/lib/lessons/words.ts";
+import { addTerm, addTooltip, chosenWord, knownWord, lessonMeanings, lessonWords, planWords, sameMeaning, updateWords, withLessonWords, wordsNear, wordsPlace } from "../src/lib/lessons/words.ts";
 
 /** Words from a lesson go into the glossary, and have tooltips in lessons (2026-12-27). */
 
@@ -19,7 +19,7 @@ const lesson = {
 
 test("words: every word of a lesson is found once, and the first meaning wins", () => {
   assert.deepEqual(lessonWords(lesson), [
-    { term: "Osmosis", definition: "Water moving through a membrane.", others: ["Another meaning."] },
+    { term: "Osmosis", definition: "Water moving through a membrane.", others: [{ definition: "Another meaning." }] },
     { term: "Membrane", definition: "A thin layer.", others: [] },
     { term: "Cell", definition: "From the lesson.", others: [] },
   ]);
@@ -41,17 +41,17 @@ test("words: the glossary keeps its own meaning first, and gets the lesson's bes
   const entries = [entry("Cell", "The glossary's meaning."), entry("Osmosis", "Off.", { active: false }), entry("Skin", "a thin  layer", { aliases: ["membrane"] })];
   const { add, change, refused } = planWords(lessonWords(lesson), entries, "lesson-a");
   assert.deepEqual([add, refused], [[], []]);
-  assert.deepEqual(change, [{ id: "cell", term: "Cell", definition: "The glossary's meaning.", otherMeanings: [{ definition: "From the lesson.", from: "lesson-a" }] }]);
+  assert.deepEqual(change, [{ id: "cell", term: "Cell", definition: "The glossary's meaning.", details: {}, origin: null, otherMeanings: [{ definition: "From the lesson.", from: "lesson-a" }] }]);
 });
 
 test("words: a new version of a lesson replaces its own meanings and no others", () => {
   const byHand = { definition: "By hand." };
-  const words = [{ term: "Cell", definition: "New.", others: ["Also new."] }];
+  const words = [{ term: "Cell", definition: "New.", others: [{ definition: "Also new." }] }];
   const second = entry("Cell", "First.", { otherMeanings: [byHand, { definition: "Old.", from: "lesson-a" }, { definition: "B.", from: "lesson-b" }] });
-  assert.deepEqual(planWords(words, [second], "lesson-a").change[0], { id: "cell", term: "Cell", definition: "First.", otherMeanings: [byHand, { definition: "B.", from: "lesson-b" }, { definition: "New.", from: "lesson-a" }, { definition: "Also new.", from: "lesson-a" }] });
+  assert.deepEqual(planWords(words, [second], "lesson-a").change[0], { id: "cell", term: "Cell", definition: "First.", details: {}, origin: null, otherMeanings: [byHand, { definition: "B.", from: "lesson-b" }, { definition: "New.", from: "lesson-a" }, { definition: "Also new.", from: "lesson-a" }] });
   const first = entry("Cell", "Old.", { definitionFrom: "lesson-a", otherMeanings: [byHand] });
   const { change } = planWords(words, [first], "lesson-a");
-  assert.deepEqual(change[0], { id: "cell", term: "Cell", definition: "New.", otherMeanings: [byHand, { definition: "Also new.", from: "lesson-a" }] });
+  assert.deepEqual(change[0], { id: "cell", term: "Cell", definition: "New.", details: {}, origin: null, otherMeanings: [byHand, { definition: "Also new.", from: "lesson-a" }] });
   // Publishing the same version again changes nothing.
   assert.deepEqual(planWords(words, [{ ...first, ...change[0] }], "lesson-a").change, []);
 });
@@ -59,7 +59,7 @@ test("words: a new version of a lesson replaces its own meanings and no others",
 test("words: a new word also gets its plural, unless another word has it", () => {
   assert.deepEqual(planWords(lessonWords(lesson), [], "x").add.map((word) => [word.term, word.aliases]), [["Osmosis", []], ["Membrane", ["Membranes"]], ["Cell", ["Cells"]]]);
   const word = { term: "Cell", definition: "x", others: [] };
-  assert.deepEqual(planWords([{ ...word, term: "w".repeat(90) }, { ...word, term: "Long", definition: "d".repeat(1001) }, { ...word, term: "Other", others: ["d".repeat(1001)] }], [], "x").refused.length, 3);
+  assert.deepEqual(planWords([{ ...word, term: "w".repeat(90) }, { ...word, term: "Long", definition: "d".repeat(1001) }, { ...word, term: "Other", others: [{ definition: "d".repeat(1001) }] }], [], "x").refused.length, 3);
 });
 
 test("words: a lesson shows tooltips for its own words before they are in the glossary", () => {
@@ -98,7 +98,11 @@ test("words: only ticked meanings go into the lesson, and never the one that app
   const pick = (definition: string) => ({ definition, examples: [] });
   const word = chosenWord("Root", pick("Part of a plant."), [pick("part of a plant"), pick("Where something begins.")], () => `n${next++}`);
   assert.deepEqual(word.otherMeanings?.map((meaning) => meaning.definition), ["Where something begins."]);
-  assert.deepEqual(knownMeanings("ROOTS", [{ term: "Root", aliases: ["roots"], meanings: ["a", "b"] }]), ["a", "b"]);
+  const root = { term: "Root", aliases: ["roots"], origin: "Old English.", meanings: [pick("a"), pick("b")] };
+  assert.equal(knownWord("ROOTS", [root]), root);
+  // A meaning from the glossary brings what belongs to it.
+  const whole = chosenWord("Root", { ...pick("a"), examples: ["A root."], note: "Plural: roots.", origin: "Old English." }, [], () => "n");
+  assert.deepEqual(whole, { id: "n", term: "Root", definition: "a", examples: ["A root."], note: "Plural: roots.", origin: "Old English." });
 });
 
 test("words: a word that a saved lesson defines starts with the lesson's own meaning, from the same section first", () => {
@@ -109,6 +113,34 @@ test("words: a word that a saved lesson defines starts with the lesson's own mea
   assert.equal(lessonMeanings(["leaf"], wordsNear(saved, "p")), null);
   const root = { id: "r", term: "Root", definition: "Part of a plant.", examples: ["The root is wet."], otherMeanings: [{ id: "o", definition: "Where something begins." }] };
   assert.deepEqual(lessonMeanings(["root"], [root])?.meanings, [{ definition: "Part of a plant.", examples: ["The root is wet."] }, { definition: "Where something begins.", examples: [] }]);
+});
+
+test("words: what a lesson gives beside a definition goes into the glossary, and a second time changes nothing", () => {
+  const image = { url: "https://example.org/a.png", alt: "A root.", credit: { title: "Root", sourceUrl: "https://example.org", licence: "CC BY 4.0" } };
+  const studied = { id: "r", type: "teaching-pattern", pattern: "learn-the-words-first", props: { terms: [{ id: "t", term: "Root", definition: "Part of a plant.", examples: ["The root is wet."], note: "A note.", image, origin: "Old English.", otherMeanings: [{ id: "o", definition: "Where something begins.", examples: ["The root of it."] }] }] } };
+  const words = lessonWords({ vocabulary: [{ term: "Root", definition: "Part of a plant." }], sections: [{ blocks: [studied] }] });
+  assert.deepEqual(words, [{ term: "Root", definition: "Part of a plant.", details: { examples: ["The root is wet."], note: "A note.", image }, origin: "Old English.", others: [{ definition: "Where something begins.", examples: ["The root of it."] }] }]);
+  const first = entry("Root", "Part of a plant.", { definitionFrom: "lesson-a", otherMeanings: [{ from: "lesson-a", definition: "Where something begins." }, { definition: "By hand." }] });
+  const changed = { ...first, ...planWords(words, [first], "lesson-a").change[0] };
+  assert.deepEqual([changed.details.note, changed.origin], ["A note.", "Old English."]);
+  assert.deepEqual(planWords(words, [changed], "lesson-a").change, []);
+  // The order of the meanings alone is no change.
+  assert.deepEqual(planWords(words, [{ ...changed, otherMeanings: [...changed.otherMeanings].reverse() }], "lesson-a").change, []);
+});
+
+test("words: a meaning from the glossary goes into the lesson where it was chosen, and nowhere else", () => {
+  const saved = { title: "T", vocabulary: [{ term: "osmosis", definition: "Old." }, { term: "Cell", definition: "Old." }], sections: [{ blocks: [learn("a", [{ term: "Osmosis", definition: "Old." }, { term: "Cell", definition: "Mine." }])] }] };
+  const meaning = { definition: "New.", examples: ["An example."], origin: "From the Greek for push." };
+  const before = structuredClone(saved);
+  const next = updateWords(saved, [{ blockId: "a", termId: "a-0", meaning }])!;
+  assert.deepEqual(saved, before);
+  assert.deepEqual(next.vocabulary.map((word) => word.definition), ["New.", "Old."]);
+  const [osmosis, cell] = (next.sections[0].blocks[0].props as { terms: { definition: string }[] }).terms;
+  assert.deepEqual(osmosis, { id: "a-0", term: "Osmosis", ...meaning });
+  assert.equal(cell.definition, "Mine.");
+  assert.equal(sameMeaning(osmosis, [{ definition: "Other." }, { definition: "New." }], null, true), 1);
+  assert.equal(sameMeaning(osmosis, [{ definition: "New.", note: "Only in the glossary." }], null, true), null);
+  assert.equal(updateWords(saved, [{ blockId: "a", termId: "gone", meaning }]), null);
 });
 
 test("open dictionary: finds the meanings of a word, a phrase and a plural", async () => {
