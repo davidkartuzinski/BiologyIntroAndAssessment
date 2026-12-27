@@ -1,14 +1,16 @@
 "use client";
 
-import { Check, ExternalLink } from "lucide-react";
-import { useState } from "react";
-import { AnswerField, CreditedImage, PatternFrame, type PatternHooks } from "@/components/teaching-patterns/frame";
+import { Check, ExternalLink, X } from "lucide-react";
+import { useId, useState } from "react";
+import { PEN_BOX } from "@/components/ruled";
+import { CreditedImage, PatternFrame, type PatternHooks } from "@/components/teaching-patterns/frame";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import type { PatternProps } from "@/content/teaching-patterns/schema.ts";
 import { wordAnchor } from "@/lib/glossary/logic";
 import { useSentences } from "@/hooks/use-sentences";
-import { MIN_SENTENCES, sentencesLeft } from "@/lib/lessons/sentences.ts";
+import { sentenceProblem, sentencesLeft } from "@/lib/lessons/sentences.ts";
 import { site } from "@/site/site";
 
 type Term = PatternProps<"learn-the-words-first">["terms"][number];
@@ -20,25 +22,60 @@ function Examples({ items = [] }: { items?: string[] }) {
   return <ul className="max-w-[66ch] space-y-1 font-serif italic">{items.map((item) => <li key={item}>“{item}”</li>)}</ul>;
 }
 
-/** One box for each sentence, never fewer than are asked for, and always an empty one after the last. */
-function SentenceBoxes({ word, sentences, atLeast = 1, onWrite }: { word: string; sentences: string[]; atLeast?: number; onWrite: (index: number, text: string) => void }) {
+/** The sentences written so far, and one box below them. Enter moves a sentence from the box into the list. */
+function Sentences({ word, sentences, onAdd, onRemove }: { word: string; sentences: string[]; onAdd: (text: string) => void; onRemove: (index: number) => void }) {
+  const id = useId();
+  const [text, setText] = useState("");
+  const [problem, setProblem] = useState("");
+  const add = () => {
+    const found = text.trim() ? sentenceProblem(sentences, text) : "";
+    setProblem(found);
+    if (found || !text.trim()) return;
+    onAdd(text);
+    setText("");
+  };
   return (
     <div className="space-y-3">
-      {Array.from({ length: Math.max(atLeast, sentences.length + 1) }, (_, index) => sentences[index] ?? "").map((sentence, index) => (
-        <AnswerField key={index} label={index === 0 ? `Your own sentence with “${word}”` : index < atLeast ? `A different sentence with “${word}”` : "Another one, if you like"} value={sentence} onChange={(value) => onWrite(index, value)} />
-      ))}
+      <ul aria-label={`Your sentences with “${word}”`} aria-live="polite" className={sentences.length > 0 ? "divide-y divide-border" : "sr-only"}>
+        {sentences.map((sentence, index) => (
+          <li key={sentence} className="flex items-start gap-3 py-1">
+            <span className="min-w-0 flex-1 py-2 font-serif text-lg break-words text-primary">{sentence}</span>
+            <Button variant="ghost" size="icon" aria-label={`Remove: ${sentence}`} onClick={() => onRemove(index)}><X aria-hidden /></Button>
+          </li>
+        ))}
+      </ul>
+      <div className="space-y-2">
+        <label htmlFor={id} className="block font-semibold text-foreground">Your own sentence with “{word}”</label>
+        <Textarea
+          id={id}
+          rows={1}
+          maxLength={500}
+          enterKeyHint="done"
+          className={`${PEN_BOX} min-h-18`}
+          aria-describedby={`${id}-help`}
+          value={text}
+          onChange={(event) => { setText(event.target.value); setProblem(""); }}
+          onKeyDown={(event) => {
+            // Enter also ends a word that is being composed, as in Japanese.
+            if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            add();
+          }}
+        />
+        <p id={`${id}-help`} role="status" className={problem ? "text-sm font-semibold text-foreground" : "text-sm text-muted-foreground"}>{problem || "Press Enter to add it."}</p>
+      </div>
     </div>
   );
 }
 
-function OtherMeaning({ word, meaning, sentences, done, onWrite }: { word: string; meaning: NonNullable<Term["otherMeanings"]>[number]; sentences: string[]; done: boolean; onWrite: (index: number, text: string) => void }) {
+function OtherMeaning({ word, meaning, sentences, done, onAdd, onRemove }: { word: string; meaning: NonNullable<Term["otherMeanings"]>[number]; sentences: string[]; done: boolean; onAdd: (text: string) => void; onRemove: (index: number) => void }) {
   const [open, setOpen] = useState(false);
   return (
     <li className="space-y-2">
       <p className="max-w-[66ch]">{meaning.definition}</p>
       <Examples items={meaning.examples} />
       {done ? null : open || sentences.length > 0
-        ? <SentenceBoxes word={word} sentences={sentences} onWrite={onWrite} />
+        ? <Sentences word={word} sentences={sentences} onAdd={onAdd} onRemove={onRemove} />
         : <Button variant="outline" size="sm" onClick={() => setOpen(true)}>Write a sentence with this meaning</Button>}
     </li>
   );
@@ -50,7 +87,7 @@ function OtherMeaning({ word, meaning, sentences, done, onWrite }: { word: strin
  * writing at least two for each.
  */
 export function LearnTheWordsFirst({ terms, instruction, sentencesKey }: PatternProps<"learn-the-words-first"> & PatternHooks) {
-  const { written, done = false, write, finish, again } = useSentences(sentencesKey);
+  const { written, done = false, add, remove, finish, again } = useSentences(sentencesKey);
   const sentencesFor = (id: string) => (Object.hasOwn(written, id) ? written[id] : []);
   const unfinished = terms.map(({ id, term }) => ({ id, term, left: sentencesLeft(sentencesFor(id)) })).filter(({ left }) => left > 0);
   return (
@@ -67,13 +104,13 @@ export function LearnTheWordsFirst({ terms, instruction, sentencesKey }: Pattern
               {note ? <p className="max-w-[66ch] whitespace-pre-line text-muted-foreground">{note}</p> : null}
               {image ? <div className="max-w-md"><CreditedImage image={image} /></div> : null}
               {explainedBelow ? <p className="max-w-[66ch] text-muted-foreground">The section below explains this more fully.</p> : null}
-              {done ? null : <SentenceBoxes word={term} atLeast={MIN_SENTENCES} sentences={sentencesFor(id)} onWrite={(index, text) => write(id, index, text)} />}
+              {done ? null : <Sentences word={term} sentences={sentencesFor(id)} onAdd={(text) => add(id, text)} onRemove={(index) => remove(id, index)} />}
             </dd>
             {otherMeanings.length > 0 ? (
               <dd className="space-y-3 border-l-2 border-border pl-4">
                 <p className="font-semibold">“{term}” can also mean something else</p>
                 <ol className="list-decimal space-y-4 pl-5">
-                  {otherMeanings.map((meaning) => <OtherMeaning key={meaning.id} word={term} meaning={meaning} done={done} sentences={sentencesFor(`${id}/${meaning.id}`)} onWrite={(index, text) => write(`${id}/${meaning.id}`, index, text)} />)}
+                  {otherMeanings.map((meaning) => <OtherMeaning key={meaning.id} word={term} meaning={meaning} done={done} sentences={sentencesFor(`${id}/${meaning.id}`)} onAdd={(text) => add(`${id}/${meaning.id}`, text)} onRemove={(index) => remove(`${id}/${meaning.id}`, index)} />)}
                 </ol>
               </dd>
             ) : null}
@@ -99,7 +136,7 @@ export function LearnTheWordsFirst({ terms, instruction, sentencesKey }: Pattern
             <Button disabled={unfinished.length > 0} onClick={finish}>I know these words</Button>
             {unfinished.length > 0 ? (
               <div className="text-sm text-muted-foreground">
-                <p>First write these. A sentence counts when it has at least three words.</p>
+                <p>Still to write:</p>
                 <ul className="list-disc pl-5">{unfinished.map(({ id, term, left }) => <li key={id}>{term}: {left === 1 ? "1 more sentence" : `${left} sentences`}</li>)}</ul>
               </div>
             ) : sentencesKey ? <p className="text-sm text-muted-foreground">Press it when you are satisfied. It erases your sentences, which nobody else can see.</p> : null}

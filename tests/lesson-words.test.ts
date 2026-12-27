@@ -5,7 +5,7 @@ import { cleanResponse, isEntryBlock } from "../src/content/teaching-patterns/re
 import { teachingPatternBlockSchema } from "../src/content/teaching-patterns/schema.ts";
 import { formsOf, lookUp } from "../src/lib/dictionary/open-wordnet.ts";
 import { buildMatcher, entryFromDefault, segmentText, type GlossaryEntry } from "../src/lib/glossary/logic.ts";
-import { parseSentences, sentencesLeft, withSentence } from "../src/lib/lessons/sentences.ts";
+import { addSentence, parseSentences, removeSentence, sentenceProblem, sentencesLeft } from "../src/lib/lessons/sentences.ts";
 import { addTerm, addTooltip, chosenWord, knownMeanings, lessonMeanings, lessonWords, planWords, withLessonWords, wordsNear, wordsPlace } from "../src/lib/lessons/words.ts";
 
 /** Words from a lesson go into the glossary, and have tooltips in lessons (2026-12-27). */
@@ -122,11 +122,11 @@ test("open dictionary: finds the meanings of a word, a phrase and a plural", asy
 
 test("sentences: as many as the student likes, for the student alone", () => {
   let now = parseSentences("");
-  now = withSentence(now, "root", 0, "One.");
-  now = withSentence(now, "root", 1, "Two.");
-  now = withSentence(now, "root/other", 0, "Three.");
-  assert.deepEqual(now, { written: { root: ["One.", "Two."], "root/other": ["Three."] } });
-  assert.deepEqual(withSentence(now, "root", 1, " ").written.root, ["One."]);
+  now = addSentence(now, "root", " Roots drink\nwater. ");
+  now = addSentence(now, "root", "Carrots are roots.");
+  now = addSentence(now, "root/other", "Find the root cause.");
+  assert.deepEqual(now, { written: { root: ["Roots drink water.", "Carrots are roots."], "root/other": ["Find the root cause."] } });
+  assert.deepEqual(removeSentence(now, "root", 0).written.root, ["Carrots are roots."]);
   assert.deepEqual(parseSentences('{"written":{"a":"x","b":["y"]}}'), { written: { b: ["y"] } });
   // Nothing in the component or its store can reach the site.
   for (const file of ["src/hooks/use-sentences.ts", "src/components/teaching-patterns/learn-the-words-first.tsx"]) {
@@ -138,10 +138,12 @@ test("sentences: as many as the student likes, for the student alone", () => {
 });
 
 test("sentences: every word needs two different ones", () => {
-  assert.equal(sentencesLeft([]), 2);
-  assert.equal(sentencesLeft(["x", "Two words", ""]), 2);
-  assert.equal(sentencesLeft(["Roots drink water.", "roots drink  water"]), 1);
-  assert.equal(sentencesLeft(["Roots drink water.", "", "The nuclei are small.", "One more of these."]), 0);
+  assert.deepEqual([[], ["a"], ["a", "b"], ["a", "b", "c"]].map(sentencesLeft), [2, 1, 0, 0]);
+  assert.match(sentenceProblem([], "Two words"), /three words/);
+  assert.match(sentenceProblem(["Roots drink water."], "roots drink  water"), /already/);
+  assert.equal(sentenceProblem(["Roots drink water."], "The nuclei are small."), "");
+  const now = { written: { root: ["Roots drink water."] } };
+  assert.equal(addSentence(now, "root", "Roots drink water!"), now);
   assert.match(readFileSync("src/components/teaching-patterns/learn-the-words-first.tsx", "utf8"), /disabled=\{unfinished\.length > 0\} onClick=\{finish\}/);
 });
 

@@ -2,7 +2,7 @@
 
 /** Keeps a student's sentences (sentences.ts) in the student's own browser. */
 import { useState, useSyncExternalStore } from "react";
-import { parseSentences, withSentence, type Sentences } from "@/lib/lessons/sentences.ts";
+import { addSentence, parseSentences, removeSentence, type Sentences } from "@/lib/lessons/sentences.ts";
 
 const NOTHING = "";
 /** What this page last read or wrote. Also what counts when the browser refuses to keep anything. */
@@ -54,7 +54,8 @@ export function useSentences(key: string | undefined) {
   const save = (next: Sentences) => (key ? writeRaw(key, JSON.stringify(next)) : setUnkept(JSON.stringify(next)));
   return {
     ...now,
-    write: (meaningId: string, index: number, text: string) => save(withSentence(now, meaningId, index, text)),
+    add: (meaningId: string, text: string) => save(addSentence(now, meaningId, text)),
+    remove: (meaningId: string, index: number) => save(removeSentence(now, meaningId, index)),
     /** Erases every sentence. */
     finish: () => save({ done: true, written: {} }),
     again: () => save({ written: {} }),
