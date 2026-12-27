@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
+import { TEACHING_PATTERNS } from "../src/content/teaching-patterns/schema.ts";
+import { patternExamples } from "../src/site/pattern-examples.ts";
 import { fileURLToPath } from "node:url";
 import { approvalOf, canDecide, metadataFor, metadataForRole, NEW_ROLES, roleChangeProblem } from "../src/lib/auth/approval-rules.ts";
 import { accountRole, parseAdministrator, parseRole } from "../src/lib/auth/roles.ts";
@@ -64,10 +66,15 @@ test("sign-ups: the action checks the Administrator role on the server before an
 });
 
 test("front page: visitors are shown titles and questions only, never lesson content", () => {
-  for (const file of ["front-page.tsx", "site.ts", "figures.tsx"]) {
+  for (const file of ["front-page.tsx", "site.ts", "figures.tsx", "pattern-examples.ts", "pattern-explorer.tsx"]) {
     const source = readFileSync(new URL(`../src/site/${file}`, import.meta.url), "utf8");
     assert.doesNotMatch(source, /from "@\/(content|lib\/(content|placement|glossary))/, file);
   }
+});
+
+test("front page: every Teaching Pattern has one example, under its real name", () => {
+  const names = Object.values(TEACHING_PATTERNS).map((pattern) => pattern.name).sort();
+  assert.deepEqual(patternExamples.map((example) => example.name).sort(), names);
 });
 
 test("roles: an Administrator is a reviewer with the exact extra key, and nothing else counts", () => {

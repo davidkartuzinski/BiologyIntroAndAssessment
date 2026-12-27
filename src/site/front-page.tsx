@@ -6,11 +6,12 @@ import { Button } from "@/components/ui/button";
 import { FRONT_PAGE_ONLY } from "@/lib/auth/preview";
 import { cn } from "@/lib/utils";
 import { SubjectFigure } from "@/site/figures";
-import { network, patterns, promotedLessons, site, subjects, type SubjectId } from "@/site/site";
+import { PatternExplorer } from "@/site/pattern-explorer";
+import { network, promotedLessons, site, subjects, type SubjectId } from "@/site/site";
 
 /*
  * The public front page. Visitors read this and nothing else, so it holds
- * titles, questions and one sample exercise written for this page. Never
+ * titles, questions and short examples written for this page. Never
  * import lesson content here.
  */
 
@@ -20,6 +21,21 @@ const RULE: Record<SubjectId, string> = { biology: "border-biology", mathematics
 const WIDTH = "mx-auto w-full max-w-[80rem] px-6 lg:px-18";
 const SECTION = `${WIDTH} py-14 lg:py-20`;
 const H2 = "font-heading text-3xl font-medium tracking-tight lg:text-5xl";
+
+const SECTIONS = [["#subjects", "Subjects"], ["#teaching-patterns", "Teaching Patterns"], ["#short-lessons", "Short lessons"], ["#lauren", "About"]];
+
+function FooterLinks({ title, links }: { title: string; links: string[][] }) {
+  return (
+    <nav aria-label={title}>
+      <h2 className="mb-1 font-sans text-sm font-semibold">{title}</h2>
+      <ul>
+        {links.map(([href, label]) => (
+          <li key={href}><a href={href} className="inline-flex min-h-11 items-center text-muted-foreground hover:text-primary hover:underline hover:underline-offset-4 lg:min-h-9">{label}</a></li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
 
 function ButterflyNote({ subject, name, children, className }: { subject: SubjectId; name: string; children: string; className: string }) {
   return (
@@ -37,7 +53,7 @@ export function FrontPage() {
       <header className={cn(WIDTH, "flex items-center justify-between gap-4 py-4 lg:py-6")}>
         <BrandLogo />
         <nav aria-label="Main" className="flex items-center gap-7">
-          {[["#subjects", "Subjects"], ["#teaching-patterns", "Teaching Patterns"], ["#short-lessons", "Short lessons"], ["#lauren", "About"]].map(([href, label]) => (
+          {SECTIONS.map(([href, label]) => (
             <a key={href} href={href} className="hidden min-h-11 items-center font-medium hover:text-primary lg:inline-flex">{label}</a>
           ))}
           <ThemeToggle />
@@ -105,32 +121,12 @@ export function FrontPage() {
         </section>
 
         <section id="teaching-patterns" className="scroll-mt-4 bg-surface-subtle">
-          <div className={cn(SECTION, "grid items-center gap-9 lg:grid-cols-2 lg:gap-18")}>
-            <div>
-              <h2 className={H2}>Do something with every idea</h2>
-              <p className="mt-4 mb-4 text-sm">
-                Lessons use Teaching Patterns from <a href="https://www.ellee.org" className="font-medium text-primary underline underline-offset-4">Ellee.org</a>. Each one is a way to work with an idea, instead of only reading about it.
-              </p>
-              <ul className="border-t border-border">
-                {patterns.map((pattern) => (
-                  <li key={pattern.name} className="border-b border-border py-3.5">
-                    <b className="font-serif text-lg font-medium">{pattern.name}</b>
-                    <br />
-                    <span className="text-sm text-muted-foreground">{pattern.summary}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="border-t-2 border-foreground bg-background px-5 py-6 lg:px-8 lg:py-7">
-              <p className="text-muted-foreground">Try one: <b className="text-foreground">What is false</b></p>
-              <p className="mt-1 mb-4 font-serif text-2xl font-medium">“If it moves, it must be alive.”</p>
-              <b>A student writes</b>
-              <p className="mb-5 bg-[repeating-linear-gradient(transparent_0_35px,var(--border)_35px_36px)] font-serif text-base leading-9 text-primary">
-                A river moves all day, but it isn’t alive. It has no cells, and it doesn’t reproduce.
-              </p>
-              <b className="text-feedback">A real person replies</b>
-              <p className="mt-1.5 bg-feedback-surface px-4 py-3 font-serif text-base text-feedback italic">Good example. Now find something alive that hardly seems to move.</p>
-            </div>
+          <div className={SECTION}>
+            <h2 className={H2}>Do something with every idea</h2>
+            <p className="mt-4 mb-8 max-w-[62ch] text-sm">
+              Lessons use Teaching Patterns from <a href="https://www.ellee.org" className="font-medium text-primary underline underline-offset-4">Ellee.org</a>. Each one is a way to work with an idea, instead of only reading about it. Choose one to see an example.
+            </p>
+            <PatternExplorer />
           </div>
         </section>
 
@@ -155,25 +151,42 @@ export function FrontPage() {
             {/* eslint-disable-next-line @next/next/no-img-element -- small, already sized local file */}
             <img src={site.logo.src} alt="" width={site.logo.width} height={site.logo.height} className="w-60 invert lg:w-[21rem]" />
             <div>
-              <h2 className={H2}>Inspired by Lauren</h2>
-              <p className="mt-4 max-w-[62ch] font-serif text-lg">
-                This website carries Lauren’s name because Lauren inspired it. What began as a place for one student to study is becoming a place where anyone can learn these subjects with modern methods from Ellee.org. The purpose is to understand them, not simply to pass tests.
-              </p>
+              <h2 className={H2}>This is Lauren’s study site</h2>
+              <div className="mt-4 max-w-[62ch] space-y-4 font-serif text-lg">
+                <p>Lauren decided to get busy and really learn new subjects. Now Lauren thinks you should too.</p>
+                <p>What began as one student’s place to study is becoming a place where anyone can learn, with modern methods from Ellee.org. The goal is to understand, not simply to pass tests.</p>
+              </div>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className={cn(WIDTH, "py-10 lg:py-14")}>
-        <p className="mb-5 font-serif text-xl font-medium">Learn here. Teach with Ellee. Find paid work.</p>
-        <ul className="grid gap-6 lg:grid-cols-3 lg:gap-12">
-          {network.map((place) => (
-            <li key={place.href}>
-              <a href={place.href} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4">{place.name}</a>
-              <p>{place.summary}</p>
-            </li>
-          ))}
-        </ul>
+      <footer className="border-t border-border text-sm">
+        <div className={cn(WIDTH, "grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_2fr] lg:gap-12 lg:py-16")}>
+          <div>
+            <BrandLogo />
+            <p className="mt-4 max-w-[28ch] text-muted-foreground">{site.description}</p>
+          </div>
+          <FooterLinks title="Explore" links={SECTIONS} />
+          {FRONT_PAGE_ONLY ? null : <FooterLinks title="Account" links={[["/sign-up", "Create an account"], ["/sign-in", "Sign in"]]} />}
+          <div className={FRONT_PAGE_ONLY ? "lg:col-span-2" : undefined}>
+            <h2 className="mb-2 font-sans text-sm font-semibold">Connected sites</h2>
+            <ul className="space-y-3">
+              {network.map((place) => (
+                <li key={place.href}>
+                  <a href={place.href} className="inline-flex min-h-8 items-center font-medium text-primary underline underline-offset-4">{place.name}</a>
+                  <p className="text-muted-foreground">{place.summary}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <div className="border-t border-border">
+          <div className={cn(WIDTH, "flex flex-wrap justify-between gap-x-10 gap-y-2 py-6 text-xs text-muted-foreground")}>
+            <p>© {site.copyright.year} {site.copyright.holder}. All rights reserved.</p>
+            <p>Material from other sources keeps its own licence.</p>
+          </div>
+        </div>
       </footer>
     </div>
   );
