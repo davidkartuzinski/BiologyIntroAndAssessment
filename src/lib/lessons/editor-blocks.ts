@@ -9,7 +9,8 @@
  *
  * Pure: it does not import the editor (tests/lesson-editor.test.ts runs both).
  */
-import type { WorkingBlock, WorkingSection } from "./working.ts";
+import { escapeText, linkAddress, mapFormatted, parseRichText, plainText, writeRichText, type Run } from "./rich-text.ts";
+import type { WorkingBlock, WorkingLesson, WorkingSection } from "./working.ts";
 
 export type EditorBlock = { id?: string; type: string; props?: Record<string, unknown>; content?: unknown; children?: EditorBlock[] };
 
@@ -38,20 +39,47 @@ export function textOf(content: unknown): string {
   return content.map((part: { text?: string; content?: unknown }) => part.text ?? textOf(part.content)).join("");
 }
 
+type Inline = { type?: string; text?: string; styles?: { bold?: boolean; italic?: boolean }; href?: string; content?: unknown };
+
+/** People paste "example.org" or an older http address. Anything else that is not a web page is not a link here. */
+function editorLink(href: string): string | null {
+  const address = href.trim().replace(/^http:\/\//i, "https://");
+  return linkAddress(/^[\w-]+(\.[\w-]+)+([/?#:]|$)/.test(address) ? `https://${address}` : address);
+}
+
+function runsOf(content: unknown, href?: string): Run[] {
+  if (typeof content === "string") return [{ text: content }];
+  if (!Array.isArray(content)) return [];
+  return content.flatMap((part: Inline): Run[] => {
+    if (part.type === "link") return runsOf(part.content, editorLink(part.href ?? "") ?? undefined);
+    return [{ text: part.text ?? "", bold: part.styles?.bold, italic: part.styles?.italic, href }];
+  });
+}
+
+/** Lesson text with its bold, italics and links, as the editor holds it. */
+function inlineOf(source: string): unknown {
+  const runs = parseRichText(source);
+  if (runs.every((run) => !run.bold && !run.italic && !run.href)) return runs.map((run) => run.text).join("");
+  return runs.map(({ text, bold, italic, href }) => {
+    const words = { type: "text", text, styles: { ...(bold ? { bold } : {}), ...(italic ? { italic } : {}) } };
+    return href ? { type: "link", href, content: [words] } : words;
+  });
+}
+
 export const cardBlock = ({ id, ...data }: WorkingBlock): EditorBlock => ({ id, type: "card", props: { data: JSON.stringify(data) } });
 export const cardData = (block: { id: string; props: { data: string } }): WorkingBlock => ({ type: "unknown", ...parseObject(block.props.data), id: block.id });
 
 function toEditorBlocks(block: WorkingBlock, previous?: WorkingBlock): EditorBlock[] {
   const { id, type, text, ...rest } = block;
-  const plain = typeof text === "string" && text.trim() !== "";
+  const hasText = typeof text === "string" && text.trim() !== "";
   switch (type) {
     case "heading":
     case "paragraph":
     case "quote":
-      return plain ? [{ id, type, props: { extra: extraOf(rest) }, content: text }] : [cardBlock(block)];
+      return hasText ? [{ id, type, props: { extra: extraOf(rest) }, content: inlineOf(text) }] : [cardBlock(block)];
     case "note": {
       const { tone = "info", ...others } = rest;
-      return plain ? [{ id, type, props: { tone, extra: extraOf(others) }, content: text }] : [cardBlock(block)];
+      return hasText ? [{ id, type, props: { tone, extra: extraOf(others) }, content: inlineOf(text) }] : [cardBlock(block)];
     }
     case "list": {
       const { items, ordered, intro, ...others } = rest;
@@ -62,8 +90,8 @@ function toEditorBlocks(block: WorkingBlock, previous?: WorkingBlock): EditorBlo
       const starts = !hasIntro && previous?.type === "list" && Boolean(previous.ordered) === Boolean(ordered);
       const extra = extraOf({ ...others, ...(hasIntro ? {} : { intro }), ...(starts ? { starts } : {}) });
       return [
-        ...(hasIntro ? [{ id, type: "listIntro", props: { extra }, content: intro }] : []),
-        ...items.map((item, index): EditorBlock => (index === 0 && !hasIntro ? { id, type: itemType, props: { extra }, content: item } : { type: itemType, content: item })),
+        ...(hasIntro ? [{ id, type: "listIntro", props: { extra }, content: inlineOf(intro) }] : []),
+        ...items.map((item, index): EditorBlock => (index === 0 && !hasIntro ? { id, type: itemType, props: { extra }, content: inlineOf(item) } : { type: itemType, content: inlineOf(item) })),
       ];
     }
     default:
@@ -71,10 +99,11 @@ function toEditorBlocks(block: WorkingBlock, previous?: WorkingBlock): EditorBlo
   }
 }
 
+/** The sections must hold formatted text. lessonToEditor sees to that. */
 export function sectionsToEditor(sections: WorkingSection[]): EditorBlock[] {
   return sections.flatMap((section, index) => [
     ...(index === 0 && section.id === UNTITLED_SECTION && !section.title ? [] : [{ id: section.id, type: "section", content: section.title }]),
-    ...section.overview.map((text) => ({ type: "overview", content: text })),
+    ...section.overview.map((text) => ({ type: "overview", content: inlineOf(text) })),
     ...section.blocks.flatMap((block, position) => toEditorBlocks(block, section.blocks[position - 1])),
   ]);
 }
@@ -98,7 +127,8 @@ export function editorToSections(blocks: EditorBlock[]): WorkingSection[] {
 
   for (const block of flat(blocks)) {
     const id = block.id ?? "";
-    const text = textOf(block.content);
+    // A section title is also a link in the list of contents, so it is plain.
+    const text = block.type === "section" ? textOf(block.content) : writeRichText(runsOf(block.content));
     const extra = parseObject(block.props?.extra);
     const isItem = block.type === "bulletListItem" || block.type === "numberedListItem";
     // Empty lines are how people leave space while writing. They are not part of the lesson.
@@ -134,4 +164,23 @@ export function editorToSections(blocks: EditorBlock[]): WorkingSection[] {
   }
   endIntro();
   return sections;
+}
+
+type LessonText = Pick<WorkingLesson, "sections" | "textFormat">;
+
+/** Inside the editor every lesson has formatted text, so a sign in an older lesson is marked as an ordinary one. */
+export function lessonToEditor({ sections, textFormat }: LessonText): EditorBlock[] {
+  return sectionsToEditor(textFormat ? sections : sections.map((section) => mapFormatted(section, escapeText)));
+}
+
+/** An older lesson stays as it was until someone uses bold, italics or a link in it. */
+export function editorToLesson(blocks: EditorBlock[], textFormat: LessonText["textFormat"]): LessonText {
+  const sections = editorToSections(blocks);
+  let formatted = Boolean(textFormat);
+  const plain = sections.map((section) =>
+    mapFormatted(section, (text) => {
+      formatted ||= parseRichText(text).some((run) => run.bold || run.italic || run.href);
+      return plainText(text);
+    }));
+  return formatted ? { sections, textFormat: "markdown" } : { sections: plain };
 }

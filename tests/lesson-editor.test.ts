@@ -3,13 +3,14 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { BlockNoteEditor, createBlockSpec } from "@blocknote/core";
 import { PATTERN_SLUGS, TEACHING_PATTERNS } from "../src/content/teaching-patterns/schema.ts";
-import { editorToSections, sectionsToEditor, UNTITLED_SECTION, type EditorBlock } from "../src/lib/lessons/editor-blocks.ts";
+import { editorToLesson, editorToSections, lessonToEditor, UNTITLED_SECTION, type EditorBlock } from "../src/lib/lessons/editor-blocks.ts";
 import { cardConfig, lessonEditorSchema } from "../src/lib/lessons/editor-schema.ts";
 import { sectionLevel, smallText, tidyMarkdown } from "../src/lib/lessons/editor-paste.ts";
 import { emptyBlock, youTubeUrl } from "../src/lib/lessons/form-schema.ts";
 import { checkLesson, type LessonFile } from "../src/lib/lessons/format.ts";
 import { contentHash } from "../src/lib/lessons/hash.ts";
 import { imageSrc, isImageId, uploadedImageUrl } from "../src/lib/lessons/images.ts";
+import { brokenLinks, escapeText, mapFormatted, parseRichText, plainText, writeRichText } from "../src/lib/lessons/rich-text.ts";
 import { describeProblems, finishLesson, newLesson, slugFrom, toWorking, workingLessonSchema, type WorkingLesson } from "../src/lib/lessons/working.ts";
 
 /** The lesson editor (2026-12-27): lessons stay lesson/v1, and opening one in the editor loses nothing. */
@@ -25,24 +26,28 @@ const lessonOf = (raw: unknown): LessonFile => {
 const sample = () => lessonOf(JSON.parse(readFileSync("guides/sample-lesson.json", "utf8")));
 
 /** Opens the sections in the real editor and reads them back, as the page does. */
-function throughEditor(sections: WorkingLesson["sections"]): WorkingLesson["sections"] {
-  const editor = BlockNoteEditor.create({ schema, initialContent: sectionsToEditor(sections) as never });
-  return editorToSections(editor.document as unknown as EditorBlock[]);
+function lessonThroughEditor(lesson: Pick<WorkingLesson, "sections" | "textFormat">) {
+  const editor = BlockNoteEditor.create({ schema, initialContent: lessonToEditor(lesson) as never });
+  return editorToLesson(editor.document as unknown as EditorBlock[], lesson.textFormat);
 }
+const throughEditor = (sections: WorkingLesson["sections"]) => lessonThroughEditor({ sections }).sections;
 
 function assertUnchanged(lesson: LessonFile) {
   const working = workingLessonSchema.parse(JSON.parse(JSON.stringify(toWorking(lesson))));
-  const back = lessonOf(finishLesson({ ...working, sections: throughEditor(working.sections) }, lesson.version));
+  const back = lessonOf(finishLesson({ ...working, ...lessonThroughEditor(working) }, lesson.version));
   assert.deepEqual(back, lesson);
   assert.equal(contentHash(back), contentHash(lesson));
 }
 
 /** Every kind of block, with every optional field in use. */
-function fullLesson(): LessonFile {
+function fullLesson(textFormat?: "markdown"): LessonFile {
   const credit = { title: "A leaf", author: "A. Person", sourceUrl: "https://example.org/leaf", licence: "CC BY 4.0" };
   const text = { sourceIds: ["book"] };
+  const { textFormat: _format, ...base } = sample();
+  void _format;
   return lessonOf({
-    ...sample(),
+    ...base,
+    ...(textFormat ? { textFormat } : {}),
     version: 7,
     sources: [{ id: "book", title: "A book", creator: "Someone", where: "Page 3" }],
     sections: [
@@ -89,7 +94,10 @@ test("editor: the sample lesson opens and saves back with nothing lost, answers 
   assertUnchanged(lesson);
 });
 
-test("editor: every kind of block and every Teaching Pattern survives the editor", () => assertUnchanged(fullLesson()));
+test("editor: every kind of block and every Teaching Pattern survives the editor", () => {
+  assertUnchanged(fullLesson());
+  assertUnchanged(fullLesson("markdown"));
+});
 
 test("editor: a kind of block it does not know is kept as it is", () => {
   const sections = [{ id: "s", title: "S", overview: ["o"], blocks: [{ id: "x", type: "simulation", settings: { speed: 2 } }, { id: "y", type: "paragraph", text: 5 }] }];
@@ -194,4 +202,62 @@ test("pictures and unfinished lessons: nobody gets in without the right account"
   assert.match(sql, /revoke all on public\.lesson_working_copies from anon, authenticated/);
   assert.match(sql, /'lesson-images', 'lesson-images', false/);
   assert.doesNotMatch(sql, /create policy/i);
+});
+
+const HOMO = "The human, *Homo sapiens*, is **not** a [great *ape*](https://example.org/a_(b)?c=1) by accident.";
+
+test("text: italics, bold and links are read, and signs without a partner are only signs", () => {
+  assert.deepEqual(parseRichText("a *b* **c** ***d*** [e *f*](https://x.org)"), [
+    { text: "a " }, { text: "b", italic: true }, { text: " " }, { text: "c", bold: true }, { text: " " }, { text: "d", bold: true, italic: true }, { text: " " },
+    { text: "e ", href: "https://x.org" }, { text: "f", italic: true, href: "https://x.org" },
+  ]);
+  for (const plain of ["3 * 4 * 5", "a* b", "****", "[1]", "see [a](b", "_no_", "C:\\folder"]) assert.deepEqual(parseRichText(plain), [{ text: plain }], plain);
+  assert.equal(plainText("3 \\* 4, \\[1\\]"), "3 * 4, [1]");
+});
+
+test("text: only https links are followed", () => {
+  for (const link of ["[x](javascript:alert(1))", "[x](http://example.org)", "[x](data:text/html,1)", '[x](https://a.org/"onclick)', "[x](//a.org)"]) {
+    assert.ok(parseRichText(link).every((run) => !run.href), link);
+    assert.equal(brokenLinks(link).length, 1, link);
+  }
+  const lesson = { ...sample(), sections: sample().sections.map((section) => ({ ...section, overview: ["[x](http://example.org)"] })) };
+  const checked = checkLesson(lesson);
+  assert.ok(!checked.ok && checked.issues.some((issue) => issue.path === "sections[0].overview[0]" && /https/.test(issue.message)));
+  assert.ok(checkLesson({ ...lesson, textFormat: undefined }).ok, "an older lesson shows it as typed, as before");
+});
+
+test("text: whatever is written can be read back the same", () => {
+  const parts = ["a", "b", "*", "**", "\\", "[", "]", "(", ")", " ", "\n", "é", "[x](https://e.org/a)"];
+  const looks = (source: string) => parseRichText(source).flatMap((run) => [...run.text].filter((letter) => letter.trim()).map((letter) => [letter, Boolean(run.bold), Boolean(run.italic), run.href]));
+  let seed = 7;
+  for (let round = 0; round < 5000; round += 1) {
+    const source = Array.from({ length: 10 }, () => parts[(seed = (seed * 1103515245 + 12345) % 2147483648) % parts.length]).join("");
+    const written = writeRichText(parseRichText(source));
+    assert.deepEqual(looks(written), looks(source), JSON.stringify(source));
+    assert.equal(writeRichText(parseRichText(written)), written);
+    assert.equal(plainText(escapeText(source)), source);
+  }
+});
+
+test("editor: italics, bold and links survive in every kind of text", () => {
+  const lesson = fullLesson("markdown");
+  const rich = { ...lesson, sections: lesson.sections.map((section) => mapFormatted(section, () => writeRichText(parseRichText(HOMO)))) };
+  assertUnchanged(lessonOf(rich));
+});
+
+test("editor: an older lesson keeps its stars, and changes format only when someone formats something", () => {
+  const sections = [{ id: "s", title: "S", overview: ["2 *x* y"], blocks: [{ id: "p", type: "paragraph", sourceIds: [], text: "a **b** [c](https://d.org) \\*" }, { id: "t", type: "table", headers: ["*h*"], rows: [["*c*"]], numericColumns: [], sourceIds: [] }] }];
+  assert.deepEqual(lessonThroughEditor({ sections }), { sections });
+  const blocks = lessonToEditor({ sections });
+  const formatted = editorToLesson([...blocks, { id: "n", type: "paragraph", content: [{ type: "text", text: "Homo sapiens", styles: { italic: true } }] }], undefined);
+  assert.equal(formatted.textFormat, "markdown");
+  assert.equal(formatted.sections[0].blocks.at(-1)?.text, "*Homo sapiens*");
+  assert.equal(plainText(formatted.sections[0].overview[0]), "2 *x* y", "its old stars are still stars");
+});
+
+test("editor: a link typed without https is repaired, and an unsafe one becomes text", () => {
+  const link = (href: string) => editorToSections([{ id: "p", type: "paragraph", content: [{ type: "link", href, content: [{ type: "text", text: "x", styles: {} }] }] }])[0].blocks[0].text;
+  assert.equal(link("example.org/a"), "[x](https://example.org/a)");
+  assert.equal(link("http://example.org"), "[x](https://example.org)");
+  for (const bad of ["javascript:alert(1)", "mailto:a@example.org", ""]) assert.equal(link(bad), "x");
 });

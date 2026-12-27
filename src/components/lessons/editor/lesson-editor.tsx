@@ -5,7 +5,7 @@ import "./lesson-editor.css";
 
 import { en } from "@blocknote/core/locales";
 import { BlockNoteView } from "@blocknote/mantine";
-import { BlockTypeSelect, FormattingToolbar, FormattingToolbarController, useCreateBlockNote } from "@blocknote/react";
+import { BasicTextStyleButton, BlockTypeSelect, CreateLinkButton, FormattingToolbar, FormattingToolbarController, useCreateBlockNote } from "@blocknote/react";
 import { Heading, Info, List, ListOrdered, Pilcrow, Quote, SquareSplitVertical } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { finishLessonAction, saveWorkingAction, type SaveResult } from "@/app/study/lesson-editor-actions";
@@ -17,7 +17,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { cardData, editorToSections, sectionsToEditor, type EditorBlock } from "@/lib/lessons/editor-blocks";
+import { cardData, editorToLesson, lessonToEditor, type EditorBlock } from "@/lib/lessons/editor-blocks";
 import { tidyHtml, tidyMarkdown } from "@/lib/lessons/editor-paste";
 import type { LessonEditor as Editor } from "@/lib/lessons/editor-schema";
 import { blockSchema, lessonSchema } from "@/lib/lessons/form-schema";
@@ -48,9 +48,16 @@ const TURN_INTO = [
   { type: "quote", name: "Quote", icon: Quote },
   { type: "note", name: "Note", icon: Info },
 ];
-const TurnInto = () => <FormattingToolbar><BlockTypeSelect items={TURN_INTO as never} /></FormattingToolbar>;
+const TextToolbar = () => (
+  <FormattingToolbar>
+    <BlockTypeSelect items={TURN_INTO as never} />
+    <BasicTextStyleButton basicTextStyle="bold" />
+    <BasicTextStyleButton basicTextStyle="italic" />
+    <CreateLinkButton />
+  </FormattingToolbar>
+);
 
-type Details = Omit<WorkingLesson, "sections">;
+type Details = Omit<WorkingLesson, "sections" | "textFormat">;
 type Status = { kind: "clean" | "waiting" | "saving" | "saved" } | { kind: "error"; message: string; changedElsewhere?: boolean };
 
 const watchTheme = (changed: () => void) => {
@@ -142,7 +149,7 @@ function handlePaste(editor: Editor, event: ClipboardEvent, tell: (message: stri
   if (html) {
     const tidy = tidyHtml(html);
     editor.pasteHTML(tidy.html);
-    tell(tidy.leftOut.length > 0 ? `Pasted as plain text and headings. Left out: ${tidy.leftOut.join(", ")}.` : "");
+    tell(tidy.leftOut.length > 0 ? `Pasted. Left out: ${tidy.leftOut.join(", ")}.` : "");
     return true;
   }
   if (data.files.length > 0) {
@@ -150,7 +157,7 @@ function handlePaste(editor: Editor, event: ClipboardEvent, tell: (message: stri
     return true;
   }
   const text = data.getData("text/plain");
-  if (!/^#{1,6}\s/m.test(text)) return undefined;
+  if (!/^#{1,6}\s|\*\*\S/m.test(text)) return undefined;
   editor.pasteMarkdown(tidyMarkdown(text));
   return true;
 }
@@ -186,7 +193,7 @@ function CardSheet({ block, choices, onDone, onCancel }: { block: WorkingBlock; 
 const DETAIL_FIELDS = ["summary", "objectives", "estimatedMinutes", "syllabusRefs", "sources"];
 
 export default function LessonEditor({ open }: { open: OpenLesson }) {
-  const { sections, ...rest } = open.lesson;
+  const { sections, textFormat, ...rest } = open.lesson;
   const [details, setDetails] = useState<Details>(rest);
   const titleId = useId();
   const detailsPart = useRef<HTMLDetailsElement>(null);
@@ -199,13 +206,13 @@ export default function LessonEditor({ open }: { open: OpenLesson }) {
 
   const editor: Editor = useCreateBlockNote({
     schema: editorSchema,
-    initialContent: sections.length > 0 ? (sectionsToEditor(sections) as never) : [{ type: "section" }, { type: "overview" }, { type: "paragraph" }],
+    initialContent: sections.length > 0 ? (lessonToEditor(open.lesson) as never) : [{ type: "section" }, { type: "overview" }, { type: "paragraph" }],
     dictionary: { ...en, placeholders: PLACEHOLDERS },
     pasteHandler: ({ event, editor: target, defaultPasteHandler }) => handlePaste(target as unknown as Editor, event, setNotice) ?? defaultPasteHandler(),
   });
 
   const latestDetails = useRef(details);
-  const read = useCallback((): WorkingLesson => ({ ...latestDetails.current, sections: editorToSections(editor.document as unknown as EditorBlock[]) }), [editor]);
+  const read = useCallback((): WorkingLesson => ({ ...latestDetails.current, ...editorToLesson(editor.document as unknown as EditorBlock[], textFormat) }), [editor, textFormat]);
   const { status, changed, flush, revision } = useSaving(open, read);
 
   const changeDetails = (change: Partial<Details> | Record<string, unknown>, replace = false) => {
@@ -298,9 +305,9 @@ export default function LessonEditor({ open }: { open: OpenLesson }) {
           </div>
         ) : null}
 
-        <BlockNoteView className="lesson-editor" editor={editor} theme={theme} onChange={changed} slashMenu={false} formattingToolbar={false} linkToolbar={false} filePanel={false} tableHandles={false} emojiPicker={false} comments={false} attributionTooltip={false}>
+        <BlockNoteView className="lesson-editor" editor={editor} theme={theme} onChange={changed} slashMenu={false} formattingToolbar={false} filePanel={false} tableHandles={false} emojiPicker={false} comments={false} attributionTooltip={false}>
           <SlashMenu editor={editor} openNew={openNew} />
-          <FormattingToolbarController formattingToolbar={TurnInto} />
+          <FormattingToolbarController formattingToolbar={TextToolbar} />
         </BlockNoteView>
         {status.kind === "clean" ? null : (
           <DiscardButton

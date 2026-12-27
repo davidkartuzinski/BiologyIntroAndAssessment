@@ -173,6 +173,7 @@ export function TableForm({ value, onChange }: { value: Values; onChange: (value
         <label htmlFor={id} className="block font-semibold">Title above the table (optional)</label>
         <Input id={id} value={String(value.caption ?? "")} onChange={(event) => { const { caption: _old, ...rest } = value; void _old; onChange(event.target.value ? { ...rest, caption: event.target.value } : rest); }} />
       </div>
+      <p className="text-muted-foreground">Stars make *italics* and **bold**.</p>
       <div className="overflow-x-auto">
         <table>
           <thead>

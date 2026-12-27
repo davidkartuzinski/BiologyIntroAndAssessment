@@ -92,7 +92,7 @@ export function ChoiceField({ legend, name, options, value, onChange }: { legend
   );
 }
 
-export function CreditedImage({ image, caption }: { image: z.infer<typeof imageSchema>; caption?: string }) {
+export function CreditedImage({ image, caption }: { image: z.infer<typeof imageSchema>; caption?: React.ReactNode }) {
   const { title, author, sourceUrl, licence } = image.credit;
   return (
     <figure className="space-y-2">

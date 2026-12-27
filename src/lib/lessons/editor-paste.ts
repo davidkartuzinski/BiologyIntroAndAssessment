@@ -43,11 +43,13 @@ export function tidyHtml(html: string): { html: string; leftOut: string[] } {
   for (const kind of ["sub", "sup"] as const) for (const element of page.querySelectorAll(kind)) element.replaceWith(smallText(element.textContent ?? "", kind));
 
   const count = (number: number, one: string, many: string) => (number === 0 ? [] : [number === 1 ? one : `${number} ${many}`]);
-  const links = [...page.querySelectorAll("a[href]")].filter((link) => link.textContent?.trim());
   const pictures = page.querySelectorAll("img");
-  const styled = page.querySelector('strong, em, i, u, b:not([style*="font-weight:normal"]), [style*="font-weight:700"], [style*="font-weight:bold"], [style*="font-style:italic"]');
-  const leftOut = [...(documentTitle ? [`the document’s own title (“${documentTitle.textContent?.trim()}”)`] : []), ...count(pictures.length, "one picture", "pictures"), ...count(links.length, "one link", "links"), ...(styled ? ["bold and italics"] : [])];
-  for (const link of page.querySelectorAll("a")) link.replaceWith(...link.childNodes);
+  const leftOut = [...(documentTitle ? [`the document’s own title (“${documentTitle.textContent?.trim()}”)`] : []), ...count(pictures.length, "one picture", "pictures")];
+  // Google Docs wraps everything in a <b> that is not bold.
+  for (const wrapper of page.querySelectorAll('b[style*="font-weight:normal"]')) wrapper.replaceWith(...wrapper.childNodes);
+  // A title is already bold, and links inside the document or the site it came from lead nowhere.
+  for (const styled of page.querySelectorAll("h1 :is(b, strong, em, i, a, span), h2 :is(b, strong)")) styled.replaceWith(...styled.childNodes);
+  for (const link of page.querySelectorAll("a")) if (!/^https?:\/\//i.test(link.getAttribute("href") ?? "") || link.querySelector("img")) link.replaceWith(...link.childNodes);
   for (const picture of pictures) picture.remove();
   return { html: page.body.innerHTML, leftOut };
 }

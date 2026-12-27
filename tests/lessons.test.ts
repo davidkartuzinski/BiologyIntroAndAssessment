@@ -94,10 +94,12 @@ test("lesson: every graded question needs an answer for the grader", () => {
 });
 
 test("lesson: Live Coach guidance is optional, and lessons saved without it keep their hash", () => {
-  // The sample as it was before coaching existed, and the hash it was saved with.
+  // The sample as it was before coaching and italics existed, and the hash it was saved with.
   const before = sample();
   before.sections[1].blocks.pop();
   delete before.private.coaching;
+  delete before.textFormat;
+  before.sections[0].blocks[1].text = before.sections[0].blocks[1].text.replaceAll("*", "");
   assert.equal(contentHash(lessonOf(before)), "4b3589b87c14835f2ed61ef4f46a52428d5928f69407f24a198fb3c13ff10ef4");
 });
 

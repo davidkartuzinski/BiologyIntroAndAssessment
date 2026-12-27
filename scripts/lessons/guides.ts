@@ -65,7 +65,7 @@ ${json({ id: "order-the-method", type: "teaching-pattern", pattern: "sequence-it
 
 - \`id\` is unique in the lesson: lowercase words joined by hyphens. IDs inside props follow the same style.
 - \`pattern\` is the ID shown under each heading.
-- Props are plain text. HTML and Markdown are shown as typed, not formatted.
+- Props are plain text, also in a lesson with \`textFormat\`. HTML and Markdown are shown as typed, not formatted.
 - Unknown props are refused.
 - **Everything in props reaches the learner's browser.** Never put the answer to a graded question there.
 - To have a teacher grade the answer, add \`"question": { "id": "biology-diffusion-q3", "version": 1 }\` beside \`props\`, and put the answer in the lesson's \`private.marking\`. This works only where a pattern says "Can be graded: yes".
@@ -140,7 +140,7 @@ Think of a textbook chapter, with videos, Teaching Patterns and real-world exerc
 - Include a video or image only if you have opened the link and checked that it fits. Never guess a link.
 - Write in your own words. Copy text only when its licence allows it, and name the source and licence in \`sources\`.
 - State real hazards in \`safety\`, and say in \`supervision\` when an adult must be there. Never suggest exercises with open flames, mains electricity, harmful chemicals, blood or growing microbes at home.
-- All text is plain. HTML and Markdown are shown as typed, not formatted.
+- Lesson text can hold italics, bold and links. See "Italics, bold and links". Everything else is plain: HTML and other Markdown are shown as typed.
 - IDs are lowercase words joined by hyphens, such as \`cell-membrane\`. Section and block IDs share one list, so none may repeat within a lesson.
 - Never include a person's name or any detail about a learner.
 
@@ -150,6 +150,7 @@ Think of a textbook chapter, with videos, Teaching Patterns and real-world exerc
 - \`subject\`: such as \`biology\` or \`mathematics\`
 - \`id\`: names the lesson, and never changes
 - \`version\`: starts at 1. Raise it whenever anything in the lesson changes.
+- \`textFormat\` (optional): \`"markdown"\`, to use italics, bold and links
 - \`title\`, \`summary\`
 - \`objectives\`: 1 to 10 things the learner will be able to do
 - \`syllabusRefs\` (optional): section numbers such as \`"3.1"\`
@@ -183,6 +184,21 @@ Every block has an \`id\` and a \`type\`.
 | \`teaching-pattern\` | \`pattern\`, \`props\`, optional \`question\`. See \`teachingpatterns.md\`. |
 
 Text blocks (the first seven) and images can also have \`sourceIds\`, a list of IDs from \`sources\`. The site shows those sources under the block.
+
+## Italics, bold and links
+
+Put \`"textFormat": "markdown"\` at the top of the lesson, beside \`format\`. Without it, the signs below are shown as typed.
+
+| Write | To get |
+| --- | --- |
+| \`*Homo sapiens*\` | italics. Use them for every scientific species name, the first letter of the genus in capitals. |
+| \`**net** movement\` | bold. Use it rarely, for a word the learner must not miss. |
+| \`[NHS advice](https://www.nhs.uk)\` | a link. It must start with \`https://\`, and you must have opened the page. |
+| \`3 \\\\* 4\` | a star that is only a star, as it looks inside JSON |
+
+- They work in: \`overview\`, the \`text\` of every block above, list \`items\` and \`intro\`, table \`caption\`, \`headers\` and \`rows\`, and an image \`caption\`.
+- They do not work in: titles, \`summary\`, \`objectives\`, \`vocabulary\`, questions, exercises, videos, \`private\` and Teaching Pattern props. Write plain text there.
+- Do not use underscores, headings, lists, tables, code or any other Markdown inside text. Use the block for it.
 
 ## Graded questions
 
@@ -228,6 +244,7 @@ ${json(JSON.parse(read("sample-lesson-plan.json")))}
 
 ## Before you answer, check
 
+- If any text uses \`*\` or a link, the lesson has \`"textFormat": "markdown"\`.
 - The JSON is valid and has no fields that are not described here.
 - Every section has an overview.
 - Every graded question has its answer in \`private.marking\`, with the same ID and version.

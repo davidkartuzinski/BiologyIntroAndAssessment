@@ -206,7 +206,7 @@ Decisions made by the project owner. Check here before asking again.
 - **Format:** a lesson stays a `lesson/v1` file. Text is edited in place. Everything else is a card that holds its block unchanged, so a lesson from the API opens and saves back with the same content, answers and coach guidance.
 - **Unfinished lessons:** `lesson_working_copies` (migration 0018), saved as the Administrator types. "Check and save version" runs the full check and adds a normal version. Two windows cannot save over each other.
 - **Uploaded pictures:** private bucket `lesson-images`. The site checks for an approved account on every view. The browser makes a picture smaller before sending it, which also removes where it was taken.
-- **Not possible in the format yet:** bold, italics and links inside text. The editor says so when they are left out of pasted text.
+- **Italics, bold and links:** a lesson with `"textFormat": "markdown"` may use `*italic*`, `**bold**` and `[words](https://address)` in its text (`src/lib/lessons/rich-text.ts`). Lessons without it show those signs as typed, so older ones look the same and keep their hash. Titles, words, questions and Teaching Patterns are still plain.
 - **Apply migration 0018 before deploying the code that uses it.**
 
 ## Published lessons and saved work (2026-12-27)

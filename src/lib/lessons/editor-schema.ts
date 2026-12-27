@@ -1,9 +1,10 @@
 /**
  * The kinds of block the lesson editor knows, built on BlockNote.
- * lesson/v1 text is plain, so there are no bold, colour or link styles here.
+ * Lesson text can be bold or italic and can hold links (rich-text.ts), so there are no other styles here.
  * The card is drawn by React, so the component passes in its own drawing.
  */
-import { BlockNoteSchema, createBlockSpec, createExtension, defaultBlockSpecs, type BlockSpec, type PropSchema } from "@blocknote/core";
+import { BlockNoteSchema, createBlockSpec, createExtension, defaultBlockSpecs, defaultStyleSpecs, type BlockSpec, type PropSchema } from "@blocknote/core";
+import { escapeText } from "./rich-text.ts";
 
 const extra = { extra: { default: "" } } as const;
 
@@ -41,7 +42,7 @@ export const cardConfig = { type: "card", propSchema: { data: { default: "{}" } 
 
 /** A table copied from a document. Its first row becomes the headers. */
 export function tableData(element: HTMLElement): string | null {
-  const rows = [...element.querySelectorAll("tr")].map((row) => [...row.querySelectorAll("th, td")].map((cell) => (cell.textContent ?? "").replace(/\s+/g, " ").trim()));
+  const rows = [...element.querySelectorAll("tr")].map((row) => [...row.querySelectorAll("th, td")].map((cell) => escapeText((cell.textContent ?? "").replace(/\s+/g, " ").trim())));
   const width = Math.max(0, ...rows.map((row) => row.length));
   if (width === 0) return null;
   const [headers, ...body] = rows.map((row) => [...row, ...Array<string>(width - row.length).fill("")]);
@@ -70,7 +71,7 @@ export function lessonEditorSchema(card: CardSpec) {
       note: note(),
       card,
     },
-    styleSpecs: {},
+    styleSpecs: { bold: defaultStyleSpecs.bold, italic: defaultStyleSpecs.italic },
   });
 }
 

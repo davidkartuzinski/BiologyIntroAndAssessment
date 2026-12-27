@@ -25,6 +25,11 @@
       "maximum": 100000,
       "description": "Start at 1. Raise it whenever anything in the lesson changes."
     },
+    "textFormat": {
+      "description": "Add this to use *italic*, **bold** and [links](https://address) in lesson text.",
+      "type": "string",
+      "const": "markdown"
+    },
     "title": {
       "type": "string",
       "minLength": 1,
