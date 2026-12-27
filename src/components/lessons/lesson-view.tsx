@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ContentBlocks } from "@/components/content/blocks";
+import { CoachGuidance } from "@/components/lessons/coach-guidance";
 import { LessonArticle, LessonQuestion, LessonVideo, RealWorldExercise } from "@/components/lessons/lesson-blocks";
 import { SavedBlock } from "@/components/lessons/saved-block";
 import { WithContents } from "@/components/lessons/section-contents";
@@ -92,7 +93,7 @@ export function LessonView({ lesson: shown, teacher = { marking: [] }, entries }
     resources: [],
     practicals: [],
   };
-  const { teacherNotes, marking } = lesson.private;
+  const { teacherNotes, marking, coaching = [] } = lesson.private;
   return (
     <>
       <WithContents items={lesson.sections.map((section) => ({ id: section.id, text: section.title }))}>
@@ -109,7 +110,7 @@ export function LessonView({ lesson: shown, teacher = { marking: [] }, entries }
           {section.blocks.map((block) => <LessonBlockView key={block.id} block={block} source={source} sources={lesson.sources} saving={saving} />)}
         </section>
       ))}
-      {teacherNotes || marking.length > 0 ? (
+      {teacherNotes || marking.length > 0 || coaching.length > 0 ? (
         <TeacherOnly>
           {teacherNotes ? <p className="whitespace-pre-line">{teacherNotes}</p> : null}
           {marking.map((entry) => (
@@ -126,6 +127,7 @@ export function LessonView({ lesson: shown, teacher = { marking: [] }, entries }
               ) : null}
             </div>
           ))}
+          {coaching.map((entry) => <CoachGuidance key={entry.blockId} entry={entry} />)}
         </TeacherOnly>
       ) : null}
     </>

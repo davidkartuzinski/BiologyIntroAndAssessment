@@ -8,7 +8,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { textBlockSchemas } from "../../content/schema.ts";
-import { httpsUrl, imageSchema, patternQuestionSchema, teachingPatternBlockSchema } from "../../content/teaching-patterns/schema.ts";
+import { hasLiveCoach, httpsUrl, imageSchema, patternQuestionSchema, teachingPatternBlockSchema } from "../../content/teaching-patterns/schema.ts";
 
 export const LESSON_FORMAT = "lesson/v1";
 export const LESSON_PLAN_FORMAT = "lesson-plan/v1";
@@ -80,6 +80,17 @@ const lessonSectionFileSchema = z.strictObject({
   blocks: z.array(lessonBlockSchema).min(1).max(100).describe("The section, in reading order."),
 });
 
+/**
+ * What a Live Coach is told: the person outside the site who listens to the
+ * learner. It can give answers away, so it sits in "private", never in props.
+ */
+const coachingSchema = z.strictObject({
+  blockId: slug.describe("ID of an explain-it-to-someone or perform-and-report block in this lesson."),
+  simpleExplanation: z.array(text).min(1).max(8).describe("The topic for a coach who knows nothing about it, one paragraph per entry."),
+  expertExplanation: z.array(text).min(1).max(8).describe("The topic for a coach who already knows it well, one paragraph per entry."),
+  listenFor: z.array(line).min(1).max(8).describe("Signs that the learner understands."),
+});
+
 export const lessonFileSchema = z.strictObject({
   format: z.literal(LESSON_FORMAT),
   subject: slug.describe("Subject ID, e.g. biology or mathematics."),
@@ -104,6 +115,8 @@ export const lessonFileSchema = z.strictObject({
         .array(z.strictObject({ questionId: slug, questionVersion: z.number().int().positive(), modelAnswer: text, keyPoints: z.array(text).min(1).max(20), misconceptions: z.array(text).max(20).default([]) }))
         .max(100)
         .default([]),
+      // No default: an empty list would change the hash of lessons saved before this existed, so resending one would be refused.
+      coaching: z.array(coachingSchema).max(50).optional().describe("Guidance for the person outside the site who listens to the learner. One entry for each block that has one."),
     })
     .default({ marking: [] })
     .describe("Teacher only. Never sent to the learner. Every graded question needs its answer here."),
@@ -189,6 +202,14 @@ export function checkLesson(raw: unknown): Checked<LessonFile> {
   }
   lesson.private.marking.forEach((entry, index) => {
     if (!questions.some((question) => question.id === entry.questionId)) issues.push({ path: `private.marking[${index}].questionId`, message: `No block has the question "${entry.questionId}"` });
+  });
+  const coaching = lesson.private.coaching ?? [];
+  issues.push(...duplicateIssues(coaching.map((entry, index) => ({ id: entry.blockId, path: `private.coaching[${index}].blockId` })), "coaching entry for"));
+  coaching.forEach((entry, index) => {
+    const block = blocks.find((candidate) => candidate.block.id === entry.blockId)?.block;
+    const path = `private.coaching[${index}].blockId`;
+    if (!block) issues.push({ path, message: `The lesson has no block "${entry.blockId}"` });
+    else if (block.type !== "teaching-pattern" || !hasLiveCoach(block.pattern)) issues.push({ path, message: `Block "${entry.blockId}" has no coach. Only explain-it-to-someone and perform-and-report do.` });
   });
   return issues.length > 0 ? { ok: false, issues } : { ok: true, value: lesson };
 }

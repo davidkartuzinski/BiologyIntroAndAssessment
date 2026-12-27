@@ -26,6 +26,8 @@ Add a block to a section's `blocks`:
 - **Everything in props reaches the learner's browser.** Never put the answer to a graded question there.
 - To have a teacher grade the answer, add `"question": { "id": "biology-diffusion-q3", "version": 1 }` beside `props`, and put the answer in the lesson's `private.marking`. This works only where a pattern says "Can be graded: yes".
 
+- Two patterns involve a **Live Coach**: a parent, friend or anyone else the learner explains or shows something to. They are marked "Live Coach: yes". Write the coach's guidance in the lesson's `private.coaching`, never in props. `lesson-instructions.md` explains how.
+
 ## Using a pattern in React
 
 ```tsx
@@ -423,6 +425,7 @@ Example props:
 - Pattern ID: `explain-it-to-someone`
 - Component: `ExplainItToSomeone`
 - Can be graded: yes
+- Live Coach: yes. Add an entry to `private.coaching` for this block.
 
 The learner explains a topic to someone who has not met it. **Use it when:** Checking real understanding after teaching.
 
@@ -457,6 +460,7 @@ Example props:
 - Pattern ID: `perform-and-report`
 - Component: `PerformAndReport`
 - Can be graded: yes
+- Live Coach: yes. Add an entry to `private.coaching` for this block.
 
 The learner shows a skill to a friend, who marks it against a checklist. **Use it when:** The goal is a practical skill, not an explanation.
 

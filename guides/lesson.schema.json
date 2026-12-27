@@ -2503,6 +2503,62 @@
             ],
             "additionalProperties": false
           }
+        },
+        "coaching": {
+          "description": "Guidance for the person outside the site who listens to the learner. One entry for each block that has one.",
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "blockId": {
+                "type": "string",
+                "maxLength": 80,
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                "description": "ID of an explain-it-to-someone or perform-and-report block in this lesson."
+              },
+              "simpleExplanation": {
+                "minItems": 1,
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                },
+                "description": "The topic for a coach who knows nothing about it, one paragraph per entry."
+              },
+              "expertExplanation": {
+                "minItems": 1,
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                },
+                "description": "The topic for a coach who already knows it well, one paragraph per entry."
+              },
+              "listenFor": {
+                "minItems": 1,
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "description": "Signs that the learner understands."
+              }
+            },
+            "required": [
+              "blockId",
+              "simpleExplanation",
+              "expertExplanation",
+              "listenFor"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "additionalProperties": false

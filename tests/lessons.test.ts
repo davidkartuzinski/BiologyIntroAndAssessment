@@ -6,7 +6,7 @@ import { LESSON_GUIDES, isLessonGuide } from "../src/lib/lessons/guide-files.ts"
 import { courseContent } from "../src/content/course.ts";
 import type { CourseInput } from "../src/content/schema.ts";
 import { checkSequence, move, sameLine, shuffled } from "../src/content/teaching-patterns/logic.ts";
-import { PATTERN_SLUGS, TEACHING_PATTERNS, teachingPatternBlockSchema } from "../src/content/teaching-patterns/schema.ts";
+import { hasLiveCoach, PATTERN_SLUGS, TEACHING_PATTERNS, teachingPatternBlockSchema } from "../src/content/teaching-patterns/schema.ts";
 import { validateCourse } from "../src/content/validate.ts";
 import { checkLesson, checkLessonPlan, checkPlanAgainstLesson, contentHash, decideSave, parseJsonText, type LessonFile } from "../src/lib/lessons/format.ts";
 import { bearerKey, hashKey, newKey } from "../src/lib/lessons/keys.ts";
@@ -90,6 +90,27 @@ test("lesson: every graded question needs an answer for the grader", () => {
   const orphan = sample();
   orphan.private.marking[0].questionId = "other";
   assert.match(issuesOf(orphan).join(), /No block has the question "other"/);
+});
+
+test("lesson: Live Coach guidance is optional, and lessons saved without it keep their hash", () => {
+  // The sample as it was before coaching existed, and the hash it was saved with.
+  const before = sample();
+  before.sections[1].blocks.pop();
+  delete before.private.coaching;
+  assert.equal(contentHash(lessonOf(before)), "4b3589b87c14835f2ed61ef4f46a52428d5928f69407f24a198fb3c13ff10ef4");
+});
+
+test("lesson: Live Coach guidance belongs to one block that has a coach, and stays private", () => {
+  const entry = sample().private.coaching[0];
+  const withCoaching = (coaching: unknown) => Object.assign(sample(), { private: { ...sample().private, coaching } });
+  assert.match(issuesOf(withCoaching([{ ...entry, blockId: "not-there" }])).join(), /private\.coaching\[0\]\.blockId: The lesson has no block "not-there"/);
+  assert.match(issuesOf(withCoaching([{ ...entry, blockId: "words-first" }])).join(), /has no coach/);
+  assert.match(issuesOf(withCoaching([entry, entry])).join(), /Duplicate coaching entry for/);
+  for (const field of ["simpleExplanation", "expertExplanation", "listenFor"]) assert.match(issuesOf(withCoaching([{ ...entry, [field]: [] }])).join(), new RegExp(field));
+  const inProps = sample();
+  inProps.sections[1].blocks[2].props.listenFor = ["leak"];
+  assert.match(issuesOf(inProps).join(), /listenFor/);
+  assert.deepEqual(PATTERN_SLUGS.filter(hasLiveCoach), ["explain-it-to-someone", "perform-and-report"]);
 });
 
 test("lesson: every section needs an overview", () => {

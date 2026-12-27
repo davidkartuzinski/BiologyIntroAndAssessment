@@ -47,6 +47,7 @@ Think of a textbook chapter, with videos, Teaching Patterns and real-world exerc
 - `private`: for the teacher only, never shown to the learner
   - `teacherNotes` (optional)
   - `marking`: one entry for each graded question
+  - `coaching` (optional): guidance for each Live Coach
 
 ## Blocks
 
@@ -82,6 +83,25 @@ A block with `"question": { "id": "biology-diffusion-q1", "version": 1 }` is gra
   - `keyPoints`: what an answer must contain to be correct
   - `misconceptions` (optional): wrong answers to expect
 - Never hint at the answer anywhere outside `private`.
+
+## Live Coach guidance
+
+In `explain-it-to-someone` and `perform-and-report`, the learner teaches a real person: a parent, a friend, a neighbour. That person is the Live Coach. They listen, encourage, and say whether the learner seems to understand or could study a little more. It is never a pass or a fail.
+
+For every block with one of these two patterns, add one entry to `private.coaching`. A lesson without it is still accepted, but its coach gets no help with the topic.
+
+- `blockId`: the ID of the block
+- `simpleExplanation`: 1 to 8 paragraphs for a coach who knows nothing about the topic. Use everyday words and one familiar example, and explain any technical word the learner may say. Reading it should be enough to follow the learner.
+- `expertExplanation`: 1 to 8 paragraphs for a coach who already knows the topic well. Say how deep this lesson goes, what it leaves out, and which simplifications to accept.
+- `listenFor`: 1 to 8 signs that the learner understands, in words a coach without the background can recognise. Cover every point in the block's `mustCover` or `checklist`.
+
+Write it for the coach to read alone:
+
+- Speak to the coach as "you", and call the learner "the student". Never use a name.
+- Be warm. Do not mention marks, scores, or right and wrong answers. Suggest a friendly question the coach could ask when something is unclear.
+- For `perform-and-report`, repeat every hazard and any need for an adult from the block's `safety`.
+- Do not copy a `modelAnswer` into it. If the block is graded, help the coach follow the topic without giving a finished answer to read out.
+- Do not write an email, a greeting, links, or requests for contact details. The site adds those.
 
 ## Complete lesson example
 
@@ -218,6 +238,24 @@ A block with `"question": { "id": "biology-diffusion-q1", "version": 1 }` is gra
             "version": 1
           },
           "prompt": "Explain why diffusion is faster at a higher temperature."
+        },
+        {
+          "id": "explain-diffusion",
+          "type": "teaching-pattern",
+          "pattern": "explain-it-to-someone",
+          "props": {
+            "topic": "Why a smell spreads across a room",
+            "audience": "Someone at home who has not studied biology",
+            "mustCover": [
+              "What the particles are doing",
+              "Which way they spread overall",
+              "What happens once they are evenly spread"
+            ],
+            "avoidWords": [
+              "diffusion",
+              "concentration gradient"
+            ]
+          }
         }
       ]
     }
@@ -247,6 +285,25 @@ A block with `"question": { "id": "biology-diffusion-q1", "version": 1 }` is gra
         ],
         "misconceptions": [
           "Particles expand when heated."
+        ]
+      }
+    ],
+    "coaching": [
+      {
+        "blockId": "explain-diffusion",
+        "simpleExplanation": [
+          "Everything around you is made of particles far too small to see. In air and in water, they never stop moving, and each one wanders in a random direction.",
+          "Think of toast in the kitchen. At first, all the smell particles are near the toaster. As they wander, more of them leave that crowded spot than return to it, so the smell slowly reaches the whole house. Nothing pushes them. Scientists call this diffusion.",
+          "The student has been asked to explain this without using the word 'diffusion', so you may hear everyday words instead. If something is unclear, you could ask: 'What are the particles doing now that the smell is everywhere?'"
+        ],
+        "expertExplanation": [
+          "This lesson treats diffusion as net movement down a concentration gradient, caused by random motion. It does not cover Fick's law, membranes or diffusion coefficients.",
+          "In a real room, air currents carry a smell much faster than diffusion does. The student does not need to say so, but it makes a good follow-up question."
+        ],
+        "listenFor": [
+          "The particles move by themselves, in random directions.",
+          "Overall, they spread from where there are many to where there are few.",
+          "They keep moving even after the smell is spread evenly."
         ]
       }
     ]
@@ -308,6 +365,7 @@ A lesson plan tells the teacher how to run a lesson that is already saved. Each 
 - Every section has an overview.
 - Every graded question has its answer in `private.marking`, with the same ID and version.
 - No answer to a graded question appears outside `private`.
+- Every `explain-it-to-someone` and `perform-and-report` block has an entry in `private.coaching`.
 - Every ID in `sourceIds` exists in `sources`.
 - Every ID in `termIds` exists in `vocabulary`.
 
