@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ApiKeys } from "@/components/lessons/api-keys";
+import { GuideDownloads } from "@/components/lessons/guide-downloads";
 import { ImportForm } from "@/components/lessons/import-form";
 import { PageShell } from "@/components/page-shell";
 import { Alert } from "@/components/ui/alert";
@@ -18,6 +19,7 @@ export default async function LessonDraftsPage() {
   return (
     <PageShell title="Lesson drafts" intro="Add lessons and lesson plans written by you or another AI. Drafts are visible only to you. Learners do not see them.">
       {note ? <Alert tone="warning" role="status">{note} You can still check a file.</Alert> : null}
+      <GuideDownloads />
       <ImportForm canSave={!note} />
       <section className="space-y-4">
         <h2 className="font-heading text-2xl font-semibold text-foreground">Saved drafts</h2>

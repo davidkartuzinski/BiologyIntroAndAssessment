@@ -94,4 +94,5 @@ Lessons and lesson plans can be added as JSON, by pasting them at `/study/review
 
 - `guides/lesson-instructions.md` tells another AI how to write a lesson, and lists the API requests.
 - `guides/teachingpatterns.md` lists the Teaching Patterns, their React components and their props.
+- Reviewers can download both from the Lesson Drafts page.
 - Both are generated. After changing `src/content/teaching-patterns/schema.ts` or `src/lib/lessons/format.ts`, run `npm run lessons:guides`.
