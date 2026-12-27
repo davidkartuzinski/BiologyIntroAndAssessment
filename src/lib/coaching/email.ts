@@ -1,5 +1,5 @@
 /**
- * The two Live Coach emails. Pure, so tests can read them. All wording is
+ * The Live Coach emails. Pure, so tests can read them. All wording is
  * fixed except the lesson's own content and two short names.
  */
 import type { TeachingPatternBlock } from "../../content/teaching-patterns/schema.ts";
@@ -100,5 +100,18 @@ export function parentEmail(site: SiteMail, input: { parentName: string; student
     { paragraphs: [`You agreed to ${studentName}’s account, so we ask you first. We send nothing to ${coachName} unless you approve. Please approve only someone you know and trust.`] },
     { button: { label: "See the details and decide", href: `${site.url}/coach/approve/${input.token}` }, small: [`This private link is for you alone and works for ${PARENT_LINK_DAYS} days. ${NO_REPLIES}`], link: stopLink(site, input.token) },
     { link: privacy(site) },
+  ]);
+}
+
+/** Checks that email arrives. Nothing in it comes from a lesson or a student. */
+export function deliveryTestEmail(site: SiteMail): Email {
+  return render(site, `Test email from ${site.name}`, [
+    { paragraphs: ["Hello,", `This is a test. If you can read it, ${site.name} can send email to this address.`] },
+    { heading: "What to check", list: [
+      "Did it arrive in your inbox, or in spam or promotions?",
+      `Is the sender ${site.name}?`,
+      "Does the button below open the site?",
+    ] },
+    { button: { label: `Open ${site.name}`, href: site.url }, small: ["An administrator of the site sent this. There is nothing else to do."] },
   ]);
 }

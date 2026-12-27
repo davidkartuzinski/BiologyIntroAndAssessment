@@ -3,7 +3,7 @@
 import { currentUser } from "@clerk/nextjs/server";
 import { refresh } from "next/cache";
 import { getViewer } from "@/lib/auth/viewer";
-import { cancelInvitation, CoachError, ConsentError, inviteCoach } from "@/lib/coaching/store";
+import { cancelInvitation, CoachError, ConsentError, inviteCoach, sendDeliveryTest } from "@/lib/coaching/store";
 
 export type CoachResult = { ok: true } | { ok: false; message: string };
 
@@ -38,6 +38,18 @@ export async function cancelCoachAction(id: string): Promise<CoachResult> {
   try {
     await cancelInvitation(viewer.userId, String(id));
     refresh();
+    return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Takes no address: it only ever writes to the ones listed in LIVE_COACH_EMAILS. */
+export async function deliveryTestAction(): Promise<CoachResult> {
+  const viewer = await getViewer();
+  if (!viewer.administrator) return { ok: false, message: "Only an administrator can send a test email." };
+  try {
+    await sendDeliveryTest();
     return { ok: true };
   } catch (error) {
     return failure(error);

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { MAX_NOTES_LENGTH } from "../src/components/coaching/limits.ts";
 import { hasLiveCoach, PATTERN_SLUGS, TEACHING_PATTERNS, teachingPatternBlockSchema } from "../src/content/teaching-patterns/schema.ts";
-import { coachEmail, parentEmail, type Activity, type CoachBlock } from "../src/lib/coaching/email.ts";
+import { coachEmail, deliveryTestEmail, parentEmail, type Activity, type CoachBlock } from "../src/lib/coaching/email.ts";
 import { addressKey, currentState, linkHash, mailRule, MAX_NOTES, mayEmail, newLink, parseReply, readEmail, readName, refusal } from "../src/lib/coaching/rules.ts";
 import { site } from "../src/site/site.ts";
 
@@ -118,4 +118,12 @@ test("live coach: opening a link changes nothing, and guidance stays off the stu
   const get = read("src/app/coach/stop/[token]/one-click/route.ts").split("export async function GET")[1];
   assert.doesNotMatch(get, /stopEmails/);
   for (const page of ["src/app/study/lessons/[subject]/[id]/page.tsx", "src/components/coaching/live-coach-panel.tsx"]) assert.doesNotMatch(read(page), /guidance|TopicGuide|loadActivity|coachView/, page);
+});
+
+test("live coach: the delivery test is for administrators and takes no address", () => {
+  assert.match(read("src/app/study/coach-actions.ts"), /function deliveryTestAction\(\)[^\n]*\n {2}const viewer = await getViewer\(\);\n {2}if \(!viewer\.administrator\) return/);
+  assert.match(read("src/lib/coaching/store.ts"), /function sendDeliveryTest\(\)[^\n]*\n {2}const addresses = testAddresses\(\);/);
+  const { subject, text } = deliveryTestEmail(mail);
+  assert.equal(subject, `Test email from ${site.name}`);
+  assert.ok(text.includes(site.url));
 });

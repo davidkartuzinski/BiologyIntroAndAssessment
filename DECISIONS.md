@@ -233,7 +233,7 @@ Decisions made by the project owner. Check here before asking again.
 
 - **Owner:** in "Explain it to someone" and "Perform and report", the student names a real person outside the site. That person gets an email with the lesson explained in simple terms, or for someone who knows the topic, then replies with notes and says whether they would listen again or to future lessons. It is coaching, never pass or fail.
 - **Owner:** emails come from LaurenStudies.com, not Ellee.org. Each teaching site sends from its own domain and its own Resend account.
-- **Switch:** `LIVE_COACH_EMAILS` (see README). Empty means off, so merging this sends nothing. A list of addresses allows a test with those people only.
+- **Switch:** `LIVE_COACH_EMAILS` (see README). Empty means off, so merging this sends nothing. A list of addresses allows a test with those people only. While a list is set, an Administrator sees "Send a test email" on the Live Coaches page. It writes only to the listed addresses, and nobody can type another one.
 - **Limits, enforced by the database** (`check_coach_invitation`, migration 0017): one open request per activity, three per activity in all, ten a day and 60 in 30 days per student (owner), 40 a day for the whole site, and at most three other students per address in 30 days.
 - **A second email needs the coach's yes:** "listen again" for the same activity, "future lessons" for another one.
 - **Don't email me again:** in every email, for the whole site and for good. The address is removed and only its hash is kept in `coach_stops`. "+word" and Gmail dots are ignored, so another spelling does not get past it.

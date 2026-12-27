@@ -1,11 +1,12 @@
 import { CoachReplyCard } from "@/components/coaching/coach-reply";
+import { DeliveryTest } from "@/components/coaching/delivery-test";
 import { FreshOnShow } from "@/components/fresh-on-show";
 import { PageShell } from "@/components/page-shell";
 import { Alert } from "@/components/ui/alert";
 import { StoreError } from "@/lib/attempts/store";
 import { requireRole } from "@/lib/auth/viewer";
 import type { InvitationState } from "@/lib/coaching/rules.ts";
-import { CoachError, listCourseNews, listForReviewer } from "@/lib/coaching/store";
+import { CoachError, listCourseNews, listForReviewer, testAddresses } from "@/lib/coaching/store";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 
 const STATE: Record<InvitationState, string> = {
@@ -16,6 +17,7 @@ const STATE: Record<InvitationState, string> = {
 /** What Live Coaches said about the students this reviewer may review. */
 export default async function CoachesPage() {
   const viewer = await requireRole("reviewer");
+  const testing = viewer.administrator ? testAddresses() : [];
   const loaded = isSupabaseConfigured()
     ? await Promise.all([listForReviewer(viewer.userId), viewer.administrator ? listCourseNews() : []]).catch((error: unknown) => {
         if (error instanceof CoachError || error instanceof StoreError) return error.message;
@@ -24,6 +26,7 @@ export default async function CoachesPage() {
     : "The database is not connected.";
   return (
     <PageShell title="Live Coaches" intro="People your students explained or showed something to, and what they said. A reply is not a grade.">
+      {testing.length > 0 ? <DeliveryTest addresses={testing} /> : null}
       {typeof loaded === "string" ? <Alert tone="warning">{loaded}</Alert> : (
         <>
           <FreshOnShow label="Check for new replies" />
