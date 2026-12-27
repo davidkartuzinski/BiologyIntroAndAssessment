@@ -33,7 +33,7 @@ test("approval: every study page runs the shared check before anything else", ()
 });
 
 test("approval: every signed-in API route reads the role, not only the session", () => {
-  for (const route of files.filter((file) => /^api\/.*route\.ts$/.test(file) && !file.startsWith("api/v1/"))) assert.match(read(route), /parseRole\(/, route);
+  for (const route of files.filter((file) => /^api\/.*route\.ts$/.test(file) && !file.startsWith("api/v1/") && file !== "api/notifications/route.ts")) assert.match(read(route), /parseRole\(/, route);
 });
 
 test("approval: an account with no role sees no study menu", () => {

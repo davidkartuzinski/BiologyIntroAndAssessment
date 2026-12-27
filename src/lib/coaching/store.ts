@@ -57,7 +57,7 @@ async function move(id: string, from: InvitationState[], change: Record<string, 
   return data.length === 1;
 }
 
-async function isStopped(key: string): Promise<boolean> {
+export async function isStopped(key: string): Promise<boolean> {
   const { data, error } = await createServiceClient().from("coach_stops").select("address_key").eq("site", site.id).eq("address_key", key).maybeSingle();
   if (error) fail("stop lookup", error);
   return data !== null;
@@ -183,7 +183,7 @@ export async function inviteCoach(userId: string, ownEmails: string[], input: In
   return "waiting_parent";
 }
 
-const mailSite = () => ({ name: site.name, url: site.url, colors: site.mail.colors });
+export const mailSite = () => ({ name: site.name, url: site.url, colors: site.mail.colors });
 
 /** For a row in state "sending". The link is saved before the email leaves, so it works as soon as it arrives. */
 async function sendToCoach(row: Row, activity: Activity): Promise<boolean> {

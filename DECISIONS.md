@@ -244,3 +244,18 @@ Decisions made by the project owner. Check here before asking again.
 - **Course news:** a coach can tick a box to hear about courses. The site only lists them for the Administrator and sends nothing.
 - **Deleting:** these rows can be deleted on request. They are not permanent history.
 - **Privacy page and terms:** version 3. Accounts still waiting for approval are asked to agree again; approved accounts are not.
+
+## Email notifications (2026-12-27)
+
+- **Owner:** notify anyone concerned by email about messages, answers to grade, graded answers, and new or revised content. Sign-ups waiting for approval were added by us.
+- **Switch:** `NOTIFICATION_EMAILS` (see README), separate from the Live Coach switch. Empty means off, so merging this sends nothing.
+- **What an email holds:** that something is waiting, how many, lesson titles and links. Never an answer, a message, a grade or a person's name, because a child's account may use a parent's address.
+- **Told first:** nobody gets an email before the site has shown them a notice about it (`notification_people`). That notice appears once emails are open to their address. Every kind starts switched on. News from before that moment is never emailed.
+- **Who hears what:** a student about their own work and new content; a reviewer only about students linked to them who let them review; an Administrator also about Sign-ups. The role is read from Clerk again before every email. Unconfirmed addresses, and addresses that asked Live Coach emails to stop, get nothing.
+- **Grouping:** a job looks every ten minutes. News waits ten minutes so that events close together share one email, and nobody gets more than one an hour. Lessons wait 20 hours, or join an email that is leaving anyway. Things already read or graded are left out. Nothing older than two days is sent.
+- **Limits, enforced by the database** (`claim_notification`, migration 0019): 60 a day, and fewer when Live Coaches need part of Resend's free 100 a day. What does not fit waits for a later run.
+- **How it finds news:** by reading the existing tables, not by adding a step to saving. A problem with emails can therefore never stop an answer, message or grade from being saved. Replies in `answer_replies` are covered whatever they are about, so messages on lesson answers will be included when they are built.
+- **Not covered:** the Introduction unit and the dictionary, which have no publishing step to look at.
+- **Stopping:** each kind in Settings, or a link in every email that stops them all without signing in.
+- **The older "Email copies of my submissions" choice** is about sending the work itself. It stays unused.
+- **Privacy page and terms:** version 4. Accounts still waiting for approval are asked to agree again; approved accounts are not.
