@@ -1797,7 +1797,7 @@
                                 ],
                                 "additionalProperties": false
                               },
-                              "description": "The words this section studies. The learner can write any number of sentences for each meaning. They are never saved or graded."
+                              "description": "The words this section studies. The learner writes at least two sentences for each word, and more if they like. The site asks for this, so instruction need not. They are never saved or graded."
                             },
                             "instruction": {
                               "type": "string",

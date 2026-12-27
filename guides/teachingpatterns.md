@@ -345,11 +345,11 @@ Example props:
 - Component: `LearnTheWordsFirst`
 - Can be graded: no, it is for practice
 
-The learner meets the key words, with the meaning that applies, and uses them in sentences of their own. **Use it when:** Before a section that studies new words. A word that is only mentioned belongs in vocabulary, which gives it a tooltip.
+The learner meets the key words, with the meaning that applies, and uses each in at least two sentences of their own. **Use it when:** Before a section that studies new words. A word that is only mentioned belongs in vocabulary, which gives it a tooltip.
 
 Props:
 
-- `terms` (list of objects, 1 to 12; required): The words this section studies. The learner can write any number of sentences for each meaning. They are never saved or graded.
+- `terms` (list of objects, 1 to 12; required): The words this section studies. The learner writes at least two sentences for each word, and more if they like. The site asks for this, so instruction need not. They are never saved or graded.
   - `id` (string, up to 80 characters; required)
   - `term` (string, up to 300 characters; required)
   - `definition` (string, up to 2000 characters; required): The meaning that applies in this section.

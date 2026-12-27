@@ -350,7 +350,7 @@ A lesson plan tells the teacher how to run a lesson that is already saved. Each 
       "title": "Learn the words",
       "minutes": 10,
       "blockId": "words-first",
-      "whatHappens": "The learner reads each meaning and writes sentences until the words feel familiar."
+      "whatHappens": "The learner reads each meaning and writes at least two sentences for each word."
     },
     {
       "id": "tea",

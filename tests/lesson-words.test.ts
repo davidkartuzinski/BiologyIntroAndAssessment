@@ -5,7 +5,7 @@ import { cleanResponse, isEntryBlock } from "../src/content/teaching-patterns/re
 import { teachingPatternBlockSchema } from "../src/content/teaching-patterns/schema.ts";
 import { formsOf, lookUp } from "../src/lib/dictionary/open-wordnet.ts";
 import { buildMatcher, entryFromDefault, segmentText, type GlossaryEntry } from "../src/lib/glossary/logic.ts";
-import { parseSentences, withSentence } from "../src/lib/lessons/sentences.ts";
+import { parseSentences, sentencesLeft, withSentence } from "../src/lib/lessons/sentences.ts";
 import { addTerm, addTooltip, chosenWord, knownMeanings, lessonMeanings, lessonWords, planWords, withLessonWords, wordsNear, wordsPlace } from "../src/lib/lessons/words.ts";
 
 /** Words from a lesson go into the glossary, and have tooltips in lessons (2026-12-27). */
@@ -135,6 +135,14 @@ test("sentences: as many as the student likes, for the student alone", () => {
   const block = teachingPatternBlockSchema.parse({ id: "w", type: "teaching-pattern", pattern: "learn-the-words-first", props: { terms: [{ id: "a", term: "A", definition: "B" }] } });
   assert.equal(isEntryBlock(block), false);
   assert.deepEqual(cleanResponse(block, { a: "My sentence." }), { ok: true, answers: {} });
+});
+
+test("sentences: every word needs two different ones", () => {
+  assert.equal(sentencesLeft([]), 2);
+  assert.equal(sentencesLeft(["x", "Two words", ""]), 2);
+  assert.equal(sentencesLeft(["Roots drink water.", "roots drink  water"]), 1);
+  assert.equal(sentencesLeft(["Roots drink water.", "", "The nuclei are small.", "One more of these."]), 0);
+  assert.match(readFileSync("src/components/teaching-patterns/learn-the-words-first.tsx", "utf8"), /disabled=\{unfinished\.length > 0\} onClick=\{finish\}/);
 });
 
 test("words: they go into the glossary only when an Administrator publishes, after publishing worked", () => {

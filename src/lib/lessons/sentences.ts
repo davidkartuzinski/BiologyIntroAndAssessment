@@ -9,6 +9,18 @@ export type Sentences = { done?: true; written: Record<string, string[]> };
 /** Where the browser keeps them. */
 export const sentencesKey = (studentId: string, lesson: { subject: string; id: string }, blockId: string) => `sentences:${studentId}:${lesson.subject}/${lesson.id}/${blockId}`;
 
+/** Each word needs this many sentences, with the meaning that applies, before it can be marked done (owner, 2026-12-27). */
+export const MIN_SENTENCES = 2;
+
+/**
+ * How many sentences are still to write. One counts from three words up, and the same one twice counts once.
+ * Whether it uses the word is not checked, because "nuclei" for "nucleus" would then be refused.
+ */
+export function sentencesLeft(sentences: string[]): number {
+  const words = sentences.map((sentence) => sentence.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+  return Math.max(0, MIN_SENTENCES - new Set(words.filter((list) => list.length >= 3).map((list) => list.join(" "))).size);
+}
+
 export function parseSentences(raw: string): Sentences {
   try {
     const value = JSON.parse(raw) as { done?: unknown; written?: unknown } | null;
