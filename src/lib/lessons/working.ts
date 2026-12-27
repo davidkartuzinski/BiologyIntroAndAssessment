@@ -83,6 +83,7 @@ export function blockName(block: { type: string; pattern?: unknown }): string {
 const FIELD_NAMES: Record<string, string> = {
   url: "Link", creator: "Made by", lookFor: "What to look for", minutes: "Minutes", storageAndDisposal: "Storing and clearing up", reportPrompt: "What the student writes afterwards",
   syllabusRefs: "Syllabus sections", estimatedMinutes: "Minutes to complete", objectives: "What students will be able to do", where: "Section or pages", licence: "Licence", termIds: "Words", groupId: "Group", terms: "Words", term: "Word", definition: "Meaning",
+  modelAnswer: "Full answer", keyPoints: "What a correct answer must say", misconceptions: "Wrong answers to expect", simpleExplanation: "For a coach who knows nothing about it", expertExplanation: "For a coach who knows it well", listenFor: "Signs that the student understands",
 };
 
 /** What a writer reads for a field, in the forms and in the list of problems. "mustCover" becomes "Must cover". */
@@ -103,9 +104,20 @@ function plainMessage(path: string, message: string): string {
   return message;
 }
 
+/** An answer or coach guidance is written beside its activity, so that is where its problems are shown. */
+function besideActivity(lesson: Parameters<typeof describeProblems>[0], issue: LessonIssue): LessonIssue {
+  const [, list, index, field] = /^private\.(marking|coaching)\[(\d+)\]\.(.+)$/.exec(issue.path) ?? [];
+  const entry = list === "marking" ? lesson.private?.marking[Number(index)] : lesson.private?.coaching?.[Number(index)];
+  if (!entry) return issue;
+  const isIt = (block: WorkingBlock) => ("blockId" in entry ? block.id === entry.blockId : (block.question as { id?: unknown } | undefined)?.id === entry.questionId);
+  const section = lesson.sections.findIndex((candidate) => candidate.blocks.some(isIt));
+  return section < 0 ? issue : { path: `sections[${section}].blocks[${lesson.sections[section].blocks.findIndex(isIt)}].${field}`, message: issue.message };
+}
+
 /** Turns what the format check reports into places a writer can find. */
-export function describeProblems(lesson: Pick<WorkingLesson, "sections">, issues: LessonIssue[]): Problem[] {
-  const problems = issues.map(({ path, message }): Problem => {
+export function describeProblems(lesson: Pick<WorkingLesson, "sections"> & Partial<Pick<WorkingLesson, "private">>, issues: LessonIssue[]): Problem[] {
+  const problems = issues.map((issue): Problem => {
+    const { path, message } = besideActivity(lesson, issue);
     const [, sectionIndex, rest] = /^sections\[(\d+)\]\.?(.*)$/.exec(path) ?? [];
     const section = lesson.sections[Number(sectionIndex)];
     if (!section) return { blockId: null, where: LESSON_FIELDS[path.split(/[.[]/)[0]] ?? "Teacher’s part", message: plainMessage(path, message) };

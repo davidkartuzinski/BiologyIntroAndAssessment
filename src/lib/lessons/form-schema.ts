@@ -19,6 +19,7 @@ export type FieldSchema = {
   minItems?: number;
   maxItems?: number;
   minimum?: number;
+  exclusiveMinimum?: number;
   maximum?: number;
   maxLength?: number;
 };
@@ -56,7 +57,7 @@ export function emptyValue(schema: FieldSchema): unknown {
     case "boolean":
       return false;
     case "integer":
-      return schema.minimum ?? 0;
+      return schema.minimum ?? (schema.exclusiveMinimum === undefined ? 0 : schema.exclusiveMinimum + 1);
     default:
       return "";
   }

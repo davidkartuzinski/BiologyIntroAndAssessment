@@ -1,9 +1,10 @@
 import "server-only";
 
 import { checkLesson, MAX_BODY_BYTES } from "@/lib/lessons/format";
-import { contentHash } from "@/lib/lessons/hash";
+import { canonical, contentHash } from "@/lib/lessons/hash";
 import { getDraft, LessonsNotReadyError, LessonStoreError, submitDraft } from "@/lib/lessons/store";
 import { describeProblems, finishLesson, newLesson, slugFrom, toWorking, workingLessonSchema, type Problem, type WorkingLesson } from "@/lib/lessons/working";
+import { raiseQuestions, separateCopies } from "@/lib/lessons/teacher-parts";
 import { createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { site, subjects } from "@/site/site";
 
@@ -121,9 +122,12 @@ export async function finishWorking(userId: string, subject: string, id: string,
   }
 
   const version = (latest?.version ?? 0) + 1;
-  const result = await submitDraft("lesson", finishLesson(working, version), { userId }, false);
+  const separate = separateCopies(working);
+  const ready = latest ? raiseQuestions(separate, toWorking(latest), (left, right) => canonical(left) === canonical(right)) : separate;
+  const finished = finishLesson(ready, version) as WorkingLesson;
+  const result = await submitDraft("lesson", finished, { userId }, false);
   if (result.status === "conflict") throw new LessonStoreError("Another version was added at the same moment. Reload the page.");
-  if ("issues" in result) return { ok: false, problems: describeProblems(working, result.issues) };
+  if ("issues" in result) return { ok: false, problems: describeProblems(finished, result.issues) };
   await discardWorking(subject, id, revision);
   return { ok: true, version };
 }

@@ -22,6 +22,7 @@ import { tidyHtml, tidyMarkdown } from "@/lib/lessons/editor-paste";
 import type { LessonEditor as Editor } from "@/lib/lessons/editor-schema";
 import { blockSchema, emptyBlock, lessonSchema } from "@/lib/lessons/form-schema";
 import { blockName, type Problem, type WorkingBlock, type WorkingLesson } from "@/lib/lessons/working";
+import { canGrade, coachingSchema, COACHING_FIELDS, hasCoach, markingSchema, MARKING_FIELDS, mustGrade, newQuestion, questionOf, readParts, separateCopies, withParts, type TeacherParts } from "@/lib/lessons/teacher-parts";
 import { addTerm, fillMeanings, wordsPlace, type Word } from "@/lib/lessons/words";
 import type { OpenLesson } from "@/lib/lessons/working-store";
 
@@ -172,8 +173,19 @@ function handlePaste(editor: Editor, event: ClipboardEvent, tell: (message: stri
   return true;
 }
 
-function CardSheet({ block, choices, dictionary, onDone, onCancel }: { block: WorkingBlock; choices: Choices; dictionary: Word[]; onDone: (block: WorkingBlock) => void; onCancel: () => void }) {
+type CardSheetProps = { block: WorkingBlock; choices: Choices; dictionary: Word[]; lessonId: string; parts: TeacherParts; onDone: (block: WorkingBlock, parts: TeacherParts) => void; onCancel: () => void };
+
+function CardSheet({ block, choices, dictionary, lessonId, parts: kept, onDone, onCancel }: CardSheetProps) {
   const [draft, setDraft] = useState<Record<string, unknown>>(block);
+  const [parts, setParts] = useState(kept);
+  // Ticking the box again brings the same question back.
+  const [question] = useState(() => questionOf(block) ?? newQuestion(lessonId));
+  const graded = questionOf(draft) !== null;
+  const setGraded = (on: boolean) => {
+    const { question: _question, ...rest } = draft;
+    void _question;
+    setDraft(on ? { ...rest, question } : rest);
+  };
   const pattern = block.type === "teaching-pattern";
   const schema = blockSchema(block) ?? {};
   const value = pattern ? ((draft.props ?? {}) as Record<string, unknown>) : draft;
@@ -191,9 +203,33 @@ function CardSheet({ block, choices, dictionary, onDone, onCancel }: { block: Wo
             : block.type === "video" ? <VideoForm schema={schema} value={value} onChange={change} />
             : block.pattern === "learn-the-words-first" ? <WordsForm schema={schema} value={value} onChange={change} dictionary={dictionary} />
             : <SchemaForm schema={schema} value={value} onChange={change} choices={choices} />}
+          {canGrade(block) || hasCoach(block) ? (
+            <div className="mt-8 space-y-6 border-t-2 border-foreground pt-6">
+              <p className="text-muted-foreground">Students never see what you write below this line.</p>
+              {canGrade(block) && !mustGrade(block) ? (
+                <label className="flex min-h-11 items-center gap-3 font-semibold">
+                  <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={graded} onChange={(event) => setGraded(event.target.checked)} />
+                  A teacher grades this
+                </label>
+              ) : null}
+              {graded ? (
+                <section className="space-y-4">
+                  <h3 className="font-heading text-xl font-medium">For the grader</h3>
+                  <SchemaForm schema={markingSchema()} only={MARKING_FIELDS} value={parts.marking} onChange={(marking) => setParts({ ...parts, marking })} />
+                </section>
+              ) : null}
+              {hasCoach(block) ? (
+                <section className="space-y-4">
+                  <h3 className="font-heading text-xl font-medium">For the Live Coach</h3>
+                  <p className="text-muted-foreground">The person who listens gets this in an email. Fill in all three parts, or leave all three empty. If they are empty, the coach gets no help with the topic.</p>
+                  <SchemaForm schema={coachingSchema()} only={COACHING_FIELDS} value={parts.coaching} onChange={(coaching) => setParts({ ...parts, coaching })} />
+                </section>
+              ) : null}
+            </div>
+          ) : null}
         </div>
         <SheetFooter className="flex-row border-t border-border">
-          <Button onClick={() => onDone(draft as WorkingBlock)}>Done</Button>
+          <Button onClick={() => onDone(draft as WorkingBlock, parts)}>Done</Button>
           <Button variant="outline" onClick={onCancel}>Cancel</Button>
         </SheetFooter>
       </SheetContent>
@@ -250,7 +286,23 @@ export default function LessonEditor({ open, dictionary }: { open: OpenLesson; d
     if (!added) return setNotice("This section already has 12 words to learn. Remove one first.");
     setEditing({ id, isNew: !("card" in place), draft: { ...added, id, props: fillMeanings(added.props as Record<string, unknown>, dictionary) } });
   }, [editor, dictionary]);
-  const tools = useMemo(() => ({ words, addWord, edit: (id: string) => setEditing({ id, isNew: false }) }), [words, addWord]);
+  const openCard = useCallback((id: string) => {
+    // A copy must have its own question before its answer is changed.
+    const working = read();
+    const separate = separateCopies(working);
+    if (separate !== working) {
+      const before = new Map(working.sections.flatMap((section) => section.blocks).map((block) => [block.id, block]));
+      for (const block of separate.sections.flatMap((section) => section.blocks)) {
+        if (JSON.stringify(block.question) === JSON.stringify(before.get(block.id)?.question)) continue;
+        editor.updateBlock(block.id, { type: "card", props: { data: JSON.stringify({ ...cardData(editor.getBlock(block.id) as never), id: undefined, question: block.question }) } });
+      }
+      latestDetails.current = { ...latestDetails.current, private: separate.private };
+      setDetails(latestDetails.current);
+      changed();
+    }
+    setEditing({ id, isNew: false });
+  }, [editor, read, changed]);
+  const tools = useMemo(() => ({ words, addWord, edit: openCard }), [words, addWord, openCard]);
   const openNew = useCallback((id: string) => setEditing({ id, isNew: true }), []);
   const card = editing ? editor.getBlock(editing.id) : undefined;
 
@@ -261,7 +313,7 @@ export default function LessonEditor({ open, dictionary }: { open: OpenLesson; d
       return;
     }
     document.querySelector(`.lesson-editor [data-id="${CSS.escape(blockId)}"]`)?.scrollIntoView({ block: "center" });
-    if (editor.getBlock(blockId)?.type === "card") setEditing({ id: blockId, isNew: false });
+    if (editor.getBlock(blockId)?.type === "card") openCard(blockId);
     else {
       editor.setTextCursorPosition(blockId, "end");
       editor.focus();
@@ -306,7 +358,7 @@ export default function LessonEditor({ open, dictionary }: { open: OpenLesson; d
             <p role="status" className="mr-auto text-sm text-muted-foreground">{status.kind === "error" ? "" : STATUS_TEXT[status.kind]}</p>
             <Button disabled={finishing || editing !== null} onClick={() => void finish()}>{finishing ? "Checking…" : "Check and save version"}</Button>
           </div>
-          <InsertButtons editor={editor} openNew={openNew} />
+          <InsertButtons editor={editor} lessonId={details.id} openNew={openNew} />
           {status.kind === "error" ? (
             <Alert tone="error" role="alert" title={status.message}>
               {status.changedElsewhere
@@ -333,7 +385,7 @@ export default function LessonEditor({ open, dictionary }: { open: OpenLesson; d
         ) : null}
 
         <BlockNoteView className="lesson-editor" editor={editor} theme={theme} onChange={changed} slashMenu={false} formattingToolbar={false} filePanel={false} tableHandles={false} emojiPicker={false} comments={false} attributionTooltip={false}>
-          <SlashMenu editor={editor} openNew={openNew} />
+          <SlashMenu editor={editor} lessonId={details.id} openNew={openNew} />
           <FormattingToolbarController formattingToolbar={TextToolbar} />
         </BlockNoteView>
         {status.kind === "clean" ? null : (
@@ -353,9 +405,14 @@ export default function LessonEditor({ open, dictionary }: { open: OpenLesson; d
           key={editing.id}
           block={editing.draft ?? cardData({ id: card.id, props: { data: card.props.data } })}
           dictionary={dictionary}
+          lessonId={details.id}
+          parts={readParts(details.private, cardData({ id: card.id, props: { data: card.props.data } }))}
           choices={{ termIds: words.map((word) => ({ value: word.id, label: word.term })) }}
-          onDone={({ id: _id, ...data }) => {
+          onDone={(block, parts) => {
+            const { id: _id, ...data } = block;
             void _id;
+            const kept = withParts(details.private, { ...block, id: card.id }, parts);
+            if (JSON.stringify(kept) !== JSON.stringify(details.private)) changeDetails({ private: kept });
             editor.updateBlock(card.id, { type: "card", props: { data: JSON.stringify(data) } });
             setEditing(null);
           }}
