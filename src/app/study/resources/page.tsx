@@ -2,10 +2,10 @@ import { PracticalCard } from "@/components/content/practical-card";
 import { ResourceCard } from "@/components/content/resource-card";
 import { PageShell } from "@/components/page-shell";
 import { getCourse } from "@/lib/content";
-import { getViewer } from "@/lib/auth/viewer";
+import { requireSubject } from "@/lib/subjects/store";
 
 export default async function ResourcesPage() {
-  await getViewer();
+  await requireSubject("biology");
   const unit = getCourse().units[0];
   const listed = unit.resources.filter((resource) => resource.status !== "source-only");
   return (

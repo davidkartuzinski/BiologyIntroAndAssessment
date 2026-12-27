@@ -25,7 +25,7 @@ test("approval: every study page runs the shared check before anything else", ()
   for (const page of pages) {
     const body = read(page).split(/export default async function[^\n]*\n(?:\}[^\n]*\n)?/)[1] ?? "";
     const firstAwait = /await\s+([\w.]+)\(/.exec(body)?.[1];
-    assert.ok(["getViewer", "requireRole", "requireAdministrator"].includes(firstAwait ?? ""), `${page} must start with getViewer, requireRole or requireAdministrator (found ${firstAwait})`);
+    assert.ok(["getViewer", "requireRole", "requireAdministrator", "requireSubject"].includes(firstAwait ?? ""), `${page} must start with getViewer, requireRole, requireAdministrator or requireSubject (found ${firstAwait})`);
     assert.doesNotMatch(read(page), /auth\.protect/, `${page} must not rely on sign-in alone`);
     // Metadata runs separately from the page, so content must not be used in it unchecked.
     assert.doesNotMatch(read(page), /generateMetadata/, `${page} must not build its title from content`);

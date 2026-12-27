@@ -1,10 +1,10 @@
 import { PageShell } from "@/components/page-shell";
-import { loadGlossary } from "@/lib/glossary/store";
+import { dictionaryFor } from "@/lib/glossary/linker";
 import { getViewer } from "@/lib/auth/viewer";
 
 export default async function GlossaryPage() {
-  await getViewer();
-  const { entries } = await loadGlossary();
+  const viewer = await getViewer();
+  const entries = await dictionaryFor(viewer);
   const active = entries.filter((entry) => entry.active).sort((a, b) => a.term.localeCompare(b.term));
   return (
     <PageShell title="Dictionary" intro="Every word defined so far, in alphabetical order. In lessons, tap any dotted-underlined word to see its definition.">

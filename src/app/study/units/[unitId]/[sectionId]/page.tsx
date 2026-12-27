@@ -7,17 +7,17 @@ import { WithContents } from "@/components/lessons/section-contents";
 import { Ruled } from "@/components/ruled";
 import { PageShell } from "@/components/page-shell";
 import { assessmentHref, getSection, getTerm, getUnit, sectionHref, unitHref } from "@/lib/content";
-import { getViewer } from "@/lib/auth/viewer";
+import { requireSubject } from "@/lib/subjects/store";
 
 export default async function SectionPage({ params }: PageProps<"/study/units/[unitId]/[sectionId]">) {
-  await getViewer();
+  const viewer = await requireSubject("biology");
   const { unitId, sectionId } = await params;
   const unit = getUnit(unitId);
   const found = unit ? getSection(unit, sectionId) : undefined;
   if (!unit || !found) notFound();
   const { section, previous, next } = found;
 
-  const glossary = await glossaryForPage();
+  const glossary = await glossaryForPage(viewer);
   const termsHere = section.termsBeforeUse
     .map((id) => getTerm(unit, id))
     .filter((term) => term !== undefined)

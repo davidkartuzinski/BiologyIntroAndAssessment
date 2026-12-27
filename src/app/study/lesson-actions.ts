@@ -6,6 +6,7 @@ import { addWords, GlossaryError } from "@/lib/glossary/store";
 import { checkLesson, checkLessonPlan, LESSON_FORMAT, LESSON_PLAN_FORMAT, MAX_BODY_BYTES, parseJsonText, type LessonIssue } from "@/lib/lessons/format";
 import { hideLesson, publishLesson } from "@/lib/lessons/published";
 import { lessonWords } from "@/lib/lessons/words";
+import { subjectName } from "@/lib/subjects/rules.ts";
 import { createApiKey, LessonsNotReadyError, LessonStoreError, revokeApiKey, submitDraft, type DraftKind } from "@/lib/lessons/store";
 
 export type ImportResult = { ok: boolean; message: string; issues: LessonIssue[]; href?: string };
@@ -58,9 +59,9 @@ export type PublishResult = { ok: boolean; message: string };
 const listed = (words: string[]) => words.map((word) => `“${word}”`).join(", ");
 
 /** The lesson is already published here, so a problem with the dictionary is told and does not undo that. */
-async function wordsNote(userId: string, lesson: Parameters<typeof lessonWords>[0]): Promise<string> {
+async function wordsNote(userId: string, lesson: Parameters<typeof lessonWords>[0] & { subject: string }): Promise<string> {
   try {
-    const { added, refused } = await addWords(userId, lessonWords(lesson));
+    const { added, refused } = await addWords(userId, lesson.subject, lessonWords(lesson));
     return [added.length > 0 ? ` Added to the dictionary: ${listed(added)}.` : "", refused.length > 0 ? ` Not added, because the word or its meaning is too long: ${listed(refused)}.` : ""].join("");
   } catch (error) {
     if (error instanceof GlossaryError) return ` ${error.message}`;
@@ -78,7 +79,7 @@ export async function publishLessonAction(input: { subject: string; id: string; 
     if (input.visible === true) note = await wordsNote(userId, await publishLesson(userId, subject, id, Number(input.version)));
     else await hideLesson(userId, subject, id);
     refresh();
-    return { ok: true, message: input.visible === true ? `Students can now read this version.${note}` : "The lesson is hidden from students." };
+    return { ok: true, message: input.visible === true ? `${subjectName(subject)} students can now read this version.${note}` : "The lesson is hidden from students." };
   } catch (error) {
     return { ok: false, message: message(error) };
   }

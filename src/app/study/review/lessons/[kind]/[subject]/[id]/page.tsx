@@ -7,12 +7,12 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { requireAdministrator } from "@/lib/auth/viewer";
 import { linkerForLesson } from "@/lib/glossary/linker";
-import { listPublished } from "@/lib/lessons/published";
+import { listAllPublished } from "@/lib/lessons/published";
 import { getDraft, LessonStoreError } from "@/lib/lessons/store";
 import { subjects } from "@/site/site";
 
 export default async function LessonDraftPage({ params }: PageProps<"/study/review/lessons/[kind]/[subject]/[id]">) {
-  await requireAdministrator();
+  const viewer = await requireAdministrator();
   const { kind, subject, id } = await params;
   if (kind !== "lesson" && kind !== "lesson-plan") notFound();
   const draft = await getDraft(kind, subject, id).catch((error) => {
@@ -23,7 +23,7 @@ export default async function LessonDraftPage({ params }: PageProps<"/study/revi
   const back = <Link href="/study/review/lessons" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">← Lesson drafts</Link>;
   if (typeof draft === "string") return <PageShell title="Draft">{back}<Alert tone="warning">{draft}</Alert></PageShell>;
   if (draft.format === "lesson/v1") {
-    const published = await listPublished().catch((error) => {
+    const published = await listAllPublished().catch((error) => {
       if (error instanceof LessonStoreError) return error.message;
       throw error;
     });
@@ -35,7 +35,7 @@ export default async function LessonDraftPage({ params }: PageProps<"/study/revi
         {typeof published === "string"
           ? <Alert tone="warning">{published}</Alert>
           : <PublishControl subject={draft.subject} id={draft.id} version={draft.version} shownVersion={published.find((shown) => shown.subject === draft.subject && shown.id === draft.id)?.version ?? null} />}
-        <LessonView lesson={lesson} teacher={teacher} linker={await linkerForLesson(lesson)} />
+        <LessonView lesson={lesson} teacher={teacher} linker={await linkerForLesson(viewer, lesson)} />
       </PageShell>
     );
   }

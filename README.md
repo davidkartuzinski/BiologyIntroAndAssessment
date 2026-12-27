@@ -90,7 +90,7 @@ The chat component and `/api/chat` route can stay as they are.
 
 ## Lessons written outside the app
 
-Lessons and lesson plans can be added as JSON, by pasting them at `/study/review/lessons` or through the API at `/api/v1`. They are saved as drafts. An Administrator opens a lesson there and publishes it, and approved students then read it at `/study/lessons`. Saving needs migrations `0012_lesson_drafts.sql` and `0013_lesson_sites.sql`; publishing needs `0015_published_lessons.sql`; sending lesson answers for grading needs `0016_lesson_answers.sql`; Live Coaches need `0017_live_coach.sql`. Writing lessons in the editor at `/study/review/lessons`, with uploaded pictures, needs `0018_lesson_editor.sql`; email notifications need `0019_notifications.sql`.
+Lessons and lesson plans can be added as JSON, by pasting them at `/study/review/lessons` or through the API at `/api/v1`. They are saved as drafts. An Administrator opens a lesson there and publishes it, and approved students then read it at `/study/lessons`. Saving needs migrations `0012_lesson_drafts.sql` and `0013_lesson_sites.sql`; publishing needs `0015_published_lessons.sql`; sending lesson answers for grading needs `0016_lesson_answers.sql`; Live Coaches need `0017_live_coach.sql`. Writing lessons in the editor at `/study/review/lessons`, with uploaded pictures, needs `0018_lesson_editor.sql`; email notifications need `0019_notifications.sql`; choosing subjects for each student needs `0020_student_subjects.sql`.
 
 - `guides/lesson-instructions.md` tells another AI how to write a lesson, and lists the API requests.
 - `guides/teachingpatterns.md` lists the Teaching Patterns, their React components and their props.

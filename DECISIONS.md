@@ -271,3 +271,16 @@ Decisions made by the project owner. Check here before asking again.
 - **Stopping:** each kind in Settings, or a link in every email that stops them all without signing in.
 - **The older "Email copies of my submissions" choice** is about sending the work itself. It stays unused.
 - **Privacy page and terms:** version 4. Accounts still waiting for approval are asked to agree again; approved accounts are not.
+
+## Subjects for each student (2026-12-27)
+
+- **Owner:** each student gets their own subjects. An Administrator ticks them on the People page. A student can ask for another subject on Home, and saving the ticks answers it.
+- **No subject until it is given:** a newly approved student has none. The students who were on the site before got Biology, which was all there was to read.
+- **What it covers:** lessons in lists and by link, their pictures and dictionary words, saving and sending answers, Live Coach requests, emails about new lessons, and the Biology pages (Introduction, Course Map, Placement Test, Resources). Staff see every subject.
+- **What a student keeps:** their own sent answers and feedback stay on Progress when a subject is taken away. What they typed in a lesson comes back with the subject.
+- **Checked twice:** by the pages, and by the database for answers, coaches, pictures and emails (migration 0020).
+- **Before script 0020 is run** everyone sees what they saw before. If the table is there but can't be read, students see no lessons.
+- **Dictionary:** each word belongs to one subject. A word can be in the dictionary once, so a lesson in a second subject shows its own meaning in the lesson only.
+- **A student without Biology** has no menu link to the Dictionary and Progress, because those sit under Biology. Move them when there is such a student.
+- **Later:** a short lesson without a subject should be open to every approved student. The lesson format asks for a subject today, so there are none yet.
+- **A Live Coach** still reads what the Administrator wrote for the coach, whatever the subject.

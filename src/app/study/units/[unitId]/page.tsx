@@ -4,14 +4,14 @@ import { ContentBlocks } from "@/components/content/blocks";
 import { glossaryForPage } from "@/lib/glossary/linker";
 import { PageShell } from "@/components/page-shell";
 import { assessmentHref, getUnit, sectionHref } from "@/lib/content";
-import { getViewer } from "@/lib/auth/viewer";
+import { requireSubject } from "@/lib/subjects/store";
 
 export default async function UnitPage({ params }: PageProps<"/study/units/[unitId]">) {
-  await getViewer();
+  const viewer = await requireSubject("biology");
   const { unitId } = await params;
   const unit = getUnit(unitId);
   if (!unit) notFound();
-  const { linker } = await glossaryForPage();
+  const { linker } = await glossaryForPage(viewer);
 
   return (
     <PageShell eyebrow={unit.subtitle} title={unit.title} layout="margin">

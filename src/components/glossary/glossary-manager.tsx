@@ -9,12 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { filterEntries, type GlossaryEntry } from "@/lib/glossary/logic";
+import { subjectName } from "@/lib/subjects/rules.ts";
+import { subjects } from "@/site/site";
 
 type Entry = GlossaryEntry & { updatedByName: string | null };
-type Form = { id?: string; term: string; definition: string; aliases: string; active: boolean };
+type Form = { id?: string; subject: string; term: string; definition: string; aliases: string; active: boolean };
 
-const empty: Form = { term: "", definition: "", aliases: "", active: true };
-const toForm = (entry: Entry): Form => ({ id: entry.id, term: entry.term, definition: entry.definition, aliases: entry.aliases.join(", "), active: entry.active });
+const empty: Form = { subject: subjects[0].id, term: "", definition: "", aliases: "", active: true };
+const toForm = (entry: Entry): Form => ({ id: entry.id, subject: entry.subject, term: entry.term, definition: entry.definition, aliases: entry.aliases.join(", "), active: entry.active });
 
 export function GlossaryManager({ entries, editable }: { entries: Entry[]; editable: boolean }) {
   const [query, setQuery] = useState("");
@@ -86,6 +88,13 @@ export function GlossaryManager({ entries, editable }: { entries: Entry[]; edita
               <Input id="g-term" required value={form.term} onChange={(event) => setForm({ ...form, term: event.target.value })} />
             </div>
             <div className="space-y-1.5">
+              <label htmlFor="g-subject" className="block text-sm font-semibold">Subject</label>
+              <select id="g-subject" value={form.subject} onChange={(event) => setForm({ ...form, subject: event.target.value })} className="min-h-11 rounded-md border border-input bg-surface-elevated px-3 text-foreground">
+                {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
+              </select>
+              <p className="text-sm text-muted-foreground">Only students of this subject find the word.</p>
+            </div>
+            <div className="space-y-1.5">
               <label htmlFor="g-definition" className="block text-sm font-semibold">Definition</label>
               <Textarea id="g-definition" required rows={3} value={form.definition} onChange={(event) => setForm({ ...form, definition: event.target.value })} />
             </div>
@@ -138,6 +147,7 @@ export function GlossaryManager({ entries, editable }: { entries: Entry[]; edita
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-heading text-lg font-semibold text-foreground">{entry.term}</span>
                 <Badge variant={changed ? "info" : "secondary"}>{entry.isDefault ? (changed ? "Default, edited" : "Default") : "Added by reviewer"}</Badge>
+                {entry.subject === subjects[0].id ? null : <Badge variant="outline">{subjectName(entry.subject)}</Badge>}
                 {!entry.active ? <Badge variant="warning">Inactive — hidden from Lauren</Badge> : null}
               </div>
               <p className="max-w-[66ch]">{entry.definition}</p>

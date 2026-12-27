@@ -12,6 +12,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { StoreError, getDrafts, listOwnAttempts, reviewerNames, type AttemptSummary } from "@/lib/attempts/store";
 import { requireRole } from "@/lib/auth/viewer";
+import { requireSubject } from "@/lib/subjects/store";
 import { getCourse } from "@/lib/content";
 import {
   answerLocked,
@@ -44,6 +45,7 @@ import { LEARNER_FILTERS, LEARNER_STATE_LABEL, learnerQuestionState, matchesLear
  */
 export default async function PlacementPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const viewer = await requireRole("learner");
+  await requireSubject("biology", viewer);
   const filter = parseLearnerFilter((await searchParams).show);
   const topics = getCourse().syllabusTopics;
 

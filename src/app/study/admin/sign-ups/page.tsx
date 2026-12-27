@@ -64,7 +64,7 @@ export default async function SignUpsPage() {
   const waiting = loaded?.signUps.filter((person) => person.approval === "waiting") ?? [];
   const declined = loaded?.signUps.filter((person) => person.approval === "declined") ?? [];
   return (
-    <PageShell title="Sign-ups" intro="Nobody can open a lesson until you approve them. Approving someone makes them a student. If they are under 18, check with their parent or guardian first.">
+    <PageShell title="Sign-ups" intro="Nobody can open a lesson until you approve them. Approving someone makes them a student. Then choose their subjects in People. If they are under 18, check with their parent or guardian first.">
       {!loaded ? <Alert tone="error" role="alert">The list could not be loaded. Nothing was changed. Reload the page to try again.</Alert> : null}
       {loaded && !loaded.complete ? <Alert tone="warning">There are too many accounts to show here. Only the newest are listed.</Alert> : null}
       {loaded && !agreements ? <Alert tone="error" role="alert">The agreements could not be loaded, so nobody can be approved right now. If this keeps happening, check that database script 0014 has been run.</Alert> : null}
