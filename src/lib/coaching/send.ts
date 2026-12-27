@@ -11,7 +11,7 @@ const RETRY = new Set([409, 429, 500, 502, 503, 504]);
  * Sends one email through Resend and says whether it was accepted. This is the
  * only place that sends. The address and the wording are never logged.
  */
-export async function sendEmail({ to, email, id, stopToken }: { to: string; email: Email; id: string; stopToken: string }): Promise<boolean> {
+export async function sendEmail({ to, email, id, stopToken }: { to: string; email: Email; id: string; stopToken: string | null }): Promise<boolean> {
   if (!mayEmail(mailRule(process.env), to)) return false;
   const request = {
     method: "POST",
@@ -25,10 +25,13 @@ export async function sendEmail({ to, email, id, stopToken }: { to: string; emai
       from: site.mail.from,
       to: [to],
       ...email,
-      headers: {
-        "List-Unsubscribe": `<${site.url}/coach/stop/${stopToken}/one-click>`,
-        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-      },
+      // Only the delivery test has no link: it goes to addresses the site's owner listed.
+      ...(stopToken && {
+        headers: {
+          "List-Unsubscribe": `<${site.url}/coach/stop/${stopToken}/one-click>`,
+          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        },
+      }),
     }),
   };
   for (let attempt = 1; attempt <= 3; attempt++) {

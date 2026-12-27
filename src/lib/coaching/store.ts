@@ -5,7 +5,7 @@ import { hasLiveCoach } from "@/content/teaching-patterns/schema.ts";
 import { reviewableLearners } from "@/lib/attempts/store";
 import { ConsentError, getAccountConsent, recordAgreement } from "@/lib/auth/account-consents";
 import { parseRole } from "@/lib/auth/roles";
-import { coachEmail, parentEmail, topicOf, type Activity, type CoachBlock } from "@/lib/coaching/email.ts";
+import { coachEmail, deliveryTestEmail, parentEmail, topicOf, type Activity, type CoachBlock } from "@/lib/coaching/email.ts";
 import { addressKey, CoachError, currentState, isOpen, linkHash, mailRule, mayEmail, newLink, readEmail, readName, refusal, type CoachReply, type InvitationState } from "@/lib/coaching/rules.ts";
 import { sendEmail } from "@/lib/coaching/send";
 import { lessonFileSchema, type LessonBlock } from "@/lib/lessons/format";
@@ -61,6 +61,31 @@ async function isStopped(key: string): Promise<boolean> {
   const { data, error } = await createServiceClient().from("coach_stops").select("address_key").eq("site", site.id).eq("address_key", key).maybeSingle();
   if (error) fail("stop lookup", error);
   return data !== null;
+}
+
+// The delivery test -----------------------------------------------------------
+
+/** The addresses listed for a test. Empty when emails are off, or on for everyone. */
+export function testAddresses(): string[] {
+  const rule = mailRule(process.env);
+  return Array.isArray(rule) ? rule : [];
+}
+
+const TEST_MINUTES = 5;
+
+/** Emails the listed test addresses, at most once each in five minutes. Nobody can choose another address here. */
+export async function sendDeliveryTest(): Promise<void> {
+  const addresses = testAddresses();
+  if (addresses.length === 0) throw new CoachError("No test address is set, so nothing was sent.");
+  const slot = Math.floor(Date.now() / (TEST_MINUTES * 60_000));
+  for (const to of addresses) {
+    const key = addressKey(to);
+    if (await isStopped(key)) throw new CoachError(`${to} asked for no more email, so we can’t write to it.`);
+    // Resend drops a repeat of the same key, so a second press in the same five minutes sends nothing.
+    if (!(await sendEmail({ to, email: deliveryTestEmail(mailSite()), id: `delivery-test-${key.slice(0, 16)}-${slot}`, stopToken: null }))) {
+      throw new CoachError(`Resend did not accept the email to ${to}. The reason is in the site’s logs in Vercel.`);
+    }
+  }
 }
 
 // The student -----------------------------------------------------------------
