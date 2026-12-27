@@ -2,7 +2,8 @@ import { ConceptAssociations, BreakItIntoParts, SequenceIt } from "@/components/
 import { LookAtItClosely, PerformAndReport, RepeatAfterMe, TalkingHeads } from "@/components/teaching-patterns/practise-patterns";
 import { AWalkThrough, CompareAndContrast, ExplainItToSomeone, GoodJudgement, MakeAProblem, ProveItRightOrWrong, WhatIsFalse } from "@/components/teaching-patterns/reasoning-patterns";
 import { LearnTheWordsFirst } from "@/components/teaching-patterns/learn-the-words-first";
-import type { PatternHooks } from "@/components/teaching-patterns/frame";
+import { PatternContext, useOwnAnswers, type PatternHooks } from "@/components/teaching-patterns/frame";
+import { stillToDo } from "@/content/teaching-patterns/done.ts";
 import type { TeachingPatternBlock } from "@/content/teaching-patterns/schema.ts";
 
 export {
@@ -23,8 +24,15 @@ export {
   WhatIsFalse,
 };
 
-/** Renders the component a lesson block names. The switch keeps each pattern's props type-checked. */
+/** A lesson block's pattern, with "Mark as done" below it. "Learn the words first" has its own button. */
 export function TeachingPattern({ block, ...hooks }: { block: TeachingPatternBlock } & PatternHooks) {
+  const state = useOwnAnswers(hooks);
+  if (block.pattern === "learn-the-words-first") return <LearnTheWordsFirst {...block.props} {...hooks} />;
+  return <PatternContext value={{ ...state, todo: stillToDo(block, state.answers) }}><Pattern block={block} {...hooks} /></PatternContext>;
+}
+
+/** Renders the component a lesson block names. The switch keeps each pattern's props type-checked. */
+function Pattern({ block, ...hooks }: { block: TeachingPatternBlock } & PatternHooks) {
   switch (block.pattern) {
     case "repeat-after-me":
       return <RepeatAfterMe {...block.props} {...hooks} />;

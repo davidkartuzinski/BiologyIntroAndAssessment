@@ -6,10 +6,11 @@ import { useState } from "react";
 import { AnswerField, CreditedImage, PatternFrame, usePatternAnswers, type PatternHooks } from "@/components/teaching-patterns/frame";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MINIMUM } from "@/content/teaching-patterns/done.ts";
 import { sameLine } from "@/content/teaching-patterns/logic.ts";
 import type { PatternProps } from "@/content/teaching-patterns/schema.ts";
 
-const REPEAT_DEFAULT = { say: "Say each line aloud, exactly as it is written.", write: "Type each line exactly as it is written.", do: "Copy each action exactly." };
+const REPEAT_DEFAULT = { say: "Say each line aloud twice, exactly as it is written.", write: "Type each line twice, exactly as it is written.", do: "Copy each action exactly, twice." };
 
 export function RepeatAfterMe({ instruction, mode, lines, onResponse, initial }: PatternProps<"repeat-after-me"> & PatternHooks) {
   const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
@@ -18,22 +19,32 @@ export function RepeatAfterMe({ instruction, mode, lines, onResponse, initial }:
       <ol className="space-y-5">
         {lines.map((line, index) => {
           const key = `line-${index + 1}`;
-          const typed = answers[key] ?? "";
-          const done = mode === "write" ? sameLine(typed, line.text) : typed === "done";
+          const times = Number(answers[key]) || 0;
+          const done = times >= MINIMUM.repeats;
+          // The second box comes after the first copy is right.
+          const boxes = sameLine(answers[key] ?? "", line.text) || answers[`${key}-again`] ? [key, `${key}-again`] : [key];
           return (
             <li key={key} className="space-y-2.5">
               <p className="border-l-4 border-primary/50 pl-4 text-lg text-foreground">{line.text}</p>
               {line.note ? <p className="text-sm text-muted-foreground">{line.note}</p> : null}
               {mode === "write" ? (
-                <>
-                  <Input aria-label={`Type line ${index + 1}`} autoComplete="off" value={typed} onChange={(event) => setAnswer(key, event.target.value)} />
-                  <p role="status" className="min-h-6 text-sm text-muted-foreground">{done ? "Exactly right." : typed.trim() ? "Not the same yet. Compare it word by word." : ""}</p>
-                </>
+                boxes.map((box, again) => {
+                  const typed = answers[box] ?? "";
+                  return (
+                    <div key={box} className="space-y-1">
+                      <Input aria-label={`Type line ${index + 1}${again ? " again" : ""}`} placeholder={again ? "Type it again" : undefined} autoComplete="off" value={typed} onChange={(event) => setAnswer(box, event.target.value)} />
+                      <p role="status" className="min-h-6 text-sm text-muted-foreground">{sameLine(typed, line.text) ? "Exactly right." : typed.trim() ? "Not the same yet. Compare it word by word." : ""}</p>
+                    </div>
+                  );
+                })
               ) : (
-                <Button variant={done ? "secondary" : "outline"} aria-pressed={done} onClick={() => setAnswer(key, done ? "" : "done")}>
-                  {done ? <Check aria-hidden /> : null}
-                  {mode === "say" ? "I said it" : "I did it"}
-                </Button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button variant={done ? "secondary" : "outline"} onClick={() => setAnswer(key, done ? "" : String(times + 1))}>
+                    {done ? <Check aria-hidden /> : null}
+                    {done ? "Start again" : mode === "say" ? "I said it" : "I did it"}
+                  </Button>
+                  <p role="status" className="text-sm text-muted-foreground">{times} of {MINIMUM.repeats}</p>
+                </div>
               )}
             </li>
           );
@@ -58,7 +69,7 @@ export function LookAtItClosely({ object, instruction, image, properties, onResp
 }
 
 export function TalkingHeads({ scenario, learnerRole, turns, onResponse, initial }: PatternProps<"talking-heads"> & PatternHooks) {
-  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
+  const { answers, setAnswers } = usePatternAnswers({ onResponse, initial });
   const [hidden, setHidden] = useState(false);
   const [shown, setShown] = useState<number[]>([]);
   const rehearsals = Number(answers.rehearsals ?? 0);
@@ -81,7 +92,7 @@ export function TalkingHeads({ scenario, learnerRole, turns, onResponse, initial
           {hidden ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
           {hidden ? "Show my lines" : "Hide my lines"}
         </Button>
-        <Button variant="outline" onClick={() => { setAnswer("rehearsals", String(rehearsals + 1)); setShown([]); }}>I finished a run</Button>
+        <Button variant="outline" onClick={() => { setAnswers({ rehearsals: String(rehearsals + 1), ...(hidden ? { _hidden: String(Number(answers._hidden ?? 0) + 1) } : {}) }); setShown([]); }}>I finished a run</Button>
         <p role="status" className="text-sm text-muted-foreground">{rehearsals > 0 ? `${rehearsals} ${rehearsals === 1 ? "run" : "runs"} done` : ""}</p>
       </div>
     </PatternFrame>

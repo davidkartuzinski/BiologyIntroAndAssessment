@@ -17,14 +17,25 @@ const MAX_LENGTH = 10_000;
 
 export const VERDICTS = [{ id: "right", text: "It is right" }, { id: "wrong", text: "It is wrong" }, { id: "unsure", text: "I need more evidence" }];
 
+/**
+ * Fields that only say how far the student is, such as "_done". They are saved
+ * with the answers but are not part of them. The "_" keeps them apart from IDs
+ * that a lesson chooses.
+ */
+const isProgress = (key: string) => key.startsWith("_");
+export const DONE = "_done";
+
+/** The answers without the progress, for sending and for comparing with what was sent. */
+export const workOnly = (answers: Record<string, string>): Record<string, string> => Object.fromEntries(Object.entries(answers).filter(([key]) => !isProgress(key)));
+
 function patternFields(block: TeachingPatternBlock): ResponseField[] {
   switch (block.pattern) {
     case "repeat-after-me":
-      return block.props.lines.map((line, index) => ({ key: `line-${index + 1}`, label: line.text }));
+      return block.props.lines.flatMap((line, index) => [{ key: `line-${index + 1}`, label: line.text }, ...(block.props.mode === "write" ? [{ key: `line-${index + 1}-again`, label: `${line.text} (again)` }] : [])]);
     case "look-at-it-closely":
       return block.props.properties.map((property) => ({ key: property.id, label: property.label }));
     case "talking-heads":
-      return [{ key: "rehearsals", label: "Runs done" }];
+      return [{ key: "rehearsals", label: "Runs done" }, { key: "_hidden", label: "Runs with the lines hidden" }];
     case "prove-it-right-or-wrong":
       return [
         { key: "for", label: block.props.forPrompt ?? "Argue that it is right" },
@@ -41,20 +52,20 @@ function patternFields(block: TeachingPatternBlock): ResponseField[] {
       ];
     }
     case "sequence-it":
-      return [{ key: "order", label: "Order of the steps" }, { key: "missing", label: "What is missing?" }];
+      return [{ key: "order", label: "Order of the steps" }, { key: "missing", label: "What is missing?" }, { key: "_checked", label: "Checked the order" }];
     case "what-is-false":
-      return [{ key: "first", label: "What do you think is wrong with it?" }, { key: "example", label: block.props.learnerPrompt ?? "Now give your own example." }];
+      return [{ key: "first", label: "What do you think is wrong with it?" }, { key: "example", label: block.props.learnerPrompt ?? "Now give your own example." }, { key: "example-2", label: "Another example" }, { key: "_opened", label: "Read what is true" }];
     case "learn-the-words-first":
       // Sentences stay in the student's own browser (src/lib/lessons/sentences.ts).
       return [];
     case "a-walk-through":
-      return [{ key: "explanation", label: block.props.explainPrompt ?? "Explain the main steps in your own words." }];
+      return [{ key: "explanation", label: block.props.explainPrompt ?? "Explain the main steps in your own words." }, { key: "_opened", label: "Read the detail" }];
     case "explain-it-to-someone":
       return [{ key: "explanation", label: "Your explanation" }, ...block.props.mustCover.map((item, index) => ({ key: `covered-${index + 1}`, label: item }))];
     case "perform-and-report":
       return [...block.props.checklist.map((item) => ({ key: item.id, label: item.criterion })), { key: "report", label: block.props.reportPrompt ?? "What went well, and what will you practise?" }];
     case "concept-associations":
-      return block.props.items.map((item) => ({ key: item.id, label: item.text }));
+      return [...block.props.items.map((item) => ({ key: item.id, label: item.text })), { key: "_checked", label: "Checked the groups" }];
     case "make-a-problem":
       return [{ key: "problem", label: "Your problem" }, { key: "solution", label: "Your solution, with every step" }];
     case "good-judgement":
@@ -65,7 +76,7 @@ function patternFields(block: TeachingPatternBlock): ResponseField[] {
 }
 
 export function responseFields(block: EntryBlock): ResponseField[] {
-  if (block.type === "teaching-pattern") return patternFields(block);
+  if (block.type === "teaching-pattern") return isEntryBlock(block) ? [...patternFields(block), { key: DONE, label: "Marked as done" }] : [];
   if (block.type === "real-world-exercise") return [{ key: "report", label: block.reportPrompt }];
   return block.parts.length > 0 ? block.parts.map((part) => ({ key: part.id, label: part.prompt })) : [{ key: "answer", label: "Your answer" }];
 }
@@ -76,7 +87,7 @@ function inWords(block: EntryBlock, key: string, value: string): string {
   const textOf = (options: { id: string; text: string }[], id: string) => options.find((option) => option.id === id)?.text ?? id;
   switch (block.pattern) {
     case "repeat-after-me":
-      return block.props.mode === "write" ? value : "Done";
+      return block.props.mode === "write" ? value : value === "2" ? "Twice" : "Once";
     case "prove-it-right-or-wrong":
       return key === "verdict" ? textOf(VERDICTS, value) : value;
     case "sequence-it": {
@@ -105,7 +116,7 @@ function inWords(block: EntryBlock, key: string, value: string): string {
 
 /** The answers as a person reads them, in the block's own order. Boxes left empty are not listed, so an empty list means no answer. */
 export function readableResponse(block: EntryBlock, answers: Record<string, string>): { key: string; label: string; value: string }[] {
-  return responseFields(block).flatMap(({ key, label }) => {
+  return responseFields(block).filter(({ key }) => !isProgress(key)).flatMap(({ key, label }) => {
     const value = answers[key]?.trim() ? inWords(block, key, answers[key]).trim() : "";
     return value ? [{ key, label, value }] : [];
   });

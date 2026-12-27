@@ -247,6 +247,8 @@ Decisions made by the project owner. Check here before asking again.
 - **Owner:** the patterns come from Ellee, which David founded and owns. They are called Teaching Patterns, never "Learning Patterns".
 - **Owner:** each pattern is a React component with props, documented in `guides/teachingpatterns.md`. Another AI gets `guides/lesson-instructions.md`.
 - **Owner:** a lesson reads like a textbook chapter, with videos, Teaching Patterns and real-world exercises. Every major section opens with an overview. Every graded question must come with a clearly written answer for the grader, so a lesson without one is refused.
+- **Owner:** every pattern has some "forced" interaction. "Mark as done" works only after the pattern's minimum, and says what is still to do. All minimums are in `src/content/teaching-patterns/done.ts`. The owner reviews the patterns one by one, so expect them to change. The rest of the lesson stays readable, and an answer can still be sent for grading before the pattern is done.
+- "Done" and other progress are saved with the answers in fields that start with `_`. They are never sent to a grader. The Live Coach can't mark a pattern as done from an email yet.
 - **Default, not yet confirmed by the owner:** the API only saves drafts. Publishing to students is a later step.
 - Answers to graded questions live in the lesson's `private` part, stored in a separate column. Patterns that check themselves in the browser hold their answers in props, so they cannot be graded.
 - Migration 0012 is additive. David applied it to production on 2026-12-27.

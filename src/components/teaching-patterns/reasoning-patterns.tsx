@@ -1,9 +1,9 @@
 "use client";
 
 /** Patterns for arguing, comparing, explaining and judging in the learner's own words. */
-import { useState } from "react";
 import { AnswerField, CheckField, ChoiceField, PatternFrame, usePatternAnswers, type PatternHooks } from "@/components/teaching-patterns/frame";
 import { Button } from "@/components/ui/button";
+import { countSentences, MINIMUM } from "@/content/teaching-patterns/done.ts";
 import { VERDICTS } from "@/content/teaching-patterns/responses.ts";
 import type { PatternProps } from "@/content/teaching-patterns/schema.ts";
 
@@ -44,7 +44,9 @@ export function CompareAndContrast({ itemA, itemB, aspects, instruction, onRespo
 
 export function WhatIsFalse({ misconception, truth, evidence, examples, learnerPrompt, onResponse, initial }: PatternProps<"what-is-false"> & PatternHooks) {
   const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
-  const [revealed, setRevealed] = useState(Boolean(initial?.example));
+  // An example was only possible after reading what is true.
+  const revealed = Boolean(answers._opened || answers.example);
+  const guessed = Boolean(answers.first?.trim());
   return (
     <PatternFrame name="What is false" title={`“${misconception}”`} instruction="Many people think this. It is false." practice={!onResponse}>
       <AnswerField label="What do you think is wrong with it?" value={answers.first} onChange={(value) => setAnswer("first", value)} />
@@ -63,9 +65,13 @@ export function WhatIsFalse({ misconception, truth, evidence, examples, learnerP
             <ul className="list-disc space-y-1.5 pl-6">{examples.map((item) => <li key={item}>{item}</li>)}</ul>
           </div>
           <AnswerField label={learnerPrompt ?? "Now give your own example."} value={answers.example} onChange={(value) => setAnswer("example", value)} />
+          <AnswerField label="Another example" value={answers["example-2"]} onChange={(value) => setAnswer("example-2", value)} />
         </div>
       ) : (
-        <Button variant="outline" onClick={() => setRevealed(true)}>Show what is true</Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" disabled={!guessed} onClick={() => setAnswer("_opened", "yes")}>Show what is true</Button>
+          {guessed ? null : <p className="text-sm text-muted-foreground">Say what you think first.</p>}
+        </div>
       )}
     </PatternFrame>
   );
@@ -73,8 +79,8 @@ export function WhatIsFalse({ misconception, truth, evidence, examples, learnerP
 
 export function AWalkThrough({ topic, steps, explainPrompt, onResponse, initial }: PatternProps<"a-walk-through"> & PatternHooks) {
   const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
-  const [deeper, setDeeper] = useState(false);
-  const explained = Boolean(answers.explanation?.trim());
+  const deeper = Boolean(answers._opened);
+  const explained = countSentences(answers.explanation) >= MINIMUM.walkThrough;
   return (
     <PatternFrame name="A walk through" title={topic} instruction="Start with the main steps." practice={!onResponse}>
       <ol className="list-decimal space-y-4 pl-6">
@@ -89,8 +95,8 @@ export function AWalkThrough({ topic, steps, explainPrompt, onResponse, initial 
       <AnswerField label={explainPrompt ?? "Explain the main steps in your own words."} value={answers.explanation} onChange={(value) => setAnswer("explanation", value)} rows={4} />
       {deeper ? null : (
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" disabled={!explained} onClick={() => setDeeper(true)}>Go deeper</Button>
-          {explained ? null : <p className="text-sm text-muted-foreground">Write your explanation first.</p>}
+          <Button variant="outline" disabled={!explained} onClick={() => setAnswer("_opened", "yes")}>Go deeper</Button>
+          {explained ? null : <p className="text-sm text-muted-foreground">Write your explanation first, in at least two sentences.</p>}
         </div>
       )}
     </PatternFrame>
