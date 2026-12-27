@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { buildGuides } from "../scripts/lessons/guides.ts";
+import { LESSON_GUIDES, isLessonGuide } from "../src/lib/lessons/guide-files.ts";
 import { courseContent } from "../src/content/course.ts";
 import type { CourseInput } from "../src/content/schema.ts";
 import { checkSequence, move, sameLine, shuffled } from "../src/content/teaching-patterns/logic.ts";
@@ -157,6 +158,12 @@ test("keys: only the hash is kept, and only a well-formed header is read", () =>
   assert.ok(key.endsWith(hint) && !hash.includes(key));
   assert.equal(bearerKey(`Bearer ${key}`), key);
   for (const header of [null, "", key, "Bearer something-else", `Basic ${key}`]) assert.equal(bearerKey(header), null);
+});
+
+test("guides: only the two generated guides can be downloaded", () => {
+  const generated = buildGuides();
+  for (const name of LESSON_GUIDES) assert.ok(generated[name], name);
+  for (const name of ["sample-lesson.json", "../README.md", "", "LESSON-INSTRUCTIONS.MD"]) assert.equal(isLessonGuide(name), false, name);
 });
 
 test("guides: the files in guides/ match the schemas (run npm run lessons:guides)", () => {
