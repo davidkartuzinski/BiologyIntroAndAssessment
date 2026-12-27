@@ -14,6 +14,9 @@ import {
 import { bearerKey, hashKey, newKey } from "@/lib/lessons/keys";
 import { createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
+/** Lessons and keys belong to one teaching site. This app serves one site today. */
+const SITE = "lauren-studies";
+
 export type DraftKind = "lesson" | "lesson-plan";
 export type ApiKey = { id: string; name: string; hint: string; subjects: string[]; createdAt: string; revokedAt: string | null };
 export type DraftSummary = { kind: DraftKind; subject: string; id: string; version: number; title: string; savedAt: string };
@@ -29,6 +32,7 @@ type DbError = { code?: string; message: string };
 
 function fail(action: string, error: DbError): never {
   if (error.code === "42P01" || error.code === "PGRST205") throw new LessonsNotReadyError("Saving lessons needs migration 0012, which has not been applied yet.");
+  if (error.code === "42703" || error.code === "PGRST204") throw new LessonsNotReadyError("Saving lessons needs migration 0013, which has not been applied yet.");
   console.error(`[lessons] ${action} failed: ${error.message}`);
   throw new LessonStoreError("The lesson database did not respond as expected. Nothing was changed.");
 }
@@ -42,7 +46,7 @@ function db() {
 export async function findApiKey(authorization: string | null): Promise<{ id: string; subjects: string[] } | null> {
   const key = bearerKey(authorization);
   if (!key) return null;
-  const { data, error } = await db().from("lesson_api_keys").select("id, subjects").eq("key_hash", hashKey(key)).is("revoked_at", null).maybeSingle();
+  const { data, error } = await db().from("lesson_api_keys").select("id, subjects").eq("site", SITE).eq("key_hash", hashKey(key)).is("revoked_at", null).maybeSingle();
   if (error) fail("key lookup", error);
   return data;
 }
@@ -51,7 +55,7 @@ async function latestDraft(kind: DraftKind, subject: string, id: string) {
   const { data, error } = await db()
     .from("lesson_drafts")
     .select("version, content, private, content_hash, created_at")
-    .eq("kind", kind).eq("subject", subject).eq("content_id", id)
+    .eq("site", SITE).eq("kind", kind).eq("subject", subject).eq("content_id", id)
     .order("version", { ascending: false }).limit(1).maybeSingle();
   if (error) fail("draft lookup", error);
   return data as { version: number; content: Record<string, unknown>; private: Record<string, unknown>; content_hash: string; created_at: string } | null;
@@ -75,7 +79,7 @@ export async function listDrafts(subjects?: string[]): Promise<DraftSummary[]> {
   const latest = new Map<string, DraftSummary>();
   const pageSize = 1000;
   for (let from = 0; ; from += pageSize) {
-    let query = db().from("lesson_drafts").select("kind, subject, content_id, version, title, created_at").order("created_at", { ascending: false }).order("id").range(from, from + pageSize - 1);
+    let query = db().from("lesson_drafts").select("kind, subject, content_id, version, title, created_at").eq("site", SITE).order("created_at", { ascending: false }).order("id").range(from, from + pageSize - 1);
     if (subjects) query = query.in("subject", subjects);
     const { data, error } = await query;
     if (error) fail("draft list", error);
@@ -126,6 +130,7 @@ export async function submitDraft(
 
   const { private: privatePart, ...content } = file;
   const { error } = await db().from("lesson_drafts").insert({
+    site: SITE,
     kind,
     subject: file.subject,
     content_id: file.id,
@@ -146,7 +151,7 @@ export async function submitDraft(
 }
 
 export async function listApiKeys(): Promise<ApiKey[]> {
-  const { data, error } = await db().from("lesson_api_keys").select("id, name, key_hint, subjects, created_at, revoked_at").order("created_at", { ascending: false });
+  const { data, error } = await db().from("lesson_api_keys").select("id, name, key_hint, subjects, created_at, revoked_at").eq("site", SITE).order("created_at", { ascending: false });
   if (error) fail("key list", error);
   return data.map((row) => ({ id: row.id, name: row.name, hint: row.key_hint, subjects: row.subjects, createdAt: row.created_at, revokedAt: row.revoked_at }));
 }
@@ -154,12 +159,12 @@ export async function listApiKeys(): Promise<ApiKey[]> {
 /** Returns the full key. This is the only time it exists outside the caller's hands. */
 export async function createApiKey(userId: string, name: string, subjects: string[]): Promise<string> {
   const { key, hash, hint } = newKey();
-  const { error } = await db().from("lesson_api_keys").insert({ name, key_hash: hash, key_hint: hint, subjects, created_by: userId });
+  const { error } = await db().from("lesson_api_keys").insert({ site: SITE, name, key_hash: hash, key_hint: hint, subjects, created_by: userId });
   if (error) fail("key creation", error);
   return key;
 }
 
 export async function revokeApiKey(id: string) {
-  const { error } = await db().from("lesson_api_keys").update({ revoked_at: new Date().toISOString() }).eq("id", id).is("revoked_at", null);
+  const { error } = await db().from("lesson_api_keys").update({ revoked_at: new Date().toISOString() }).eq("site", SITE).eq("id", id).is("revoked_at", null);
   if (error) fail("key revocation", error);
 }
