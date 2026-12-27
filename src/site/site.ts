@@ -11,7 +11,7 @@ export const site = {
   name: "Lauren Studies",
   description: "Lessons for understanding, not simply for passing tests.",
   logo: { src: "/brand/logo.webp", width: 480, height: 160 },
-  copyright: { year: 2026, holder: "Lauren Studies" },
+  copyright: "LaurenStudies.com",
 } as const;
 
 export type SubjectId = "biology" | "mathematics" | "chemistry";

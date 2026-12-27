@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FRONT_PAGE_ONLY } from "@/lib/auth/preview";
 import { cn } from "@/lib/utils";
 import { SubjectFigure } from "@/site/figures";
+import { LegalLinks } from "@/site/legal";
 import { PatternExplorer } from "@/site/pattern-explorer";
 import { network, promotedLessons, site, subjects, type SubjectId } from "@/site/site";
 
@@ -182,9 +183,9 @@ export function FrontPage() {
           </div>
         </div>
         <div className="border-t border-border">
-          <div className={cn(WIDTH, "flex flex-wrap justify-between gap-x-10 gap-y-2 py-6 text-xs text-muted-foreground")}>
-            <p>© {site.copyright.year} {site.copyright.holder}. All rights reserved.</p>
-            <p>Material from other sources keeps its own licence.</p>
+          <div className={cn(WIDTH, "flex flex-wrap items-center justify-between gap-x-10 gap-y-1 py-4 text-xs text-muted-foreground")}>
+            <p>Copyright {site.copyright}</p>
+            <LegalLinks />
           </div>
         </div>
       </footer>

@@ -3,6 +3,7 @@ import { PageShell } from "@/components/page-shell";
 import { Alert } from "@/components/ui/alert";
 import { getViewer } from "@/lib/auth/viewer";
 import { StoreError, getConsents } from "@/lib/attempts/store";
+import { LegalLinks } from "@/site/legal";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 
 export default async function SettingsPage() {
@@ -28,6 +29,7 @@ export default async function SettingsPage() {
         <h2 className="font-heading text-2xl font-semibold">Text size</h2>
         <p className="max-w-[66ch] text-muted-foreground">Use the text-size buttons at the top of every page. Your choice is remembered on this device.</p>
       </section>
+      <LegalLinks className="text-sm text-muted-foreground" />
     </PageShell>
   );
 }
