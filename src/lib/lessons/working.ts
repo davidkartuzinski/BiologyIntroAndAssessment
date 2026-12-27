@@ -18,6 +18,7 @@ export const workingLessonSchema = z.strictObject({
   format: z.literal(LESSON_FORMAT),
   subject: slug,
   id: slug,
+  textFormat: z.literal("markdown").optional(),
   title: z.string().trim().min(1, "Give the lesson a title.").max(300),
   summary: z.string(),
   objectives: z.array(z.string()),

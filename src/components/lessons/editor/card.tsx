@@ -3,6 +3,7 @@
 import { createReactBlockSpec } from "@blocknote/react";
 import { ArrowDown, ArrowUp, Pencil, Trash2 } from "lucide-react";
 import { createContext, useContext, useMemo, useState } from "react";
+import { RichText } from "@/components/content/rich-text";
 import { LessonArticle, LessonQuestion, LessonVideo, RealWorldExercise } from "@/components/lessons/lesson-blocks";
 import { TeachingPattern } from "@/components/teaching-patterns";
 import { CreditedImage } from "@/components/teaching-patterns/frame";
@@ -26,7 +27,7 @@ function Preview({ block, words }: { block: LessonBlock; words: Word[] }) {
     case "article":
       return <LessonArticle {...block} />;
     case "image":
-      return <CreditedImage image={block.image} caption={block.caption} />;
+      return <CreditedImage image={block.image} caption={block.caption ? <RichText text={block.caption} /> : undefined} />;
     case "real-world-exercise":
       return <RealWorldExercise {...block} />;
     case "question":
@@ -36,9 +37,9 @@ function Preview({ block, words }: { block: LessonBlock; words: Word[] }) {
     case "table":
       return (
         <table className="w-full text-left text-sm">
-          {block.caption ? <caption className="pb-2 text-left font-medium">{block.caption}</caption> : null}
-          <thead className="border-b-2 border-foreground"><tr>{block.headers.map((header, index) => <th key={index} className="py-2 pr-4">{header}</th>)}</tr></thead>
-          <tbody>{block.rows.map((row, index) => <tr key={index} className="border-t border-border">{row.map((cell, column) => <td key={column} className="py-2 pr-4">{cell}</td>)}</tr>)}</tbody>
+          {block.caption ? <caption className="pb-2 text-left font-medium"><RichText text={block.caption} /></caption> : null}
+          <thead className="border-b-2 border-foreground"><tr>{block.headers.map((header, index) => <th key={index} className="py-2 pr-4"><RichText text={header} /></th>)}</tr></thead>
+          <tbody>{block.rows.map((row, index) => <tr key={index} className="border-t border-border">{row.map((cell, column) => <td key={column} className="py-2 pr-4"><RichText text={cell} /></td>)}</tr>)}</tbody>
         </table>
       );
     case "definitions":

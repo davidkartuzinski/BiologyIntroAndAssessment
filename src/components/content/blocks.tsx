@@ -4,6 +4,7 @@ import { GlossaryTerm } from "@/components/glossary/glossary-term";
 import { buildMatcher, segmentText, type GlossaryEntry, type Matcher } from "@/lib/glossary/logic";
 import { Citations } from "@/components/content/citations";
 import { PracticalCard } from "@/components/content/practical-card";
+import { RichText } from "@/components/content/rich-text";
 import { ResourceCard } from "@/components/content/resource-card";
 import { TeachingPattern } from "@/components/teaching-patterns";
 import { VocabularyList } from "@/components/content/vocabulary-list";
@@ -43,19 +44,21 @@ export class GlossaryLinker {
   }
 }
 
-function Block({ block, unit, linker, lesson }: { block: ContentBlock; unit: BlockSource; linker?: GlossaryLinker; lesson?: boolean }) {
-  const text = (value: string) => (linker ? linker.render(value) : value);
+function Block({ block, unit, linker, lesson, formatted }: { block: ContentBlock; unit: BlockSource; linker?: GlossaryLinker; lesson?: boolean; formatted?: boolean }) {
+  const words = (value: string) => (linker ? linker.render(value) : value);
+  const text = (value: string) => (formatted ? <RichText text={value} words={words} /> : words(value));
+  const title = (value: string) => (formatted ? <RichText text={value} /> : value);
 
   switch (block.type) {
     case "heading":
       return lesson
-        ? <h2 className="pt-6 font-heading text-3xl font-medium tracking-tight text-foreground">{block.text}</h2>
-        : <h3 className="pt-4 font-heading text-2xl font-medium tracking-tight text-foreground">{block.text}</h3>;
+        ? <h2 className="pt-6 font-heading text-3xl font-medium tracking-tight text-foreground">{title(block.text)}</h2>
+        : <h3 className="pt-4 font-heading text-2xl font-medium tracking-tight text-foreground">{title(block.text)}</h3>;
     case "paragraph":
       return <p className="max-w-[66ch] font-serif leading-relaxed text-foreground">{text(block.text)}</p>;
     case "quote":
       return (
-        <blockquote className="max-w-[64ch] border-l-2 border-foreground py-1 pl-5 font-serif italic text-foreground">
+        <blockquote className="max-w-[64ch] border-l-2 border-foreground py-1 pl-5 font-serif italic text-foreground [&_em]:not-italic">
           {text(block.text)}
         </blockquote>
       );
@@ -86,7 +89,7 @@ function Block({ block, unit, linker, lesson }: { block: ContentBlock; unit: Blo
                       scope="col"
                       className={cn("py-3 pr-4 font-semibold", block.numericColumns.includes(index) && "text-right")}
                     >
-                      {header}
+                      {title(header)}
                     </th>
                   ))}
                 </tr>
@@ -148,18 +151,21 @@ export function ContentBlocks({
   unit,
   linker,
   lesson,
+  formatted,
 }: {
   blocks: ContentBlock[];
   unit: BlockSource;
   linker?: GlossaryLinker;
   /** The blocks are the lesson itself, so their headings are the page's main headings. */
   lesson?: boolean;
+  /** The text holds bold, italics and links, as in a lesson with "textFormat". */
+  formatted?: boolean;
 }) {
   return (
     <div className="space-y-5">
       {blocks.map((block) => (
         <div key={block.id} id={block.id} className="scroll-mt-20 space-y-2">
-          <Block block={block} unit={unit} linker={linker} lesson={lesson} />
+          <Block block={block} unit={unit} linker={linker} lesson={lesson} formatted={formatted} />
           {"citations" in block && block.citations.length > 0 && block.type !== "resource" ? (
             <Citations citations={block.citations} unit={unit} />
           ) : null}

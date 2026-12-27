@@ -7,6 +7,7 @@
  */
 import { z } from "zod";
 import { textBlockSchemas } from "../../content/schema.ts";
+import { brokenLinks, mapFormatted } from "./rich-text.ts";
 import { hasLiveCoach, httpsUrl, imageSchema, patternQuestionSchema, teachingPatternBlockSchema } from "../../content/teaching-patterns/schema.ts";
 
 export const LESSON_FORMAT = "lesson/v1";
@@ -95,6 +96,8 @@ export const lessonFileSchema = z.strictObject({
   subject: slug.describe("Subject ID, e.g. biology or mathematics."),
   id: slug.describe("Lesson ID. Never changes once used."),
   version: version.describe("Start at 1. Raise it whenever anything in the lesson changes."),
+  // No default, for the same reason as "coaching" below: older lessons must keep their hash, and their stars.
+  textFormat: z.literal("markdown").optional().describe("Add this to use *italic*, **bold** and [links](https://address) in lesson text."),
   title: line,
   summary: text,
   objectives: z.array(line).min(1).max(10).describe("What the learner will be able to do."),
@@ -178,6 +181,13 @@ export function checkLesson(raw: unknown): Checked<LessonFile> {
     ...duplicateIssues(lesson.vocabulary.map((term, index) => ({ id: term.id, path: `vocabulary[${index}].id` })), "word ID"),
   ];
   issues.push(...duplicateIssues(lesson.sources.map((source, index) => ({ id: source.id, path: `sources[${index}].id` })), "source ID"));
+  if (lesson.textFormat) {
+    lesson.sections.forEach((section, index) =>
+      mapFormatted(section, (words, path) => {
+        for (const link of brokenLinks(words)) issues.push({ path: `sections[${index}].${path}`, message: `This link does not work: ${link}. Links must start with https://` });
+        return words;
+      }));
+  }
   const knownSources = new Set(lesson.sources.map((source) => source.id));
   const termIds = new Set(lesson.vocabulary.map((term) => term.id));
   const questions: { id: string; version: number; path: string }[] = [];

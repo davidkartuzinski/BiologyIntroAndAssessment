@@ -21,7 +21,7 @@ Add a block to a section's `blocks`:
 
 - `id` is unique in the lesson: lowercase words joined by hyphens. IDs inside props follow the same style.
 - `pattern` is the ID shown under each heading.
-- Props are plain text. HTML and Markdown are shown as typed, not formatted.
+- Props are plain text, also in a lesson with `textFormat`. HTML and Markdown are shown as typed, not formatted.
 - Unknown props are refused.
 - **Everything in props reaches the learner's browser.** Never put the answer to a graded question there.
 - To have a teacher grade the answer, add `"question": { "id": "biology-diffusion-q3", "version": 1 }` beside `props`, and put the answer in the lesson's `private.marking`. This works only where a pattern says "Can be graded: yes".

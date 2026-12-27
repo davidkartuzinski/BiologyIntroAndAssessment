@@ -46,6 +46,9 @@
 .lesson-editor .bn-block-content[data-content-type="overview"]::before { position: absolute; top: 0.4rem; left: 0; content: "Overview"; color: var(--primary); font-family: var(--font-sans); font-size: 1rem; font-weight: 700; }
 
 .lesson-editor .lesson-section { font-size: 2.125rem; font-weight: 500; line-height: 1.2; }
+.lesson-editor .bn-editor a { color: var(--primary); text-decoration: underline; text-underline-offset: 4px; }
+/* A section title is plain, so it does not show bold, italics or links that would not be saved. */
+.lesson-editor .lesson-section :is(strong, em, a) { color: inherit; font-weight: inherit; font-style: inherit; text-decoration: none; }
 .lesson-editor .lesson-heading { font-size: 1.75rem; font-weight: 500; line-height: 1.28; }
 .lesson-editor .lesson-overview { border-left: 3px solid var(--primary); padding-left: 1rem; }
 .lesson-editor .lesson-note { border: 1px solid var(--info-border); border-left-width: 4px; background: var(--info-surface); padding: 0.75rem 1rem; color: var(--info-foreground); }

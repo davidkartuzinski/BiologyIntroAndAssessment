@@ -1,5 +1,6 @@
 {
   "format": "lesson/v1",
+  "textFormat": "markdown",
   "subject": "biology",
   "id": "diffusion",
   "version": 1,
@@ -38,7 +39,7 @@
             ]
           }
         },
-        { "id": "particles-move", "type": "paragraph", "sourceIds": ["syllabus"], "text": "Particles in liquids and gases never stop moving. Each one moves in a random direction, but where there are more particles to begin with, more of them leave than arrive. Overall, the particles spread out." },
+        { "id": "particles-move", "type": "paragraph", "sourceIds": ["syllabus"], "text": "Particles in liquids and gases never stop moving. Each one moves in a random direction, but where there are more particles to begin with, more of them leave than arrive. *Overall*, the particles spread out." },
         {
           "id": "net-movement-myth",
           "type": "teaching-pattern",
