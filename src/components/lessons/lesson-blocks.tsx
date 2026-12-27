@@ -45,9 +45,9 @@ export function LessonArticle({ url, title, creator, purpose, lookFor }: BlockPr
   );
 }
 
-export function RealWorldExercise({ title, purpose, minutes, materials, safety, supervision, storageAndDisposal, steps, reportPrompt, onResponse }: BlockProps<"real-world-exercise"> & PatternHooks) {
+export function RealWorldExercise({ title, purpose, minutes, materials, safety, supervision, storageAndDisposal, steps, reportPrompt, onResponse, initial }: BlockProps<"real-world-exercise"> & PatternHooks) {
   const id = useId();
-  const { answers, setAnswer } = usePatternAnswers(onResponse);
+  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
   return (
     <Ruled kind="Real-world exercise" hint={minutes ? `About ${minutes} minutes` : undefined} aria-labelledby={id}>
       <header className="space-y-2.5">
@@ -70,9 +70,9 @@ export function RealWorldExercise({ title, purpose, minutes, materials, safety, 
   );
 }
 
-export function LessonQuestion({ prompt, parts, onResponse }: BlockProps<"question"> & PatternHooks) {
+export function LessonQuestion({ prompt, parts, onResponse, initial }: BlockProps<"question"> & PatternHooks) {
   const id = useId();
-  const { answers, setAnswer } = usePatternAnswers(onResponse);
+  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
   return (
     <Ruled kind="Check what you know" aria-labelledby={id}>
       <p id={id} className="max-w-[66ch] font-serif text-lg whitespace-pre-line text-foreground">{prompt}</p>

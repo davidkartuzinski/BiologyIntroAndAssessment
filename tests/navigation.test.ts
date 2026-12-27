@@ -21,12 +21,17 @@ test("nav: the Administrator's menu", () => {
     "People",
     "SUBJECTS",
     "Biology",
+    "  Introduction",
     "  Lessons",
     "  Course Map",
     "  Placement Results",
     "  Resources",
     "  Dictionary",
     "  Edit dictionary",
+    "Mathematics",
+    "  Lessons",
+    "Chemistry",
+    "  Lessons",
     "WHOLE SITE",
     "Lesson Drafts",
     "Teaching Patterns",
@@ -42,11 +47,16 @@ test("nav: a reviewer has the grading pages and none of the Administrator's", ()
     "Messages",
     "SUBJECTS",
     "Biology",
+    "  Introduction",
     "  Lessons",
     "  Course Map",
     "  Placement Results",
     "  Resources",
     "  Dictionary",
+    "Mathematics",
+    "  Lessons",
+    "Chemistry",
+    "  Lessons",
     "Settings",
   ]);
 });
@@ -56,12 +66,17 @@ test("nav: a student sees only their subjects, messages and settings; an account
     "Home",
     "MY SUBJECTS",
     "Biology",
+    "  Introduction",
     "  Lessons",
     "  Course Map",
     "  Placement Test",
     "  Progress",
     "  Resources",
     "  Dictionary",
+    "Mathematics",
+    "  Lessons",
+    "Chemistry",
+    "  Lessons",
     "YOU",
     "Messages",
     "Settings",
@@ -86,7 +101,9 @@ test("nav: the glossary editor is for the Administrator, with one reading Dictio
 
 test("nav: every destination is an existing page (existing URLs kept)", () => {
   const toFile = (href: string) => `src/app${href}/page.tsx`;
-  for (const href of links(buildNav("administrator"))) assert.ok(existsSync(toFile(href)) || existsSync(`src/app/study/units/[unitId]/page.tsx`), href);
+  for (const href of links(buildNav("administrator"))) assert.ok(existsSync(toFile(href)) || existsSync(href.startsWith("/study/lessons/") ? "src/app/study/lessons/[subject]/page.tsx" : "src/app/study/units/[unitId]/page.tsx"), href);
+  const hidden = buildNav("learner", ["lessons-biology", "lessons-mathematics", "lessons-chemistry"]);
+  assert.ok(!outline(hidden).some((label) => ["Mathematics", "Chemistry", "  Lessons"].includes(label)), "no subject is shown before its first lesson");
   for (const href of ["/study", "/study/course", "/study/resources", "/study/library", "/study/progress", "/study/glossary", "/study/settings", "/study/review", "/study/review/glossary", "/study/courses/math", "/study/courses/chemistry"]) {
     assert.ok(existsSync(toFile(href)), `${href} page exists`);
   }

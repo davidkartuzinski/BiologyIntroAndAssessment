@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { ContentBlocks } from "@/components/content/blocks";
 import { LessonArticle, LessonQuestion, LessonVideo, RealWorldExercise } from "@/components/lessons/lesson-blocks";
+import { SavedBlock } from "@/components/lessons/saved-block";
+import { WithContents } from "@/components/lessons/section-contents";
 import { TeachingPattern } from "@/components/teaching-patterns";
 import { CreditedImage } from "@/components/teaching-patterns/frame";
+import { isEntryBlock } from "@/content/teaching-patterns/responses.ts";
 import type { BlockSource } from "@/lib/content";
 import type { LessonBlock, LessonFile, LessonPlanFile } from "@/lib/lessons/format";
 
@@ -42,7 +45,11 @@ function SourceLine({ sources }: { sources: Source[] }) {
   );
 }
 
-function blockContent(block: LessonBlock, source: BlockSource) {
+/** Given for a student, whose work is saved. Without it the activities are for practice only. */
+type Saving = { lesson: { subject: string; id: string; version: number }; entries: Record<string, { answers: Record<string, string> }> };
+
+function blockContent(block: LessonBlock, source: BlockSource, saving?: Saving) {
+  if (saving && isEntryBlock(block)) return <SavedBlock block={block} lesson={saving.lesson} initial={saving.entries[block.id]?.answers} />;
   switch (block.type) {
     case "video":
       return <LessonVideo {...block} />;
@@ -61,20 +68,25 @@ function blockContent(block: LessonBlock, source: BlockSource) {
   }
 }
 
-function LessonBlockView({ block, source, sources }: { block: LessonBlock; source: BlockSource; sources: Source[] }) {
+function LessonBlockView({ block, source, sources, saving }: { block: LessonBlock; source: BlockSource; sources: Source[]; saving?: Saving }) {
   // ContentBlocks already gives text blocks their link target.
   const isText = !["video", "article", "image", "real-world-exercise", "question", "teaching-pattern"].includes(block.type);
   const used = "sourceIds" in block ? sources.filter((candidate) => block.sourceIds.includes(candidate.id)) : [];
   return (
     <div id={isText ? undefined : block.id} className="scroll-mt-20 space-y-2">
-      {blockContent(block, source)}
+      {blockContent(block, source, saving)}
       <SourceLine sources={used} />
     </div>
   );
 }
 
-/** A lesson draft as the learner would see it, followed by the teacher-only part. */
-export function LessonView({ lesson }: { lesson: LessonFile }) {
+/**
+ * A lesson as the student sees it. "lesson" has no private part, so answers and
+ * notes cannot reach a student by accident. A draft page passes them as "teacher".
+ */
+export function LessonView({ lesson: shown, teacher = { marking: [] }, entries }: { lesson: Omit<LessonFile, "private">; teacher?: LessonFile["private"]; entries?: Saving["entries"] }) {
+  const lesson: LessonFile = { ...shown, private: teacher };
+  const saving = entries ? { lesson: { subject: lesson.subject, id: lesson.id, version: lesson.version }, entries } : undefined;
   const source: BlockSource = {
     vocabulary: lesson.vocabulary.map((term) => ({ ...term, aliases: [], introducedIn: lesson.id, linkInText: true, definedInline: false })),
     resources: [],
@@ -83,7 +95,10 @@ export function LessonView({ lesson }: { lesson: LessonFile }) {
   const { teacherNotes, marking } = lesson.private;
   return (
     <>
-      <Objectives items={lesson.objectives} />
+      <WithContents items={lesson.sections.map((section) => ({ id: section.id, text: section.title }))}>
+        <Objectives items={lesson.objectives} />
+        {saving ? <p className="text-sm text-muted-foreground">What you write in this lesson is saved as you go. It isn’t sent to anyone yet.</p> : null}
+      </WithContents>
       {lesson.sections.map((section) => (
         <section key={section.id} id={section.id} className="scroll-mt-20 space-y-6 pt-4">
           <h2 className="font-heading text-3xl font-medium tracking-tight text-foreground">{section.title}</h2>
@@ -91,7 +106,7 @@ export function LessonView({ lesson }: { lesson: LessonFile }) {
             <h3 className="font-heading text-2xl font-medium text-foreground">Overview</h3>
             {section.overview.map((paragraph, index) => <p key={index} className="max-w-[66ch] font-serif leading-relaxed">{paragraph}</p>)}
           </div>
-          {section.blocks.map((block) => <LessonBlockView key={block.id} block={block} source={source} sources={lesson.sources} />)}
+          {section.blocks.map((block) => <LessonBlockView key={block.id} block={block} source={source} sources={lesson.sources} saving={saving} />)}
         </section>
       ))}
       {teacherNotes || marking.length > 0 ? (

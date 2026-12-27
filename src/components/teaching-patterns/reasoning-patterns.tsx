@@ -6,8 +6,8 @@ import { AnswerField, CheckField, ChoiceField, PatternFrame, usePatternAnswers, 
 import { Button } from "@/components/ui/button";
 import type { PatternProps } from "@/content/teaching-patterns/schema.ts";
 
-export function ProveItRightOrWrong({ claim, background, forPrompt, againstPrompt, onResponse }: PatternProps<"prove-it-right-or-wrong"> & PatternHooks) {
-  const { answers, setAnswer } = usePatternAnswers(onResponse);
+export function ProveItRightOrWrong({ claim, background, forPrompt, againstPrompt, onResponse, initial }: PatternProps<"prove-it-right-or-wrong"> & PatternHooks) {
+  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
   return (
     <PatternFrame name="Prove it right or wrong" title={claim} instruction={background} practice={!onResponse}>
       <div className="grid gap-5 md:grid-cols-2">
@@ -20,8 +20,8 @@ export function ProveItRightOrWrong({ claim, background, forPrompt, againstPromp
   );
 }
 
-export function CompareAndContrast({ itemA, itemB, aspects, instruction, onResponse }: PatternProps<"compare-and-contrast"> & PatternHooks) {
-  const { answers, setAnswer } = usePatternAnswers(onResponse);
+export function CompareAndContrast({ itemA, itemB, aspects, instruction, onResponse, initial }: PatternProps<"compare-and-contrast"> & PatternHooks) {
+  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
   return (
     <PatternFrame name="Compare and contrast" title={`${itemA} and ${itemB}`} instruction={instruction ?? "For each row, describe both. Then say how they are alike and how they differ."} practice={!onResponse}>
       {aspects.map((aspect, index) => (
@@ -41,9 +41,9 @@ export function CompareAndContrast({ itemA, itemB, aspects, instruction, onRespo
   );
 }
 
-export function WhatIsFalse({ misconception, truth, evidence, examples, learnerPrompt, onResponse }: PatternProps<"what-is-false"> & PatternHooks) {
-  const { answers, setAnswer } = usePatternAnswers(onResponse);
-  const [revealed, setRevealed] = useState(false);
+export function WhatIsFalse({ misconception, truth, evidence, examples, learnerPrompt, onResponse, initial }: PatternProps<"what-is-false"> & PatternHooks) {
+  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
+  const [revealed, setRevealed] = useState(Boolean(initial?.example));
   return (
     <PatternFrame name="What is false" title={`“${misconception}”`} instruction="Many people think this. It is false." practice={!onResponse}>
       <AnswerField label="What do you think is wrong with it?" value={answers.first} onChange={(value) => setAnswer("first", value)} />
@@ -70,8 +70,8 @@ export function WhatIsFalse({ misconception, truth, evidence, examples, learnerP
   );
 }
 
-export function AWalkThrough({ topic, steps, explainPrompt, onResponse }: PatternProps<"a-walk-through"> & PatternHooks) {
-  const { answers, setAnswer } = usePatternAnswers(onResponse);
+export function AWalkThrough({ topic, steps, explainPrompt, onResponse, initial }: PatternProps<"a-walk-through"> & PatternHooks) {
+  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
   const [deeper, setDeeper] = useState(false);
   const explained = Boolean(answers.explanation?.trim());
   return (
@@ -96,8 +96,8 @@ export function AWalkThrough({ topic, steps, explainPrompt, onResponse }: Patter
   );
 }
 
-export function ExplainItToSomeone({ topic, audience, mustCover, avoidWords, onResponse }: PatternProps<"explain-it-to-someone"> & PatternHooks) {
-  const { answers, setAnswer } = usePatternAnswers(onResponse);
+export function ExplainItToSomeone({ topic, audience, mustCover, avoidWords, onResponse, initial }: PatternProps<"explain-it-to-someone"> & PatternHooks) {
+  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
   const written = (answers.explanation ?? "").toLowerCase();
   const used = avoidWords.filter((word) => written.includes(word.toLowerCase()));
   return (
@@ -115,8 +115,8 @@ export function ExplainItToSomeone({ topic, audience, mustCover, avoidWords, onR
   );
 }
 
-export function MakeAProblem({ topic, requirements, example, onResponse }: PatternProps<"make-a-problem"> & PatternHooks) {
-  const { answers, setAnswer } = usePatternAnswers(onResponse);
+export function MakeAProblem({ topic, requirements, example, onResponse, initial }: PatternProps<"make-a-problem"> & PatternHooks) {
+  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
   return (
     <PatternFrame name="Make a problem" title={`Write your own problem: ${topic}`} practice={!onResponse}>
       <div>
@@ -130,8 +130,8 @@ export function MakeAProblem({ topic, requirements, example, onResponse }: Patte
   );
 }
 
-export function GoodJudgement({ scenarios, outcomePrompt, onResponse }: PatternProps<"good-judgement"> & PatternHooks) {
-  const { answers, setAnswer } = usePatternAnswers(onResponse);
+export function GoodJudgement({ scenarios, outcomePrompt, onResponse, initial }: PatternProps<"good-judgement"> & PatternHooks) {
+  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
   return (
     <PatternFrame name="Good judgement" title="What would you do?" instruction="Read both situations. Choose the best action in each, then predict what happens." practice={!onResponse}>
       {scenarios.map((scenario, index) => {
