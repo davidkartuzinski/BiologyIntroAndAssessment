@@ -59,6 +59,14 @@ export function reviewQueueItems<T extends AttemptLike>(attempts: T[]): QueueIte
     .sort((a, b) => b.latest.submittedAt.localeCompare(a.latest.submittedAt));
 }
 
+/** Where one answer stands among those still to review, and which one comes after it. */
+export function placeInQueue<T extends AttemptLike>(attempts: T[], attemptId: string): { place: number; total: number; nextId: string | null } {
+  const waiting = reviewQueueItems(attempts).filter((item) => item.pending).map((item) => item.latest);
+  const place = waiting.findIndex((other) => other.id === attemptId);
+  const others = [...waiting.slice(place + 1), ...waiting.slice(0, Math.max(place, 0))];
+  return { place, total: waiting.length, nextId: others[0]?.id ?? null };
+}
+
 export type QuestionState = "not_started" | "draft" | "awaiting_review" | "reviewed";
 
 export type QuestionProgress = {

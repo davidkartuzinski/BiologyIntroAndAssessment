@@ -3,12 +3,14 @@ import { ContentBlocks } from "@/components/content/blocks";
 import { CoachGuidance } from "@/components/lessons/coach-guidance";
 import { LessonArticle, LessonQuestion, LessonVideo, RealWorldExercise } from "@/components/lessons/lesson-blocks";
 import { SavedBlock } from "@/components/lessons/saved-block";
+import { SentFeedback } from "@/components/lessons/sent-answer";
 import { WithContents } from "@/components/lessons/section-contents";
 import { TeachingPattern } from "@/components/teaching-patterns";
 import { CreditedImage } from "@/components/teaching-patterns/frame";
 import { isEntryBlock } from "@/content/teaching-patterns/responses.ts";
 import type { BlockSource } from "@/lib/content";
 import type { LessonBlock, LessonFile, LessonPlanFile } from "@/lib/lessons/format";
+import type { Grading } from "@/lib/lessons/sent";
 
 function Objectives({ items }: { items: string[] }) {
   return (
@@ -47,10 +49,24 @@ function SourceLine({ sources }: { sources: Source[] }) {
 }
 
 /** Given for a student, whose work is saved. Without it the activities are for practice only. */
-type Saving = { lesson: { subject: string; id: string; version: number }; entries: Record<string, { answers: Record<string, string> }> };
+type Saving = { lesson: { subject: string; id: string; version: number }; entries: Record<string, { answers: Record<string, string> }>; grading?: Grading };
 
 function blockContent(block: LessonBlock, source: BlockSource, saving?: Saving) {
-  if (saving && isEntryBlock(block)) return <SavedBlock block={block} lesson={saving.lesson} initial={saving.entries[block.id]?.answers} />;
+  if (saving && isEntryBlock(block)) {
+    const { grading } = saving;
+    const sent = grading?.sent[block.id];
+    return (
+      <>
+        <SavedBlock
+          block={block}
+          lesson={saving.lesson}
+          initial={saving.entries[block.id]?.answers}
+          grading={block.question && grading ? { mayGrade: grading.mayGrade, sent: sent ? { answers: sent.answers, sentAt: sent.sentAt, current: sent.current, graded: sent.feedback?.onNewest ?? false } : null } : undefined}
+        />
+        {sent?.feedback ? <SentFeedback block={block} feedback={sent.feedback} /> : null}
+      </>
+    );
+  }
   switch (block.type) {
     case "video":
       return <LessonVideo {...block} />;
@@ -85,9 +101,10 @@ function LessonBlockView({ block, source, sources, saving }: { block: LessonBloc
  * A lesson as the student sees it. "lesson" has no private part, so answers and
  * notes cannot reach a student by accident. A draft page passes them as "teacher".
  */
-export function LessonView({ lesson: shown, teacher = { marking: [] }, entries }: { lesson: Omit<LessonFile, "private">; teacher?: LessonFile["private"]; entries?: Saving["entries"] }) {
+export function LessonView({ lesson: shown, teacher = { marking: [] }, entries, grading }: { lesson: Omit<LessonFile, "private">; teacher?: LessonFile["private"]; entries?: Saving["entries"]; grading?: Grading }) {
   const lesson: LessonFile = { ...shown, private: teacher };
-  const saving = entries ? { lesson: { subject: lesson.subject, id: lesson.id, version: lesson.version }, entries } : undefined;
+  const saving = entries ? { lesson: { subject: lesson.subject, id: lesson.id, version: lesson.version }, entries, grading } : undefined;
+  const graded = lesson.sections.some((section) => section.blocks.some((block) => "question" in block && block.question));
   const source: BlockSource = {
     vocabulary: lesson.vocabulary.map((term) => ({ ...term, aliases: [], introducedIn: lesson.id, linkInText: true, definedInline: false })),
     resources: [],
@@ -98,7 +115,7 @@ export function LessonView({ lesson: shown, teacher = { marking: [] }, entries }
     <>
       <WithContents items={lesson.sections.map((section) => ({ id: section.id, text: section.title }))}>
         <Objectives items={lesson.objectives} />
-        {saving ? <p className="text-sm text-muted-foreground">What you write in this lesson is saved as you go. It isn’t sent to anyone yet.</p> : null}
+        {saving ? <p className="text-sm text-muted-foreground">What you write in this lesson is saved as you go. {graded ? "Your teacher gets an answer only when you press “Send for grading”." : "It isn’t sent to anyone."}</p> : null}
       </WithContents>
       {lesson.sections.map((section) => (
         <section key={section.id} id={section.id} className="scroll-mt-20 space-y-6 pt-4">

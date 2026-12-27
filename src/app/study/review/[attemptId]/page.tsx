@@ -17,12 +17,14 @@ import { ReplyThread } from "@/components/replies/reply-thread";
 import { buildThreadView } from "@/lib/replies/logic";
 import { loadThreadsQuietly } from "@/lib/replies/store";
 import { statusLabel } from "@/lib/attempts/logic";
-import { reviewQueueItems, supersededBy } from "@/lib/attempts/progress";
+import { placeInQueue, supersededBy } from "@/lib/attempts/progress";
 import { sectionHref } from "@/lib/content";
 import { findQuestion } from "@/lib/content/questions";
 import { getMarkingGuidance } from "@/lib/content/tutor-guide";
 import { PlacementAttemptReview } from "@/components/placement/placement-attempt-review";
 import { NewLabel } from "@/components/new-label";
+import { LessonAttemptReview } from "@/components/lessons/lesson-attempt-review";
+import { isLessonQuestionId } from "@/lib/lessons/answers.ts";
 import { isPlacementQuestionId } from "@/lib/placement/logic";
 
 export default async function ReviewDetailPage({ params }: PageProps<"/study/review/[attemptId]">) {
@@ -31,6 +33,7 @@ export default async function ReviewDetailPage({ params }: PageProps<"/study/rev
   const attempt = await attemptForReviewer(viewer.userId, attemptId);
   if (!attempt) notFound(); // also covers "not assigned to you", so existence is not revealed
   if (isPlacementQuestionId(attempt.questionId)) return <PlacementAttemptReview viewer={viewer} attempt={attempt} />;
+  if (isLessonQuestionId(attempt.questionId)) return <LessonAttemptReview viewer={viewer} attempt={attempt} />;
   const found = findQuestion(attempt.questionId);
   if (!found) notFound();
   const { unit, question } = found;
@@ -56,17 +59,15 @@ export default async function ReviewDetailPage({ params }: PageProps<"/study/rev
     : null;
 
   // Where this answer stands among those still to review, and which one comes after it.
-  const waiting = reviewQueueItems(queue.filter((other) => !isPlacementQuestionId(other.questionId))).filter((item) => item.pending).map((item) => item.latest);
-  const place = waiting.findIndex((other) => other.id === attempt.id);
-  const others = [...waiting.slice(place + 1), ...waiting.slice(0, Math.max(place, 0))];
-  const nextHref = others[0] ? `/study/review/${others[0].id}` : null;
+  const { place, total, nextId } = placeInQueue(queue.filter((other) => !isPlacementQuestionId(other.questionId)), attempt.id);
+  const nextHref = nextId ? `/study/review/${nextId}` : null;
 
   return (
     <PageShell layout="wide" eyebrow={newer ? `Question ${question.number}, attempt ${attempt.attemptNumber}, replaced by attempt ${newer}` : `Question ${question.number}, attempt ${attempt.attemptNumber}`} title={question.title}>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
         <Link href="/study/review" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">Back to the review queue</Link>
         <FreshOnShow label="Check for newer submissions" />
-        {place >= 0 ? <span className="text-muted-foreground sm:ml-auto">Answer {place + 1} of {waiting.length} to review</span> : null}
+        {place >= 0 ? <span className="text-muted-foreground sm:ml-auto">Answer {place + 1} of {total} to review</span> : null}
       </div>
       {latest ? (
         <Alert tone="warning" role="alert">

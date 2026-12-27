@@ -147,7 +147,7 @@ export type AttemptSummary = {
   attemptNumber: number;
   revisesAttemptId: string | null;
   answer: AnswerContent;
-  /** Null only on Placement Test attempts (support used is not asked there). */
+  /** Null on Placement Test and lesson attempts (support used is not asked there). */
   assistance: Assistance | null;
   unclearWords: string;
   submittedAt: string;
@@ -213,9 +213,11 @@ export async function submitAttempt(input: {
   questionVersion: number;
   contentVersion: number;
   answer: AnswerContent;
-  /** Required for the introductory assessment; null only for Placement Test questions (the database enforces this). */
+  /** Required for the introductory assessment; null for Placement Test and lesson questions (the database enforces this). */
   assistance: Assistance | null;
   unclearWords: string;
+  /** Lesson questions only: the saved lesson version and the activity (migration 0016). */
+  lesson?: { draftId: string; blockId: string };
 }): Promise<string> {
   const client = db();
   for (let tries = 0; tries < 3; tries += 1) {
@@ -241,10 +243,12 @@ export async function submitAttempt(input: {
         answer: input.answer,
         assistance: input.assistance,
         unclear_words: input.unclearWords || null,
+        ...(input.lesson ? { lesson_draft_id: input.lesson.draftId, lesson_block_id: input.lesson.blockId } : {}),
       })
       .select("id")
       .single();
     if (inserted.error?.code === "23505") continue; // another submission took this number
+    if (input.lesson && inserted.error?.code === "PGRST204") throw new StoreError("Sending lesson answers needs database script 0016, which has not been run yet. Your work is saved.");
     const row = check(inserted, "submit your answer") as { id: string };
 
     // Attach photos uploaded while drafting to this attempt.

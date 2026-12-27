@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { AnswerField, CheckField, ChoiceField, PatternFrame, usePatternAnswers, type PatternHooks } from "@/components/teaching-patterns/frame";
 import { Button } from "@/components/ui/button";
+import { VERDICTS } from "@/content/teaching-patterns/responses.ts";
 import type { PatternProps } from "@/content/teaching-patterns/schema.ts";
 
 export function ProveItRightOrWrong({ claim, background, forPrompt, againstPrompt, onResponse, initial }: PatternProps<"prove-it-right-or-wrong"> & PatternHooks) {
@@ -14,7 +15,7 @@ export function ProveItRightOrWrong({ claim, background, forPrompt, againstPromp
         <AnswerField label={forPrompt ?? "Argue that it is right"} value={answers.for} onChange={(value) => setAnswer("for", value)} rows={4} />
         <AnswerField label={againstPrompt ?? "Argue that it is wrong"} value={answers.against} onChange={(value) => setAnswer("against", value)} rows={4} />
       </div>
-      <ChoiceField legend="Which side convinced you?" name="verdict" options={[{ id: "right", text: "It is right" }, { id: "wrong", text: "It is wrong" }, { id: "unsure", text: "I need more evidence" }]} value={answers.verdict} onChange={(value) => setAnswer("verdict", value)} />
+      <ChoiceField legend="Which side convinced you?" name="verdict" options={VERDICTS} value={answers.verdict} onChange={(value) => setAnswer("verdict", value)} />
       <AnswerField label="What convinced you?" value={answers.reason} onChange={(value) => setAnswer("reason", value)} />
     </PatternFrame>
   );
