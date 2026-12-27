@@ -1,0 +1,56 @@
+/* The editor in the look of a lesson page. Colours come from src/site/theme.css. */
+/* The menus can open outside .lesson-editor, so the colours are set on BlockNote's own class. */
+.bn-root,
+.bn-root[data-color-scheme] {
+  --bn-font-family-default: var(--font-sans);
+  --bn-text-color-primary: var(--foreground);
+  --bn-background-color-editor: var(--background);
+  --bn-text-color-menu: var(--popover-foreground);
+  --bn-background-color-menu: var(--popover);
+  --bn-text-color-tooltip: var(--foreground);
+  --bn-background-color-tooltip: var(--surface-subtle);
+  --bn-text-color-hovered: var(--accent-foreground);
+  --bn-background-color-hovered: var(--accent);
+  --bn-text-color-selected: var(--primary-foreground);
+  --bn-background-color-selected: var(--primary);
+  --bn-text-color-muted: var(--muted-foreground);
+  --bn-border-color: var(--border);
+  --bn-radius-small: var(--radius);
+  --bn-radius-medium: var(--radius);
+  --bn-radius-large: var(--radius);
+}
+
+.lesson-editor .bn-editor {
+  min-height: 24rem;
+  padding-block: 0.5rem 8rem;
+  padding-inline: 3.5rem 0;
+  color: var(--foreground);
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  line-height: 1.6;
+}
+
+.lesson-editor .bn-block-content { padding-block: 0.4rem; }
+.lesson-editor .bn-block-content[data-content-type="card"] { padding-block: 0.75rem; font-family: var(--font-sans); }
+
+.lesson-editor .bn-block-content[data-content-type="section"] {
+  margin-top: 2rem;
+  border-top: 2px solid var(--foreground);
+  padding-top: 0.75rem;
+}
+/* Fills the line, except while the grey hint beside an empty part is showing. */
+.lesson-editor :not(.bn-has-placeholder) > .bn-block-content:not(.bn-has-placeholder) > .bn-inline-content { flex: 1; }
+.lesson-editor .bn-has-placeholder.bn-block-content::after,
+.lesson-editor .bn-has-placeholder > .bn-block-content::after { color: var(--muted-foreground); }
+.lesson-editor .bn-block-content[data-content-type="overview"] { position: relative; padding-top: 2.25rem; }
+.lesson-editor .bn-block-content[data-content-type="overview"]::before { position: absolute; top: 0.4rem; left: 0; content: "Overview"; color: var(--primary); font-family: var(--font-sans); font-size: 1rem; font-weight: 700; }
+
+.lesson-editor .lesson-section { font-size: 2.125rem; font-weight: 500; line-height: 1.2; }
+.lesson-editor .lesson-heading { font-size: 1.75rem; font-weight: 500; line-height: 1.28; }
+.lesson-editor .lesson-overview { border-left: 3px solid var(--primary); padding-left: 1rem; }
+.lesson-editor .lesson-note { border: 1px solid var(--info-border); border-left-width: 4px; background: var(--info-surface); padding: 0.75rem 1rem; color: var(--info-foreground); }
+.lesson-editor .lesson-caution { border-color: var(--warning-border); background: var(--warning-surface); color: var(--warning-foreground); }
+
+@media (max-width: 40rem) {
+  .lesson-editor .bn-editor { padding-inline: 0; }
+}

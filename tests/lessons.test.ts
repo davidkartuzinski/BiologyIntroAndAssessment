@@ -8,7 +8,8 @@ import type { CourseInput } from "../src/content/schema.ts";
 import { checkSequence, move, sameLine, shuffled } from "../src/content/teaching-patterns/logic.ts";
 import { hasLiveCoach, PATTERN_SLUGS, TEACHING_PATTERNS, teachingPatternBlockSchema } from "../src/content/teaching-patterns/schema.ts";
 import { validateCourse } from "../src/content/validate.ts";
-import { checkLesson, checkLessonPlan, checkPlanAgainstLesson, contentHash, decideSave, parseJsonText, type LessonFile } from "../src/lib/lessons/format.ts";
+import { checkLesson, checkLessonPlan, checkPlanAgainstLesson, decideSave, parseJsonText, type LessonFile } from "../src/lib/lessons/format.ts";
+import { contentHash } from "../src/lib/lessons/hash.ts";
 import { bearerKey, hashKey, newKey } from "../src/lib/lessons/keys.ts";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- tests break valid files on purpose
