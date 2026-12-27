@@ -96,7 +96,8 @@ Lessons and lesson plans can be added as JSON, by pasting them at `/study/review
 - `guides/teachingpatterns.md` lists the Teaching Patterns, their React components and their props.
 - A lesson can carry guidance for a Live Coach (someone the learner explains a topic to) in `private.coaching`. The student asks for a coach under the activity, and the site emails that person (see "Live Coach emails").
 - Administrators can download both from the Lesson Drafts page.
-- Both are generated. After changing `src/content/teaching-patterns/schema.ts` or `src/lib/lessons/format.ts`, run `npm run lessons:guides`.
+- `guides/raw-lesson-material.md` is step 1 of how we make lessons with Gemini and Claude. It is written by hand and linked at the top of the same page. To add a step, add its file to `guides/` and to `LESSON_STEPS` in `src/lib/lessons/guide-files.ts`. This repository is public, so keep course text and personal details out of the steps.
+- The first two are generated. After changing `src/content/teaching-patterns/schema.ts` or `src/lib/lessons/format.ts`, run `npm run lessons:guides`.
 
 ## Live Coach emails
 

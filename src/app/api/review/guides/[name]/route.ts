@@ -5,7 +5,7 @@ import { parseAdministrator, parseRole } from "@/lib/auth/roles";
 import { isLessonGuide } from "@/lib/lessons/guide-files";
 
 /**
- * Administrators-only download of a guide for other AI tools. It sends the file in
+ * Administrators-only download of a guide: for other AI tools, or a step in how we make lessons. It sends the file in
  * guides/ from the running deployment, which a test keeps in step with the
  * lesson checks, so nobody downloads an old copy.
  */
