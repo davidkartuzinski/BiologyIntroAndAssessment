@@ -6,6 +6,7 @@ import { PageShell } from "@/components/page-shell";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { requireAdministrator } from "@/lib/auth/viewer";
+import { linkerForLesson } from "@/lib/glossary/linker";
 import { listPublished } from "@/lib/lessons/published";
 import { getDraft, LessonStoreError } from "@/lib/lessons/store";
 import { subjects } from "@/site/site";
@@ -34,7 +35,7 @@ export default async function LessonDraftPage({ params }: PageProps<"/study/revi
         {typeof published === "string"
           ? <Alert tone="warning">{published}</Alert>
           : <PublishControl subject={draft.subject} id={draft.id} version={draft.version} shownVersion={published.find((shown) => shown.subject === draft.subject && shown.id === draft.id)?.version ?? null} />}
-        <LessonView lesson={lesson} teacher={teacher} />
+        <LessonView lesson={lesson} teacher={teacher} linker={await linkerForLesson(lesson)} />
       </PageShell>
     );
   }

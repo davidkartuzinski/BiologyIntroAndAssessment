@@ -5,6 +5,7 @@ import { VersionChoice } from "@/components/lessons/editor/working-copy-forms";
 import { PageShell } from "@/components/page-shell";
 import { Alert } from "@/components/ui/alert";
 import { requireAdministrator } from "@/lib/auth/viewer";
+import { loadGlossary } from "@/lib/glossary/store";
 import { LessonStoreError } from "@/lib/lessons/store";
 import { openLesson } from "@/lib/lessons/working-store";
 import { subjects } from "@/site/site";
@@ -25,10 +26,11 @@ export default async function LessonEditorPage({ params }: PageProps<"/study/rev
   const copy = revision === null ? null : { subject, id, revision };
   const name = subjects.find((known) => known.id === subject)?.name ?? subject;
   if (copy && baseVersion !== latestVersion) return <PageShell eyebrow={name} title={open.lesson.title}>{back}<VersionChoice copy={copy} latestVersion={latestVersion} after={here} /></PageShell>;
+  const dictionary = (await loadGlossary()).entries.filter((entry) => entry.active).map(({ term, definition }) => ({ term, definition }));
   return (
     <PageShell eyebrow={`${name}, ${latestVersion === 0 ? "not saved as a version yet" : `after version ${latestVersion}`}`} title="Write a lesson" intro="Your writing saves by itself. Students see nothing until you save a version and publish it.">
       {back}
-      <EditorLoader open={open} />
+      <EditorLoader open={open} dictionary={dictionary} />
     </PageShell>
   );
 }

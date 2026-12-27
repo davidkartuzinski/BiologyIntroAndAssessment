@@ -50,13 +50,14 @@ export async function getPublished(subject: string, id: string): Promise<PublicL
   return lesson;
 }
 
-/** Shows this version to students. The caller must already be checked as an Administrator. */
+/** Shows this version to students, and returns it. The caller must already be checked as an Administrator. */
 export async function publishLesson(administratorId: string, subject: string, id: string, version: number) {
   if (!subjects.some((known) => known.id === subject)) throw new LessonStoreError(`This site has no subject called “${subject}”. It has: ${subjects.map((known) => known.id).join(", ")}.`);
   const draft = await getDraft("lesson", subject, id);
   if (!draft) throw new LessonStoreError("This lesson is no longer saved.");
   if (draft.version !== version) throw new LessonStoreError(`Version ${draft.version} has been saved since you opened this page. Reload to check it first.`);
   await setVisible(administratorId, subject, id, version, true);
+  return draft;
 }
 
 /** Hides the lesson. Students keep what they wrote, and see it again if the lesson comes back. */

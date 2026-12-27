@@ -12,6 +12,7 @@ import {
   type EntryDraft,
   type GlossaryEntry,
 } from "@/lib/glossary/logic";
+import { planWords, type Word } from "@/lib/lessons/words";
 
 export class GlossaryError extends Error {}
 
@@ -149,6 +150,20 @@ export async function saveEntry(reviewerId: string, draft: EntryDraft & { active
   });
   if (result.error) throw new GlossaryError(result.error.code === "23505" ? "That word is already in the glossary." : "The entry could not be saved.");
   return id;
+}
+
+/** Adds the words of a published lesson. Words that are already there keep their meaning. */
+export async function addWords(administratorId: string, words: Word[]): Promise<{ added: string[]; refused: string[] }> {
+  const { add, refused } = planWords(words, await writableEntries());
+  if (add.length === 0) return { added: [], refused };
+  const now = new Date().toISOString();
+  const rows = add.map(({ term, definition, aliases }) => ({ id: slug(term), term, definition, aliases, active: true, is_default: false, updated_by: administratorId, updated_at: now }));
+  const { error } = await createServiceClient().from("glossary_entries").insert(rows);
+  if (error) {
+    console.error(`[glossary] adding lesson words failed: ${error.message}`);
+    throw new GlossaryError("The lesson's words could not be added to the dictionary. Hide the lesson and publish it again to retry.");
+  }
+  return { added: add.map((word) => word.term), refused };
 }
 
 export async function setEntryActive(reviewerId: string, id: string, active: boolean) {

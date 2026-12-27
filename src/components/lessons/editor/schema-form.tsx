@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { emptyValue, youTubeUrl, type FieldSchema } from "@/lib/lessons/form-schema";
+import { fillMeanings, type Word } from "@/lib/lessons/words";
 import { fieldName } from "@/lib/lessons/working";
 
 /**
@@ -21,12 +22,7 @@ export type Choices = Record<string, Option[]>;
 
 const HIDDEN = new Set(["id", "type", "pattern", "patternVersion", "sourceIds", "question", "numericColumns"]);
 
-const LABELS: Record<string, string> = {
-  url: "Link", creator: "Made by", lookFor: "What to look for", minutes: "Minutes", storageAndDisposal: "Storing and clearing up", reportPrompt: "What the student writes afterwards",
-  syllabusRefs: "Syllabus sections", estimatedMinutes: "Minutes to complete", objectives: "What students will be able to do", where: "Section or pages", licence: "Licence", termIds: "Words", groupId: "Group", terms: "Words", term: "Word", definition: "Meaning",
-};
 const HELP: Record<string, string> = { url: "Starting with https." };
-const label = (key: string) => LABELS[key] ?? fieldName(key);
 const asObject = (value: unknown): Values => (value && typeof value === "object" && !Array.isArray(value) ? (value as Values) : {});
 const isImage = (schema: FieldSchema) => Boolean(schema.properties?.alt && schema.properties.credit);
 
@@ -40,7 +36,7 @@ function ListField({ name, schema, value, required, onChange, choices, help }: F
   if (options) {
     return (
       <fieldset className="space-y-1">
-        <legend className="font-semibold">{label(name)}</legend>
+        <legend className="font-semibold">{fieldName(name)}</legend>
         {options.length === 0 ? <p className="text-muted-foreground">There are none in this lesson yet.</p> : options.map((option) => (
           <label key={option.value} className="flex min-h-11 items-center gap-3">
             <input type="checkbox" className="size-5 accent-primary" checked={items.includes(option.value)} onChange={(event) => onChange(event.target.checked ? [...items, option.value] : items.filter((other) => other !== option.value))} />
@@ -52,10 +48,10 @@ function ListField({ name, schema, value, required, onChange, choices, help }: F
   }
   return (
     <fieldset className="space-y-3">
-      <legend className="font-semibold">{label(name)}{required ? "" : " (optional)"}</legend>
+      <legend className="font-semibold">{fieldName(name)}{required ? "" : " (optional)"}</legend>
       {help ? <p className="text-muted-foreground">{help}</p> : null}
       {items.map((entry, index) => {
-        const place = `${label(name)} ${index + 1}`;
+        const place = `${fieldName(name)} ${index + 1}`;
         return (
           <div key={typeof asObject(entry).id === "string" ? String(asObject(entry).id) : index} className={small ? "flex items-start gap-1" : "space-y-4 border-l-2 border-border pl-4"}>
             <div className="min-w-0 flex-1">
@@ -91,12 +87,12 @@ function Field(props: FieldProps) {
   const optional = required ? "" : " (optional)";
   if (schema.type === "array") return <ListField {...props} help={help} />;
   if (schema.type === "object") {
-    if (value === undefined && !required) return <Button variant="outline" size="sm" onClick={() => onChange(emptyValue(schema))}><Plus aria-hidden />Add: {label(name).toLowerCase()}</Button>;
+    if (value === undefined && !required) return <Button variant="outline" size="sm" onClick={() => onChange(emptyValue(schema))}><Plus aria-hidden />Add: {fieldName(name).toLowerCase()}</Button>;
     return (
       <fieldset className="space-y-4">
-        {isImage(schema) && required ? null : <legend className="font-semibold">{label(name)}</legend>}
+        {isImage(schema) && required ? null : <legend className="font-semibold">{fieldName(name)}</legend>}
         {isImage(schema) ? <ImageField value={asObject(value) as ImageValue} onChange={onChange} /> : <SchemaForm schema={schema} value={asObject(value)} choices={choices} onChange={onChange} />}
-        {required ? null : <Button variant="outline" size="sm" onClick={() => onChange(undefined)}>Remove: {label(name).toLowerCase()}</Button>}
+        {required ? null : <Button variant="outline" size="sm" onClick={() => onChange(undefined)}>Remove: {fieldName(name).toLowerCase()}</Button>}
       </fieldset>
     );
   }
@@ -104,14 +100,14 @@ function Field(props: FieldProps) {
     return (
       <label className="flex min-h-11 items-center gap-3">
         <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={value === true} onChange={(event) => onChange(event.target.checked)} />
-        <span><span className="font-semibold">{label(name)}.</span> {help?.replace(/^true = /, "Tick to ")}</span>
+        <span><span className="font-semibold">{fieldName(name)}.</span> {help?.replace(/^true = /, "Tick to ")}</span>
       </label>
     );
   }
   const options = choices[name] ?? schema.enum?.map((option) => ({ value: option, label: fieldName(option) }));
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block font-semibold">{props.title ?? label(name)}{optional}</label>
+      <label htmlFor={id} className="block font-semibold">{props.title ?? fieldName(name)}{optional}</label>
       {help ? <p id={`${id}-help`} className="text-muted-foreground">{help}</p> : null}
       {options ? (
         <select id={id} className="min-h-11 w-full border border-input bg-surface-elevated px-3" value={String(value ?? "")} onChange={(event) => onChange(event.target.value)}>
@@ -150,6 +146,29 @@ export function SchemaForm({ schema, value, onChange, choices = {}, only }: { sc
 export function VideoForm({ schema, value, onChange }: { schema: FieldSchema; value: Values; onChange: (value: Values) => void }) {
   const fields = { ...schema, properties: { ...schema.properties, url: { ...schema.properties?.url, description: undefined } } };
   return <SchemaForm schema={fields} value={value} onChange={(next) => onChange({ ...next, url: typeof next.url === "string" ? youTubeUrl(next.url) : next.url })} />;
+}
+
+/** The words to learn first. A word that is in the dictionary brings its meaning along. */
+export function WordsForm({ schema, value, onChange, dictionary }: { schema: FieldSchema; value: Values; onChange: (value: Values) => void; dictionary: Word[] }) {
+  const id = useId();
+  const terms = Array.isArray(value.terms) ? value.terms : [];
+  const add = (term: string) => onChange(fillMeanings({ ...value, terms: [...terms.filter((item) => asObject(item).term || asObject(item).definition), { id: crypto.randomUUID(), term, definition: "" }] }, dictionary));
+  const unused = dictionary.filter((word) => !terms.some((item) => String(asObject(item).term ?? "").trim().toLowerCase() === word.term.toLowerCase()));
+  return (
+    <div className="space-y-6">
+      <p className="text-muted-foreground">New words go into the dictionary when you publish the lesson. Then their meaning shows wherever they appear in lessons.</p>
+      {unused.length > 0 && terms.length < 12 ? (
+        <div className="space-y-1.5">
+          <label htmlFor={id} className="block font-semibold">Add a word from the dictionary</label>
+          <select id={id} className="min-h-11 w-full border border-input bg-surface-elevated px-3" value="" onChange={(event) => add(event.target.value)}>
+            <option value="">Choose a word</option>
+            {unused.map((word) => <option key={word.term} value={word.term}>{word.term}</option>)}
+          </select>
+        </div>
+      ) : null}
+      <SchemaForm schema={schema} value={value} onChange={onChange} />
+    </div>
+  );
 }
 
 /** Rows and columns to type into. */

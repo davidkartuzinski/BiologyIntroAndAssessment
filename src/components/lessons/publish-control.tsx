@@ -14,7 +14,7 @@ export function PublishControl({ subject, id, version, shownVersion }: { subject
       <h2 id="publish-heading" className="font-heading text-xl font-medium">
         {shownVersion === null ? "Students can’t see this lesson" : shownVersion === version ? "Students see this version" : `Students still see version ${shownVersion}`}
       </h2>
-      {shownVersion === null ? <p>Read it through first. Publishing opens it to every approved student.</p> : null}
+      {shownVersion === null ? <p>Read it through first. Publishing opens it to every approved student, and adds its new words to the dictionary.</p> : null}
       {shownVersion !== null && shownVersion !== version ? <p>Publishing version {version} replaces it. Students keep what they wrote.</p> : null}
       <div className="flex flex-wrap gap-3">
         {shownVersion === version ? null : <Button disabled={pending} onClick={() => change(true)}>Publish version {version}</Button>}

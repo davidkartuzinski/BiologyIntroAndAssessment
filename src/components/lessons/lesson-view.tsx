@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ContentBlocks } from "@/components/content/blocks";
+import { ContentBlocks, type GlossaryLinker } from "@/components/content/blocks";
 import { RichText } from "@/components/content/rich-text";
 import { CoachGuidance } from "@/components/lessons/coach-guidance";
 import { LessonArticle, LessonQuestion, LessonVideo, RealWorldExercise } from "@/components/lessons/lesson-blocks";
@@ -52,7 +52,15 @@ function SourceLine({ sources }: { sources: Source[] }) {
 /** Given for a student, whose work is saved. Without it the activities are for practice only. */
 type Saving = { lesson: { subject: string; id: string; version: number }; entries: Record<string, { answers: Record<string, string> }>; grading?: Grading; coachPanels?: Record<string, React.ReactNode> };
 
-function blockContent(block: LessonBlock, source: BlockSource, formatted: boolean, saving?: Saving) {
+/** How the text of this lesson is drawn: with its bold and links, and with dictionary tooltips. */
+type Drawing = { formatted: boolean; linker?: GlossaryLinker };
+
+function LessonText({ text, formatted, linker }: Drawing & { text: string }) {
+  const words = (part: string) => (linker ? linker.render(part) : part);
+  return formatted ? <RichText text={text} words={words} /> : words(text);
+}
+
+function blockContent(block: LessonBlock, source: BlockSource, drawing: Drawing, saving?: Saving) {
   if (saving && isEntryBlock(block)) {
     const { grading } = saving;
     const sent = grading?.sent[block.id];
@@ -75,7 +83,7 @@ function blockContent(block: LessonBlock, source: BlockSource, formatted: boolea
     case "article":
       return <LessonArticle {...block} />;
     case "image":
-      return <CreditedImage image={block.image} caption={formatted && block.caption ? <RichText text={block.caption} /> : block.caption} />;
+      return <CreditedImage image={block.image} caption={block.caption ? <LessonText text={block.caption} {...drawing} /> : undefined} />;
     case "real-world-exercise":
       return <RealWorldExercise {...block} />;
     case "question":
@@ -83,17 +91,17 @@ function blockContent(block: LessonBlock, source: BlockSource, formatted: boolea
     case "teaching-pattern":
       return <TeachingPattern block={block} />;
     default:
-      return <ContentBlocks blocks={[{ ...block, citations: [] }]} unit={source} formatted={formatted} />;
+      return <ContentBlocks blocks={[{ ...block, citations: [] }]} unit={source} {...drawing} />;
   }
 }
 
-function LessonBlockView({ block, source, sources, formatted, saving }: { block: LessonBlock; source: BlockSource; sources: Source[]; formatted: boolean; saving?: Saving }) {
+function LessonBlockView({ block, source, sources, drawing, saving }: { block: LessonBlock; source: BlockSource; sources: Source[]; drawing: Drawing; saving?: Saving }) {
   // ContentBlocks already gives text blocks their link target.
   const isText = !["video", "article", "image", "real-world-exercise", "question", "teaching-pattern"].includes(block.type);
   const used = "sourceIds" in block ? sources.filter((candidate) => block.sourceIds.includes(candidate.id)) : [];
   return (
     <div id={isText ? undefined : block.id} className="scroll-mt-20 space-y-2">
-      {blockContent(block, source, formatted, saving)}
+      {blockContent(block, source, drawing, saving)}
       <SourceLine sources={used} />
     </div>
   );
@@ -103,9 +111,9 @@ function LessonBlockView({ block, source, sources, formatted, saving }: { block:
  * A lesson as the student sees it. "lesson" has no private part, so answers and
  * notes cannot reach a student by accident. A draft page passes them as "teacher".
  */
-export function LessonView({ lesson: shown, teacher = { marking: [] }, entries, grading, coachPanels }: { lesson: Omit<LessonFile, "private">; teacher?: LessonFile["private"]; entries?: Saving["entries"]; grading?: Grading; coachPanels?: Saving["coachPanels"] }) {
+export function LessonView({ lesson: shown, teacher = { marking: [] }, entries, grading, coachPanels, linker }: { linker?: GlossaryLinker; lesson: Omit<LessonFile, "private">; teacher?: LessonFile["private"]; entries?: Saving["entries"]; grading?: Grading; coachPanels?: Saving["coachPanels"] }) {
   const lesson: LessonFile = { ...shown, private: teacher };
-  const formatted = lesson.textFormat === "markdown";
+  const drawing: Drawing = { formatted: lesson.textFormat === "markdown", linker };
   const saving = entries ? { lesson: { subject: lesson.subject, id: lesson.id, version: lesson.version }, entries, grading, coachPanels } : undefined;
   const graded = lesson.sections.some((section) => section.blocks.some((block) => "question" in block && block.question));
   const source: BlockSource = {
@@ -125,9 +133,9 @@ export function LessonView({ lesson: shown, teacher = { marking: [] }, entries, 
           <h2 className="font-heading text-3xl font-medium tracking-tight text-foreground">{section.title}</h2>
           <div className="space-y-3">
             <h3 className="font-heading text-2xl font-medium text-foreground">Overview</h3>
-            {section.overview.map((paragraph, index) => <p key={index} className="max-w-[66ch] font-serif leading-relaxed">{formatted ? <RichText text={paragraph} /> : paragraph}</p>)}
+            {section.overview.map((paragraph, index) => <p key={index} className="max-w-[66ch] font-serif leading-relaxed"><LessonText text={paragraph} {...drawing} /></p>)}
           </div>
-          {section.blocks.map((block) => <LessonBlockView key={block.id} block={block} source={source} sources={lesson.sources} formatted={formatted} saving={saving} />)}
+          {section.blocks.map((block) => <LessonBlockView key={block.id} block={block} source={source} sources={lesson.sources} drawing={drawing} saving={saving} />)}
         </section>
       ))}
       {teacherNotes || marking.length > 0 || coaching.length > 0 ? (

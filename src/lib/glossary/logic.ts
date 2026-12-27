@@ -53,15 +53,16 @@ export function planDefaultSeed(existing: GlossaryEntry[], defaults: DefaultTerm
   return { toInsert, defaultUpdates };
 }
 
-const norm = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase("en");
+/** Two spellings of the same word: capitals and spaces do not count. */
+export const normalizeWord = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase("en");
 
 export function cleanAliases(raw: string[] | string): string[] {
   const list = Array.isArray(raw) ? raw : raw.split(/[,\n]/);
   const seen = new Set<string>();
   const out: string[] = [];
   for (const alias of list.map((value) => value.trim().replace(/\s+/g, " ")).filter(Boolean)) {
-    if (!seen.has(norm(alias))) {
-      seen.add(norm(alias));
+    if (!seen.has(normalizeWord(alias))) {
+      seen.add(normalizeWord(alias));
       out.push(alias);
     }
   }
@@ -78,16 +79,16 @@ export function validateEntry(draft: EntryDraft, others: GlossaryEntry[]): strin
   if (!draft.definition.trim()) errors.push("Enter a definition.");
   if (term.length > 80) errors.push("Keep the word or phrase under 80 characters.");
   if (draft.definition.length > 1000) errors.push("Keep the definition under 1000 characters.");
-  const ownForms = [term, ...draft.aliases].map(norm).filter(Boolean);
+  const ownForms = [term, ...draft.aliases].map(normalizeWord).filter(Boolean);
   if (new Set(ownForms).size !== ownForms.length) errors.push("An alternative form repeats the word itself.");
   for (const other of others) {
     if (other.id === draft.id) continue;
-    if (norm(other.term) === norm(term)) errors.push(`“${other.term}” is already in the glossary.`);
-    const theirForms = new Set([other.term, ...other.aliases].map(norm));
+    if (normalizeWord(other.term) === normalizeWord(term)) errors.push(`“${other.term}” is already in the glossary.`);
+    const theirForms = new Set([other.term, ...other.aliases].map(normalizeWord));
     for (const form of draft.aliases) {
-      if (theirForms.has(norm(form))) errors.push(`The alternative form “${form}” already belongs to “${other.term}”.`);
+      if (theirForms.has(normalizeWord(form))) errors.push(`The alternative form “${form}” already belongs to “${other.term}”.`);
     }
-    if (other.aliases.some((alias) => norm(alias) === norm(term))) errors.push(`“${term}” is already an alternative form of “${other.term}”.`);
+    if (other.aliases.some((alias) => normalizeWord(alias) === normalizeWord(term))) errors.push(`“${term}” is already an alternative form of “${other.term}”.`);
   }
   return [...new Set(errors)];
 }
@@ -102,7 +103,7 @@ export function buildMatcher(entries: GlossaryEntry[]): Matcher {
   for (const entry of entries) {
     if (!entry.active) continue;
     for (const form of [entry.term, ...entry.aliases]) {
-      const key = norm(form);
+      const key = normalizeWord(form);
       if (key && !byForm.has(key)) byForm.set(key, entry);
     }
   }
@@ -120,7 +121,7 @@ export function segmentText(text: string, matcher: Matcher): TextSegment[] {
   const segments: TextSegment[] = [];
   let last = 0;
   for (const match of text.matchAll(matcher.pattern)) {
-    const entry = matcher.byForm.get(norm(match[0]));
+    const entry = matcher.byForm.get(normalizeWord(match[0]));
     if (!entry || match.index === undefined) continue;
     if (match.index > last) segments.push({ text: text.slice(last, match.index) });
     segments.push({ text: match[0], entry });
@@ -131,7 +132,7 @@ export function segmentText(text: string, matcher: Matcher): TextSegment[] {
 }
 
 export function filterEntries<T extends GlossaryEntry>(entries: T[], query: string): T[] {
-  const q = norm(query);
+  const q = normalizeWord(query);
   if (!q) return entries;
-  return entries.filter((entry) => [entry.term, entry.definition, ...entry.aliases].some((value) => norm(value).includes(q)));
+  return entries.filter((entry) => [entry.term, entry.definition, ...entry.aliases].some((value) => normalizeWord(value).includes(q)));
 }
