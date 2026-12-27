@@ -192,7 +192,7 @@ Decisions made by the project owner. Check here before asking again.
 
 - **Rule (owner):** nobody under 18 gets an account without a parent or guardian agreeing first. A child signs up with the parent's email address, unless the child has their own.
 - **Where it is enforced:** `decideSignUp` in `src/lib/auth/approvals.ts`. An account needs an answer on record (18 or older, or a parent agreed) for the current privacy page and terms. For a child, the Administrator also ticks that they wrote to the parent and the parent confirmed. The question on the sign-up page only guides people; the waiting page records the answer.
-- **What is stored:** `account_consents` (migration 0014), append-only, newest row wins: who agreed, their email address, when, the version, and who checked. Nothing about the child is asked. The site sends no email itself.
+- **What is stored:** `account_consents` (migration 0014), append-only, newest row wins: who agreed, their email address, when, the version, and who checked. Nothing about the child is asked. The site itself sends the parent no email about the account.
 - **Withdrawing:** in Settings or on the waiting page. Access and sharing stop at once, and the account goes back to Sign-ups with any request to delete. Deletion is done by hand, because the history tables block it on purpose.
 - **Accounts approved before this** are not asked and keep working.
 - **One account per email address** (Clerk). A parent with an account, or with two children, adds a plus sign and a word to their address. Later, one parent account with several children may be better.
@@ -208,7 +208,6 @@ Decisions made by the project owner. Check here before asking again.
 - **Saved work:** `lesson_entries` holds what a student typed, one row per block and lesson version, saved over as they type. It is not submitted work, and no reviewer page shows it. A new lesson version starts from the student's earlier answers when the block is still the same kind.
 - **Fields:** `src/content/teaching-patterns/responses.ts` lists every field a block can save. Anything else a browser sends is dropped.
 - **Menu:** the introduction unit is now "Introduction". A subject's "Lessons" link appears with its first published lesson, so Mathematics and Chemistry stay out of the menu until then.
-- **Next:** Live Coach emails.
 
 ## Answers from lessons, sent for grading (2026-12-27)
 
@@ -228,4 +227,20 @@ Decisions made by the project owner. Check here before asking again.
 - Answers to graded questions live in the lesson's `private` part, stored in a separate column. Patterns that check themselves in the browser hold their answers in props, so they cannot be graded.
 - Migration 0012 is additive. David applied it to production on 2026-12-27.
 - Each draft and key records its teaching site (`lauren-studies` today), so sites on Ellee can later share lessons without their IDs clashing. This is migration 0013. **Apply it before deploying the code that uses it.**
-- 2026-12-27: Lessons can carry guidance for a Live Coach, the person outside the site a student explains or shows something to. It sits in `private.coaching`, because it can give answers away, and it is optional, so older lessons stay valid. No email is sent yet.
+- 2026-12-27: Lessons can carry guidance for a Live Coach, the person outside the site a student explains or shows something to. It sits in `private.coaching`, because it can give answers away, and it is optional, so older lessons stay valid.
+
+## Live Coach emails (2026-12-27)
+
+- **Owner:** in "Explain it to someone" and "Perform and report", the student names a real person outside the site. That person gets an email with the lesson explained in simple terms, or for someone who knows the topic, then replies with notes and says whether they would listen again or to future lessons. It is coaching, never pass or fail.
+- **Owner:** emails come from LaurenStudies.com, not Ellee.org. Each teaching site sends from its own domain and its own Resend account.
+- **Switch:** `LIVE_COACH_EMAILS` (see README). Empty means off, so merging this sends nothing. A list of addresses allows a test with those people only.
+- **Limits, enforced by the database** (`check_coach_invitation`, migration 0017): one open request per activity, three per activity in all, ten a day and 60 in 30 days per student (owner), 40 a day for the whole site, and at most three other students per address in 30 days.
+- **A second email needs the coach's yes:** "listen again" for the same activity, "future lessons" for another one.
+- **Don't email me again:** in every email, for the whole site and for good. The address is removed and only its hash is kept in `coach_stops`. "+word" and Gmail dots are ignored, so another spelling does not get past it.
+- **Under 18:** the parent or guardian on record gets an email and approves each coach once. They can take it back from the same link. A parent who is the coach has nothing to approve. An account with nobody on record must say it belongs to an adult first.
+- **Private links:** 256 random bits, only the hash is stored. The coach's link works for 30 days and the parent's for 14. Opening a link changes nothing, because mail programs open links to check them; every change needs a button.
+- **What a coach sees:** the first name the student typed, the lesson title and the activity's guidance. Never the student's answers, account or address. Names allow letters only, so they cannot carry a link.
+- **Who reads the reply:** the student, under the activity, and the reviewers who may review that student, on the Live Coaches page. Coaches' addresses show to an Administrator only.
+- **Course news:** a coach can tick a box to hear about courses. The site only lists them for the Administrator and sends nothing.
+- **Deleting:** these rows can be deleted on request. They are not permanent history.
+- **Privacy page and terms:** version 3. Accounts still waiting for approval are asked to agree again; approved accounts are not.

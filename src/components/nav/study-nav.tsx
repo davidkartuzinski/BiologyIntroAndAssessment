@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, ClipboardCheck, Download, FileText, FlaskConical, House, Leaf, MessageSquare, Settings, Shapes, Sigma, UserRoundPlus, Users } from "lucide-react";
+import { ChevronRight, ClipboardCheck, Download, Ear, FileText, FlaskConical, House, Leaf, MessageSquare, Settings, Shapes, Sigma, UserRoundPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -25,6 +25,7 @@ const ICONS: Record<string, typeof House> = {
   "review-queue": ClipboardCheck,
   "coach-messages": MessageSquare,
   "learner-messages": MessageSquare,
+  "live-coaches": Ear,
   "sign-ups": UserRoundPlus,
   people: Users,
   "lesson-drafts": FileText,

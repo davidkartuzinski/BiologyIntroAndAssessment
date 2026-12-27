@@ -5,6 +5,7 @@ import { ConsentError, getAccountConsent, getAccountConsents, recordParentCheck,
 import { consentProblem, type AccountConsent } from "@/lib/auth/consent-rules";
 import { approvalOf, canDecide, metadataFor, metadataForRole, roleChangeProblem, WITHDRAWN_METADATA, type Approval, type Decision, type NewRole } from "@/lib/auth/approval-rules";
 import { accountRole, parseAdministrator, parseTestAccount, type AccountRole } from "@/lib/auth/roles";
+import { closeInvitations } from "@/lib/coaching/store";
 import { recordConsents } from "@/lib/attempts/store";
 import { createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { site } from "@/site/site";
@@ -126,6 +127,7 @@ export async function withdrawAgreement(userId: string, deletionRequested: boole
   if (consent.status !== "withdrawn") await recordWithdrawal(userId, deletionRequested);
   await users.updateUserMetadata(userId, { publicMetadata: WITHDRAWN_METADATA });
   await recordConsents(userId, { ai_processing: false, reviewer_access: false, submission_emails: false });
+  await closeInvitations(userId);
 }
 
 /** Changes the role of someone who is already approved. The caller must already be checked as an Administrator (getViewer). */
@@ -139,6 +141,7 @@ export async function changeRole(administratorId: string, userId: string, role: 
   if (before === role) return;
   if (role === "student") await linkStudent(administratorId, userId);
   await users.updateUserMetadata(userId, { publicMetadata: metadataForRole(role) });
+  if (role !== "student") await closeInvitations(userId);
   if (before !== "administrator") return;
   // Two administrators could remove each other at the same moment. Put this one back if that happened, so one is always left.
   const caller = await users.getUser(administratorId).catch(() => null);

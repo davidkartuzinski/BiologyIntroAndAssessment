@@ -90,10 +90,18 @@ The chat component and `/api/chat` route can stay as they are.
 
 ## Lessons written outside the app
 
-Lessons and lesson plans can be added as JSON, by pasting them at `/study/review/lessons` or through the API at `/api/v1`. They are saved as drafts. An Administrator opens a lesson there and publishes it, and approved students then read it at `/study/lessons`. Saving needs migrations `0012_lesson_drafts.sql` and `0013_lesson_sites.sql`; publishing needs `0015_published_lessons.sql`; sending lesson answers for grading needs `0016_lesson_answers.sql`.
+Lessons and lesson plans can be added as JSON, by pasting them at `/study/review/lessons` or through the API at `/api/v1`. They are saved as drafts. An Administrator opens a lesson there and publishes it, and approved students then read it at `/study/lessons`. Saving needs migrations `0012_lesson_drafts.sql` and `0013_lesson_sites.sql`; publishing needs `0015_published_lessons.sql`; sending lesson answers for grading needs `0016_lesson_answers.sql`; Live Coaches need `0017_live_coach.sql`.
 
 - `guides/lesson-instructions.md` tells another AI how to write a lesson, and lists the API requests.
 - `guides/teachingpatterns.md` lists the Teaching Patterns, their React components and their props.
-- A lesson can carry guidance for a Live Coach (someone the learner explains a topic to) in `private.coaching`. No emails are sent yet.
+- A lesson can carry guidance for a Live Coach (someone the learner explains a topic to) in `private.coaching`. The student asks for a coach under the activity, and the site emails that person (see "Live Coach emails").
 - Administrators can download both from the Lesson Drafts page.
 - Both are generated. After changing `src/content/teaching-patterns/schema.ts` or `src/lib/lessons/format.ts`, run `npm run lessons:guides`.
+
+## Live Coach emails
+
+A student can ask someone outside the site to listen to them in "Explain it to someone" and "Perform and report". Emails go through [Resend](https://resend.com) from the address in `src/site/site.ts`.
+
+- `RESEND_API_KEY`: a Resend key that can only send. Production only.
+- `LIVE_COACH_EMAILS`: `on`, or a list of addresses separated by commas for a test. Empty or `off` sends nothing and hides the feature.
+- Nothing is sent outside production, whatever is set.
