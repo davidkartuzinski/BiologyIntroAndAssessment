@@ -116,7 +116,7 @@ export const learnTheWordsFirstProps = z.strictObject({
     )
     .min(1)
     .max(12)
-    .describe("The words this section studies. The learner can write any number of sentences for each meaning. They are never saved or graded."),
+    .describe("The words this section studies. The learner writes at least two sentences for each word, and more if they like. The site asks for this, so instruction need not. They are never saved or graded."),
   instruction: text.optional(),
 }).superRefine((value, context) => uniqueIds(context, value.terms, "terms"));
 
@@ -265,7 +265,7 @@ export const TEACHING_PATTERNS = {
   "learn-the-words-first": {
     name: "Learn the words first",
     component: "LearnTheWordsFirst",
-    summary: "The learner meets the key words, with the meaning that applies, and uses them in sentences of their own.",
+    summary: "The learner meets the key words, with the meaning that applies, and uses each in at least two sentences of their own.",
     useWhen: "Before a section that studies new words. A word that is only mentioned belongs in vocabulary, which gives it a tooltip.",
     canBeGraded: false,
     version: 1,
