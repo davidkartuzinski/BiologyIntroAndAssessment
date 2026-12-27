@@ -100,7 +100,7 @@ test("roles: nobody changes their own role, and an account waiting for approval 
   assert.equal(roleChangeProblem({ administratorId: "a", userId: "b", current: administrator }), null);
 });
 
-test("roles: lesson drafts, access keys and the export are for an Administrator on the server", () => {
+test("roles: lesson drafts, access keys, guide downloads and the export are for an Administrator on the server", () => {
   assert.match(read("study/lesson-actions.ts"), /if \(!viewer\.administrator\) throw/);
-  assert.match(read("api/review/export/route.ts"), /!parseAdministrator\(metadata\)\) return/);
+  for (const route of ["export", "guides/[name]"]) assert.match(read(`api/review/${route}/route.ts`), /!parseAdministrator\(metadata\)\) return/, route);
 });
