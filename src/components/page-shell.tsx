@@ -30,7 +30,7 @@ export function PageShell({ eyebrow, title, intro, layout = "column", children }
           <div className="max-w-[40rem] space-y-10">{children}</div>
         </div>
       ) : (
-        <div className={layout === "wide" ? "@container/wide space-y-8 pt-6" : "space-y-8"}>{children}</div>
+        <div className={layout === "wide" ? "@container/wide space-y-8 pt-6" : "space-y-8 pt-8"}>{children}</div>
       )}
     </main>
   );
