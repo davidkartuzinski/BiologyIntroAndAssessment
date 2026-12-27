@@ -164,6 +164,11 @@ Decisions made by the project owner. Check here before asking again.
 - **After sign-in/sign-up** Clerk returns to "/" (ClerkProvider fallback props), so the same rule decides the landing page.
 - **Profile settings:** Clerk's standard `UserButton` (Manage account → Clerk's account page, Sign out) at the top right of the dashboard header, the one place for profile settings. Reviewer-access and AI consent stay on Settings, unchanged.
 
+## Approval before any content (2026-12-27)
+
+- **Rule (owner):** visitors may sign up, but nobody can read any content without an account the Administrator has approved. Approved means the account has a `role` in Clerk public metadata.
+- **One check:** `getViewer` in `src/lib/auth/viewer.ts`. An account with no role is sent to `/waiting` before any content loads. `tests/approval.test.ts` fails if a page under `/study` does not start with `getViewer` or `requireRole`.
+
 ## Teaching Patterns and the lesson API (2026-12-27)
 
 - **Owner:** the patterns come from Ellee, which David founded and owns. They are called Teaching Patterns, never "Learning Patterns".

@@ -1,8 +1,8 @@
-import { auth } from "@clerk/nextjs/server";
 import { PlaceholderPage } from "@/components/placeholder-page";
+import { getViewer } from "@/lib/auth/viewer";
 
 export default async function LibraryPage() {
-  await auth.protect();
+  await getViewer();
 
   return (
     <PlaceholderPage

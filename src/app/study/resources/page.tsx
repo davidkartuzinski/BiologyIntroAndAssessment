@@ -1,11 +1,11 @@
-import { auth } from "@clerk/nextjs/server";
 import { PracticalCard } from "@/components/content/practical-card";
 import { ResourceCard } from "@/components/content/resource-card";
 import { PageShell } from "@/components/page-shell";
 import { getCourse } from "@/lib/content";
+import { getViewer } from "@/lib/auth/viewer";
 
 export default async function ResourcesPage() {
-  await auth.protect();
+  await getViewer();
   const unit = getCourse().units[0];
   const listed = unit.resources.filter((resource) => resource.status !== "source-only");
   return (

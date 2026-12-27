@@ -1,9 +1,9 @@
-import { auth } from "@clerk/nextjs/server";
 import { PageShell } from "@/components/page-shell";
 import { loadGlossary } from "@/lib/glossary/store";
+import { getViewer } from "@/lib/auth/viewer";
 
 export default async function GlossaryPage() {
-  await auth.protect();
+  await getViewer();
   const { entries } = await loadGlossary();
   const active = entries.filter((entry) => entry.active).sort((a, b) => a.term.localeCompare(b.term));
   return (

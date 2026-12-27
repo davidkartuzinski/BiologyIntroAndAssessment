@@ -1,4 +1,3 @@
-import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContentBlocks } from "@/components/content/blocks";
@@ -6,9 +5,10 @@ import { glossaryForPage } from "@/lib/glossary/linker";
 import { VocabularyList } from "@/components/content/vocabulary-list";
 import { PageShell } from "@/components/page-shell";
 import { assessmentHref, getSection, getTerm, getUnit, sectionHref, unitHref } from "@/lib/content";
+import { getViewer } from "@/lib/auth/viewer";
 
 export default async function SectionPage({ params }: PageProps<"/study/units/[unitId]/[sectionId]">) {
-  await auth.protect();
+  await getViewer();
   const { unitId, sectionId } = await params;
   const unit = getUnit(unitId);
   const found = unit ? getSection(unit, sectionId) : undefined;

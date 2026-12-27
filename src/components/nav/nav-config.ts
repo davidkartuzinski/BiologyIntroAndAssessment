@@ -27,6 +27,8 @@ const LEARNER_ONLY = new Set(["/study/messages", "/study/placement"]);
  * open them (for example the Placement Test before any chapter is visible).
  */
 export function buildNav(role: NavRole, hiddenIds: string[] = []): NavNode[] {
+  // Not approved yet (or still loading): no menu at all.
+  if (role === null) return [];
   const tree: NavNode[] = [
     {
       kind: "group",
