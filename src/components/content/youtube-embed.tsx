@@ -27,12 +27,12 @@ export function YouTubeEmbed({ url, title }: { url: string; title: string }) {
 
   if (!loaded) {
     return (
-      <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-lg border bg-muted/50 p-4 text-center">
-        <Button type="button" onClick={() => setLoaded(true)}>
+      <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 bg-foreground p-4 text-center text-background">
+        <Button type="button" variant="secondary" onClick={() => setLoaded(true)}>
           <Play aria-hidden />
           Load the video here
         </Button>
-        <p className="max-w-sm text-sm text-muted-foreground">
+        <p className="max-w-sm text-sm">
           The player loads from YouTube only when you choose to. It will not start playing by itself.
         </p>
       </div>
@@ -41,7 +41,7 @@ export function YouTubeEmbed({ url, title }: { url: string; title: string }) {
 
   return (
     <iframe
-      className="aspect-video w-full rounded-lg border"
+      className="aspect-video w-full"
       src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0`}
       title={title}
       allow="encrypted-media; picture-in-picture; fullscreen"

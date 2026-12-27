@@ -19,10 +19,7 @@ export function StudySidebar({ nav }: { nav: React.ReactNode }) {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="px-4 py-5">
-        <BrandLogo compact hideWordmarkInCollapsedSidebar />
-        <p className="truncate text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
-          Calm study desk
-        </p>
+        <BrandLogo compact className="group-data-[collapsible=icon]:hidden" />
       </SidebarHeader>
       <SidebarSeparator />
       <SidebarContent className="py-2">

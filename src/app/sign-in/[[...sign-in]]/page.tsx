@@ -2,6 +2,7 @@ import { SignIn } from "@clerk/nextjs";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BrandLogo } from "@/components/brand-logo";
+import { FRONT_PAGE_ONLY } from "@/lib/auth/preview";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function SignInPage() {
@@ -17,7 +18,7 @@ export default function SignInPage() {
       </header>
       <main className="flex flex-1 items-center justify-center px-5 py-12">
         <Suspense fallback={<div className="h-96 w-full max-w-md rounded-2xl bg-muted" />}>
-          <SignIn />
+          {FRONT_PAGE_ONLY ? null : <SignIn />}
         </Suspense>
       </main>
     </div>

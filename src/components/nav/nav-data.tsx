@@ -1,6 +1,7 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { StudyNav } from "@/components/nav/study-nav";
-import { parseRole } from "@/lib/auth/roles";
+import { waitingCount } from "@/lib/auth/approvals";
+import { parseAdministrator, parseRole } from "@/lib/auth/roles";
 import { latestAttempts, reviewQueueItems } from "@/lib/attempts/progress";
 import { unreadReviewIds } from "@/lib/attempts/review-status";
 import { getSeenReviewIds, listOwnAttempts, reviewQueue } from "@/lib/attempts/store";
@@ -17,7 +18,9 @@ import { placementReviewerSummary } from "@/lib/placement/reviewer-tracking";
  */
 export async function NavData() {
   const { userId } = await auth();
-  const role = userId ? parseRole((await currentUser())?.publicMetadata) : null;
+  const metadata = userId ? (await currentUser())?.publicMetadata : null;
+  const role = parseRole(metadata);
+  const administrator = parseAdministrator(metadata);
   const configured = isSupabaseConfigured();
   let pending = 0;
   let unread = 0;
@@ -43,10 +46,12 @@ export async function NavData() {
   // The Placement Test link is hidden for a learner until at least one chapter is visible to her (0010).
   const placementOpen =
     userId && configured && role === "learner" ? await learnerVisibleChapters({ userId, role }, userId).then((chapters) => chapters.size > 0).catch(() => false) : false;
+  // People who signed up and are waiting for the Administrator.
+  const signUps = administrator ? await waitingCount().catch(() => 0) : 0;
   return (
     <StudyNav
-      role={role}
-      counts={{ "pending-review": pending, "unread-feedback": unread, "unread-messages": messages, "new-placement-results": placementResults, "new-placement-answers": placementAnswers }}
+      role={administrator ? "administrator" : role}
+      counts={{ "pending-review": pending, "unread-feedback": unread, "unread-messages": messages, "new-placement-results": placementResults, "new-placement-answers": placementAnswers, "new-sign-ups": signUps }}
       hiddenIds={role === "learner" && !placementOpen ? ["placement-test"] : []}
     />
   );

@@ -1,6 +1,7 @@
 import { clerkClient, clerkMiddleware } from "@clerk/nextjs/server";
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { homeRedirect } from "@/lib/auth/landing";
+import { FRONT_PAGE_ONLY } from "@/lib/auth/preview";
 import { parseRole } from "@/lib/auth/roles";
 
 /**
@@ -10,7 +11,7 @@ import { parseRole } from "@/lib/auth/roles";
  * still see the home page. Sign-in and sign-up return to "/", so this rule
  * also decides where each person lands after signing in.
  */
-export default clerkMiddleware(async (auth, request) => {
+const withClerk = clerkMiddleware(async (auth, request) => {
   if (request.nextUrl.pathname !== "/") return;
   const { userId } = await auth();
   if (!userId) return;
@@ -18,6 +19,16 @@ export default clerkMiddleware(async (auth, request) => {
   const target = homeRedirect(true, user ? parseRole(user.publicMetadata) : null);
   if (target) return NextResponse.redirect(new URL(target, request.url));
 });
+
+/** A preview without sign-in: the front page opens, and everything else is turned away. */
+function frontPageOnly(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  if (pathname === "/") return NextResponse.next();
+  if (/^\/(api|trpc)(\/|$)/.test(pathname)) return NextResponse.json({ error: "Sign-in is not set up on this preview." }, { status: 503 });
+  return NextResponse.redirect(new URL("/", request.url));
+}
+
+export default FRONT_PAGE_ONLY ? frontPageOnly : withClerk;
 
 export const config = {
   matcher: [

@@ -80,21 +80,21 @@ export default async function AssessmentPage({ params }: PageProps<"/study/units
       {work ? <FreshOnShow /> : null}
       {work?.progress.ok && work.progress.unread?.length ? <MarkFeedbackSeen reviewIds={work.progress.unread} /> : null}
       <ContentBlocks blocks={assessment.introduction} unit={unit} linker={linker} />
-      <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-2xs">
-        <h2 className="font-heading text-xl font-semibold">Support labels</h2>
+      <section className="space-y-3">
+        <h2 className="font-heading text-2xl font-medium">Support labels</h2>
         <ul className="max-w-[66ch] list-disc space-y-1.5 pl-6">
           {assessment.supportLabels.map((label) => <li key={label.code}><span className="font-mono font-semibold">{label.code}:</span> {label.meaning}</li>)}
         </ul>
       </section>
-      <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-2xs">
-        <h2 className="font-heading text-xl font-semibold">Instructions used below</h2>
+      <section className="space-y-3">
+        <h2 className="font-heading text-2xl font-medium">Instructions used below</h2>
         <ul className="max-w-[66ch] list-disc space-y-1.5 pl-6">
           {assessment.commandWords.items.map((item) => <li key={item.word}><span className="font-semibold">{item.word}:</span> {linker.render(item.meaning)}</li>)}
         </ul>
         <p className="text-muted-foreground">These meanings are consistent with the syllabus’s command-word guidance.</p>
         <Citations citations={[{ kind: "syllabus", refId: assessment.commandWords.syllabusReferenceId }]} unit={unit} />
       </section>
-      <h2 className="font-heading text-2xl font-semibold">Questions</h2>
+      <h2 className="font-heading text-3xl font-medium tracking-tight">Questions</h2>
       {assessment.questions.map((question) => {
         const questionAttempts = work?.attempts.filter((attempt) => attempt.questionId === question.id) ?? [];
         const latestAttempt = questionAttempts.reduce<AttemptSummary | null>((best, attempt) => (!best || attempt.attemptNumber > best.attemptNumber ? attempt : best), null);
@@ -109,9 +109,9 @@ export default async function AssessmentPage({ params }: PageProps<"/study/units
             )
           : null;
         return (
-        <article key={question.id} id={question.id} className="scroll-mt-20 space-y-4 rounded-2xl border border-border bg-card p-6 shadow-2xs">
+        <article key={question.id} id={question.id} className="scroll-mt-20 space-y-5 border-t-2 border-foreground pt-5 pb-8">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h3 className="font-heading text-xl font-semibold">{question.number}. {question.title}</h3>
+            <h3 className="font-heading text-2xl font-medium">{question.number}. {question.title}</h3>
             {question.isReflection ? <Badge variant="secondary">Not marked right or wrong</Badge> : null}
             {latestReview && newFeedback.has(latestReview.id) ? <NewLabel>New feedback</NewLabel> : null}
             {thread?.unread ? <NewLabel>New message</NewLabel> : null}

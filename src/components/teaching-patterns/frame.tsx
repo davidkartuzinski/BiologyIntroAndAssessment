@@ -2,7 +2,7 @@
 
 import type { z } from "zod";
 import { useId, useState, type ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
+import { PEN_BOX, Ruled } from "@/components/ruled";
 import { Textarea } from "@/components/ui/textarea";
 import type { imageSchema } from "@/content/teaching-patterns/schema.ts";
 
@@ -22,19 +22,37 @@ export function usePatternAnswers(onResponse: PatternHooks["onResponse"]) {
   return { answers, setAnswer };
 }
 
-/** The shared outer box. All colours, fonts and corners come from theme variables. */
+/** One line in the margin that says what kind of thinking each pattern asks for. */
+const HINTS: Record<string, string> = {
+  "Repeat after me": "Say it, hide it, then say it again.",
+  "Look at it closely": "Notice what is really there before you explain it.",
+  "Talking heads": "Learn it by saying it to someone.",
+  "Prove it right or wrong": "Argue both sides, then decide.",
+  "Compare and contrast": "Say how two things are alike, then how they differ.",
+  "Sequence it": "Put the steps in the order they happen.",
+  "What is false": "Find the mistake and say what is true.",
+  "Learn the words first": "Know the words before you meet them in the lesson.",
+  "A walk through": "Start with the main steps, then fill in the detail.",
+  "Explain it to someone": "If a friend can follow you, you have understood it.",
+  "Perform and report": "Do it, and let someone tell you what they saw.",
+  "Concept associations": "Decide what belongs together, and why.",
+  "Make a problem": "Write a problem of your own, then solve it.",
+  "Good judgement": "Choose what to do, and give your reason.",
+  "Break it into parts": "Split a big task into small ones.",
+};
+
+/** The shared outer frame. All colours, fonts and corners come from theme variables. */
 export function PatternFrame({ name, title, instruction, practice, children }: { name: string; title: string; instruction?: string; practice?: boolean; children: ReactNode }) {
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId} data-teaching-pattern={name} className="space-y-5 rounded-2xl border border-border bg-card p-5 shadow-2xs sm:p-6">
+    <Ruled kind={name} hint={HINTS[name]} aria-labelledby={headingId} data-teaching-pattern={name}>
       <header className="space-y-2.5">
-        <Badge variant="info">{name}</Badge>
-        <h4 id={headingId} className="font-heading text-xl font-semibold text-foreground">{title}</h4>
+        <h4 id={headingId} className="font-heading text-2xl font-medium text-foreground">{title}</h4>
         {instruction ? <p className="max-w-[66ch] leading-relaxed text-foreground">{instruction}</p> : null}
       </header>
       {children}
       {practice ? <p className="text-sm text-muted-foreground">This is a practice space. What you enter here is not saved.</p> : null}
-    </section>
+    </Ruled>
   );
 }
 
@@ -44,7 +62,7 @@ export function AnswerField({ label, help, value, onChange, rows = 2 }: { label:
     <div className="space-y-2">
       <label htmlFor={id} className="block font-semibold text-foreground">{label}</label>
       {help ? <p id={`${id}-help`} className="text-sm text-muted-foreground">{help}</p> : null}
-      <Textarea id={id} aria-describedby={help ? `${id}-help` : undefined} rows={rows} value={value ?? ""} onChange={(event) => onChange(event.target.value)} />
+      <Textarea id={id} aria-describedby={help ? `${id}-help` : undefined} rows={rows} className={PEN_BOX} value={value ?? ""} onChange={(event) => onChange(event.target.value)} />
     </div>
   );
 }

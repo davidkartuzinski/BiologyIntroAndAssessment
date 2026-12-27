@@ -12,6 +12,25 @@ export function parseRole(publicMetadata: unknown): Role | null {
 }
 
 /**
+ * An Administrator is a reviewer with "administrator": true beside the role.
+ * It is a second key, not a third role, so everything a reviewer can do keeps
+ * working, and a version of the site that does not know the key still sees a
+ * reviewer. Only the exact value true counts, and never without the role.
+ */
+export function parseAdministrator(publicMetadata: unknown): boolean {
+  return parseRole(publicMetadata) === "reviewer" && (publicMetadata as Record<string, unknown>).administrator === true;
+}
+
+/** What a person is called on the People page. */
+export type AccountRole = "student" | "reviewer" | "administrator";
+
+export function accountRole(publicMetadata: unknown): AccountRole | null {
+  const role = parseRole(publicMetadata);
+  if (role === "learner") return "student";
+  return parseAdministrator(publicMetadata) ? "administrator" : role;
+}
+
+/**
  * Test accounts are marked in Clerk *public* metadata with "testAccount": true
  * (set in the Clerk dashboard; users cannot change it). Only the exact value
  * true counts. Test accounts are labelled in the review queue and left out of

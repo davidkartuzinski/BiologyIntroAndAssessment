@@ -10,7 +10,7 @@ export type KeyResult = { ok: true; key?: string; message: string } | { ok: fals
 
 async function reviewerId() {
   const viewer = await getViewer();
-  if (viewer.role !== "reviewer") throw new LessonStoreError("Only the reviewer can add lessons.");
+  if (!viewer.administrator) throw new LessonStoreError("Only an administrator can add lessons.");
   return viewer.userId;
 }
 

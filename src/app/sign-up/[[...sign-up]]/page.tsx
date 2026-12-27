@@ -2,6 +2,7 @@ import { SignUp } from "@clerk/nextjs";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BrandLogo } from "@/components/brand-logo";
+import { FRONT_PAGE_ONLY } from "@/lib/auth/preview";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function SignUpPage() {
@@ -20,7 +21,7 @@ export default function SignUpPage() {
           New accounts are approved before access is opened.
         </p>
         <Suspense fallback={<div className="h-96 w-full max-w-md rounded-2xl bg-muted" />}>
-          <SignUp />
+          {FRONT_PAGE_ONLY ? null : <SignUp />}
         </Suspense>
       </main>
     </div>

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect, useRef } from "react";
 import { flagFeedbackAction, reviewAction } from "@/app/study/actions";
 import { StatusToast } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -23,9 +24,23 @@ const PLACEMENT_MC_OUTCOMES = [
   { value: "not_assessed", label: "Didn't know" },
 ];
 
-export function ReviewForm({ attemptId, isReflection, placement }: { attemptId: string; isReflection: boolean; placement?: "multiple_choice" | "other" }) {
+export function ReviewForm({ attemptId, isReflection, placement, learnerName = "Lauren", nextHref }: {
+  attemptId: string;
+  isReflection: boolean;
+  placement?: "multiple_choice" | "other";
+  learnerName?: string;
+  /** The next answer to review. With one, the main button saves and opens it. */
+  nextHref?: string | null;
+}) {
+  const router = useRouter();
+  const openNext = useRef(false);
   const [state, action, pending] = useActionState(reviewAction, null);
   const kept = state && !state.ok ? state : null;
+  useEffect(() => {
+    if (state?.ok && openNext.current && nextHref) router.push(nextHref);
+    openNext.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per saved review, not when the queue changes
+  }, [state]);
   const options =
     placement === "multiple_choice"
       ? PLACEMENT_MC_OUTCOMES
@@ -34,7 +49,7 @@ export function ReviewForm({ attemptId, isReflection, placement }: { attemptId: 
     <form action={action} className="space-y-4" key={kept?.latestAttemptId ?? "review"}>
       <input type="hidden" name="attemptId" value={attemptId} />
       <fieldset className="space-y-2.5">
-        <legend className="text-sm font-semibold text-foreground">Outcome</legend>
+        <legend className="text-sm font-semibold text-foreground">Result</legend>
         <div className="flex flex-wrap gap-2.5">
           {options.map((option) => (
             <label
@@ -56,12 +71,13 @@ export function ReviewForm({ attemptId, isReflection, placement }: { attemptId: 
       </fieldset>
       <div className="space-y-2">
         <label htmlFor={`comments-${attemptId}`} className="block text-sm font-semibold text-foreground">
-          {placement ? "Private note — Lauren never sees this" : "Feedback for Lauren"}
+          {placement ? `Private note — ${learnerName} never sees this` : `Feedback for ${learnerName}`}
         </label>
-        <Textarea id={`comments-${attemptId}`} name="comments" rows={4} defaultValue={kept?.comments ?? ""} />
+        <Textarea id={`comments-${attemptId}`} name="comments" rows={4} className={placement ? undefined : "rounded-none border-0 border-b-2 border-feedback bg-feedback-surface font-serif text-feedback italic"} defaultValue={kept?.comments ?? ""} />
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={pending}>Save review</Button>
+        {nextHref ? <Button type="submit" disabled={pending} onClick={() => { openNext.current = true; }}>Save and open next</Button> : null}
+        <Button type="submit" variant={nextHref ? "outline" : "default"} disabled={pending} onClick={() => { openNext.current = false; }}>Save review</Button>
       </div>
       {state ? (
         <StatusToast tone={state.ok ? "success" : "error"} role={state.ok ? "status" : "alert"}>

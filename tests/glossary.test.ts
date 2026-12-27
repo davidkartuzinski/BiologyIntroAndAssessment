@@ -105,10 +105,10 @@ test("glossary: not applied to answer fields, uploads, reviewer views, or export
   }
 });
 
-test("glossary: every change action checks the reviewer role on the server", () => {
+test("glossary: every change action checks for an Administrator on the server", () => {
   const source = read("src/app/study/glossary-actions.ts");
   const actions = source.match(/export async function \w+/g) ?? [];
   assert.equal(actions.length, 3);
   assert.equal((source.match(/await reviewer\(\)/g) ?? []).length, 3);
-  assert.match(source, /viewer\.role !== "reviewer"/);
+  assert.match(source, /if \(!viewer\.administrator\) throw/);
 });

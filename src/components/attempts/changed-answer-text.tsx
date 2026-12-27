@@ -1,6 +1,8 @@
 import type { Question } from "@/content/schema.ts";
 import { AnswerText } from "@/components/attempts/attempt-history";
 import type { AttemptSummary } from "@/lib/attempts/store";
+import { PEN } from "@/components/ruled";
+import { cn } from "@/lib/utils";
 import { hasChanges, wordDiff, type DiffSegment } from "@/lib/attempts/word-diff";
 
 const addedClass = "rounded-sm bg-success-surface px-1 italic text-success-foreground no-underline";
@@ -9,7 +11,7 @@ const removedClass = "rounded-sm bg-error-surface px-1 text-error-foreground lin
 function Marked({ segments }: { segments: DiffSegment[] }) {
   // React escapes the text, so learner input is rendered safely.
   return (
-    <span className="whitespace-pre-wrap">
+    <span className={cn("block whitespace-pre-wrap", PEN)}>
       {segments.map((segment, index) =>
         segment.type === "same" ? (
           <span key={index}>{segment.text}</span>
@@ -58,7 +60,7 @@ export function ChangedAnswerText({ attempt, previous, question }: { attempt: At
         <del className={removedClass}>Deleted wording</del>
       </p>
       {question.parts.length === 0 ? (
-        <p>{fields[0].empty && !hasChanges(fields[0].segments) ? "(no written answer)" : <Marked segments={fields[0].segments} />}</p>
+        <div>{fields[0].empty && !hasChanges(fields[0].segments) ? "(no written answer)" : <Marked segments={fields[0].segments} />}</div>
       ) : (
         <dl className="space-y-3">
           {fields.map((field) => (

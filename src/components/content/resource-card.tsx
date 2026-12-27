@@ -1,6 +1,6 @@
 import { ExternalLink } from "lucide-react";
+import { Ruled } from "@/components/ruled";
 import type { Resource } from "@/content/schema.ts";
-import { Badge } from "@/components/ui/badge";
 import { YouTubeEmbed } from "@/components/content/youtube-embed";
 
 const statusLabel: Record<Resource["status"], string> = {
@@ -21,12 +21,8 @@ export function ResourceCard({
   showDetails?: boolean;
 }) {
   return (
-    <article className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-2xs" id={`resource-${resource.id}`}>
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="info">{resource.type === "video" ? "Video" : "Reading"}</Badge>
-        <Badge variant="outline">{statusLabel[resource.status]}</Badge>
-      </div>
-      <h4 className="font-heading text-xl font-semibold text-foreground">
+    <Ruled kind={resource.type === "video" ? "Watch" : "Read"} hint={statusLabel[resource.status]} id={`resource-${resource.id}`}>
+      <h4 className="font-heading text-2xl font-medium text-foreground">
         {resource.creator}, “{resource.title}”{resource.platform === "youtube" ? ", YouTube" : ""}
       </h4>
       {resource.platform === "youtube" ? <YouTubeEmbed url={resource.url} title={`${resource.creator}: ${resource.title}`} /> : null}
@@ -72,6 +68,6 @@ export function ResourceCard({
       <p className="text-sm text-muted-foreground">
         If this link stops working, continue with the lesson. No assessment answer depends on it.
       </p>
-    </article>
+    </Ruled>
   );
 }

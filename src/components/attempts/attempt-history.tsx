@@ -1,10 +1,12 @@
 import type { Question } from "@/content/schema.ts";
 import { PhotoLinkButton } from "@/components/attempts/photo-link-button";
 import { ReviewResultPanel, ReviewStatusBadge } from "@/components/attempts/review-status";
+import { PEN } from "@/components/ruled";
 import { Badge } from "@/components/ui/badge";
 import { NEW_OUTLINE, NewLabel } from "@/components/new-label";
 import type { LatestReview } from "@/lib/attempts/learner-progress";
 import { statusLabel } from "@/lib/attempts/logic";
+import { cn } from "@/lib/utils";
 import type { Attachment, AttemptSummary } from "@/lib/attempts/store";
 
 /** Status of one attempt: its latest human review outcome, or awaiting review. */
@@ -14,13 +16,13 @@ export function StatusBadge({ attempt }: { attempt: AttemptSummary }) {
 }
 
 export function AnswerText({ attempt, question }: { attempt: AttemptSummary; question: Question }) {
-  if (question.parts.length === 0) return <p className="whitespace-pre-wrap">{attempt.answer.text || "(no written answer)"}</p>;
+  if (question.parts.length === 0) return <p className={cn("whitespace-pre-wrap", PEN)}>{attempt.answer.text || "(no written answer)"}</p>;
   return (
     <dl className="space-y-3">
       {question.parts.map((part) => (
         <div key={part.id} className="space-y-1">
           <dt className="text-sm font-semibold text-foreground">{part.label}. {part.prompt}</dt>
-          <dd className="whitespace-pre-wrap text-foreground">{attempt.answer.parts[part.id] || "(blank)"}</dd>
+          <dd className={cn("whitespace-pre-wrap", PEN)}>{attempt.answer.parts[part.id] || "(blank)"}</dd>
         </div>
       ))}
     </dl>
@@ -55,8 +57,8 @@ export function AttemptHistory({ attempts, question, attachments, latestReview, 
   const ordered = [...attempts].sort((a, b) => b.attemptNumber - a.attemptNumber);
   const [latest, ...earlier] = ordered;
   return (
-    <div className="space-y-4 rounded-xl border border-border bg-surface-elevated p-5">
-      <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Latest submission</p>
+    <div className="space-y-4 border-t border-border pt-5">
+      <p className="text-sm font-semibold text-foreground">Latest submission</p>
       <AttemptBlock attempt={latest} question={question} attachments={attachments} label={<StatusBadge attempt={latest} />} showComments={false} />
       {latestReview && latestReview.attemptNumber === latest.attemptNumber ? (
         <div className={`space-y-2 rounded-xl ${latestReviewIsNew ? `${NEW_OUTLINE} p-2` : ""}`}>

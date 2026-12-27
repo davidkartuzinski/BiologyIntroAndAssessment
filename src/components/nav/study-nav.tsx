@@ -1,6 +1,6 @@
 "use client";
 
-import { BookA, ChevronRight, ClipboardCheck, House, Settings, ShieldCheck } from "lucide-react";
+import { ChevronRight, ClipboardCheck, Download, FileText, House, Leaf, MessageSquare, Settings, Shapes, UserRoundPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -17,7 +17,19 @@ import { activeHref, ancestorGroups, buildNav, type BadgeKey, type NavNode, type
 import { NewMessagesDot, NewMessagesText } from "@/components/replies/new-messages-dot";
 import { cn } from "@/lib/utils";
 
-const ICONS: Record<string, typeof House> = { student: House, coach: ClipboardCheck, glossary: BookA, settings: Settings, admin: ShieldCheck };
+const ICONS: Record<string, typeof House> = {
+  home: House,
+  biology: Leaf,
+  "review-queue": ClipboardCheck,
+  "coach-messages": MessageSquare,
+  "learner-messages": MessageSquare,
+  "sign-ups": UserRoundPlus,
+  people: Users,
+  "lesson-drafts": FileText,
+  "teaching-patterns": Shapes,
+  export: Download,
+  settings: Settings,
+};
 
 export type NavCounts = Partial<Record<BadgeKey, number>>;
 
@@ -26,6 +38,7 @@ const badgeText: Record<BadgeKey, (n: number) => string> = {
   "pending-review": (n) => `${n} question${n === 1 ? "" : "s"} awaiting review`,
   "unread-messages": (n) => `${n} new message${n === 1 ? "" : "s"}`,
   "new-placement-results": (n) => `New results: ${n}`,
+  "new-sign-ups": (n) => `${n} sign-up${n === 1 ? "" : "s"} waiting for approval`,
   "new-placement-answers": (n) => `${n} new placement answer${n === 1 ? "" : "s"}`,
 };
 
@@ -73,7 +86,7 @@ function Tree({ pathname, role, counts, hiddenIds = [] }: { pathname: string | n
     nodes.map((node) => {
       if (node.kind === "label") {
         return (
-          <li key={node.id} className="px-2.5 pt-3 pb-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase" aria-hidden={false}>
+          <li key={node.id} className="px-2.5 pt-3 pb-1 text-xs text-muted-foreground">
             {node.label}
           </li>
         );
@@ -86,8 +99,6 @@ function Tree({ pathname, role, counts, hiddenIds = [] }: { pathname: string | n
                 {node.badge === "unread-messages" ? <NewMessagesDot count={counts["unread-messages"]} /> : null}
                 {node.badge === "new-placement-results" ? <NewMessagesDot count={counts["new-placement-results"]} /> : null}
                 <span>{node.label}</span>
-                {node.placeholder && node.id !== "library" ? <span className="ml-auto text-xs text-muted-foreground">Soon</span> : null}
-                {node.id === "library" ? <span className="ml-auto text-xs text-muted-foreground">Later</span> : null}
                 <Count badge={node.badge} counts={counts} />
               </Link>
             </SidebarMenuSubButton>
@@ -122,6 +133,7 @@ function Tree({ pathname, role, counts, hiddenIds = [] }: { pathname: string | n
               <SidebarMenuButton asChild isActive={active === node.href} tooltip={node.label}>
                 <Link href={node.href} aria-current={active === node.href ? "page" : undefined}>
                   <Icon id={node.id} />
+                  {node.badge === "unread-messages" ? <NewMessagesDot count={counts["unread-messages"]} /> : null}
                   <span>{node.label}</span>
                   <Count badge={node.badge} counts={counts} />
                 </Link>
@@ -129,7 +141,13 @@ function Tree({ pathname, role, counts, hiddenIds = [] }: { pathname: string | n
             </SidebarMenuItem>
           );
         }
-        if (node.kind === "label") return null;
+        if (node.kind === "label") {
+          return (
+            <li key={node.id} className="px-2.5 pt-4 pb-1 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
+              {node.label}
+            </li>
+          );
+        }
         const open = isOpen(node.id);
         const listId = `nav-${node.id}`;
         return (

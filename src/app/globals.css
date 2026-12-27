@@ -2,14 +2,16 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@clerk/ui/themes/shadcn.css";
+/* The site's colours and corners. Another site on this system swaps this one file. */
+@import "../site/theme.css";
 
 @custom-variant dark (&:is(.dark *, [data-theme="dark"] *));
 
 @theme inline {
-  /* Typography: Atkinson Hyperlegible for body, Source Serif 4 for headings, monospace only for IDs/codes. */
-  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-heading: var(--font-source-serif), Georgia, Cambria, "Times New Roman", serif;
-  --font-serif: var(--font-source-serif), Georgia, Cambria, "Times New Roman", serif;
+  /* Typography: Instrument Sans for menus, buttons and labels; Literata for headings and reading; monospace only for IDs/codes. */
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-heading: var(--font-reading), Georgia, Cambria, "Times New Roman", serif;
+  --font-serif: var(--font-reading), Georgia, Cambria, "Times New Roman", serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Rem-based type scale: body 20px (1.25rem) / ~1.6 line-height; small text never below 16px (1rem). */
@@ -76,6 +78,17 @@
   --color-info-surface: var(--info-surface);
   --color-info-border: var(--info-border);
 
+  /* Pens and marker: grader feedback, selected words, and one colour per subject */
+  --color-feedback: var(--feedback);
+  --color-feedback-surface: var(--feedback-surface);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-subject: var(--subject);
+  --color-subject-soft: var(--subject-soft);
+  --color-biology: var(--biology);
+  --color-mathematics: var(--mathematics);
+  --color-chemistry: var(--chemistry);
+
   /* Sidebar tokens */
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
@@ -86,14 +99,7 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  /* Chart tokens */
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-
-  /* Radii: crisp scale (small 3px, inner 4px, default 5px, large 8px) */
+  /* Radii: set by the site theme */
   --radius-sm: var(--radius-small);
   --radius-md: var(--radius-small);
   --radius-lg: var(--radius-inner);
@@ -103,148 +109,12 @@
   --radius-4xl: var(--radius-large);
 }
 
-:root {
-  color-scheme: light;
-
-  /* Default white background with calm alabaster-mist surfaces */
-  --background: oklch(1 0 0);
-  --surface: oklch(0.986 0.004 242);
-  --surface-elevated: oklch(1 0 0);
-  --surface-subtle: oklch(0.962 0.008 242);
-  --foreground: oklch(0.205 0.015 245);
-
-  --card: var(--surface);
-  --card-foreground: var(--foreground);
-  --popover: var(--surface-elevated);
-  --popover-foreground: var(--foreground);
-
-  /* Calm spiritual blue primary (WCAG AA+ with primary-foreground) */
-  --primary: oklch(0.44 0.115 245);
-  --primary-foreground: oklch(0.99 0.004 245);
-  --primary-soft: oklch(0.955 0.024 245);
-
-  --secondary: var(--surface-subtle);
-  --secondary-foreground: oklch(0.23 0.018 245);
-  --muted: var(--surface-subtle);
-  --muted-foreground: oklch(0.45 0.018 245);
-  --accent: oklch(0.945 0.02 245);
-  --accent-foreground: oklch(0.24 0.055 245);
-
-  --border: oklch(0.875 0.012 242);
-  --input: oklch(0.79 0.016 242);
-  --ring: oklch(0.48 0.13 245);
-
-  /* Semantic status palette — Light */
-  --success: oklch(0.43 0.11 155);
-  --success-foreground: oklch(0.25 0.075 155);
-  --success-surface: oklch(0.958 0.028 155);
-  --success-border: oklch(0.68 0.095 155);
-
-  --warning: oklch(0.54 0.13 72);
-  --warning-foreground: oklch(0.31 0.085 64);
-  --warning-surface: oklch(0.968 0.036 84);
-  --warning-border: oklch(0.74 0.12 75);
-
-  --error: oklch(0.50 0.185 24);
-  --error-foreground: oklch(0.34 0.14 24);
-  --error-surface: oklch(0.962 0.026 22);
-  --error-border: oklch(0.68 0.14 24);
-  --destructive: var(--error);
-
-  --info: oklch(0.46 0.115 240);
-  --info-foreground: oklch(0.27 0.08 242);
-  --info-surface: oklch(0.956 0.026 240);
-  --info-border: oklch(0.70 0.095 240);
-
-  --chart-1: oklch(0.46 0.115 245);
-  --chart-2: oklch(0.56 0.10 215);
-  --chart-3: oklch(0.52 0.10 155);
-  --chart-4: oklch(0.62 0.11 78);
-  --chart-5: oklch(0.52 0.12 280);
-
-  --radius-small: 0.1875rem;
-  --radius-inner: 0.25rem;
-  --radius: 0.3125rem;
-  --radius-large: 0.5rem;
-
-  --sidebar: oklch(0.98 0.006 242);
-  --sidebar-foreground: oklch(0.22 0.015 245);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: oklch(0.935 0.026 245);
-  --sidebar-accent-foreground: oklch(0.25 0.068 245);
-  --sidebar-border: oklch(0.89 0.012 242);
-  --sidebar-ring: var(--ring);
-}
-
-.dark,
-[data-theme="dark"] {
-  color-scheme: dark;
-
-  /* Dark neutral slate-charcoal surfaces (not pure black) */
-  --background: oklch(0.185 0.01 250);
-  --surface: oklch(0.228 0.012 250);
-  --surface-elevated: oklch(0.262 0.013 250);
-  --surface-subtle: oklch(0.275 0.013 250);
-  --foreground: oklch(0.945 0.008 245);
-
-  --card: var(--surface);
-  --card-foreground: var(--foreground);
-  --popover: var(--surface-elevated);
-  --popover-foreground: var(--foreground);
-
-  /* Luminous calm sky-blue primary for dark mode */
-  --primary: oklch(0.745 0.105 240);
-  --primary-foreground: oklch(0.16 0.02 245);
-  --primary-soft: oklch(0.255 0.038 245);
-
-  --secondary: var(--surface-subtle);
-  --secondary-foreground: oklch(0.93 0.008 245);
-  --muted: var(--surface-subtle);
-  --muted-foreground: oklch(0.755 0.014 245);
-  --accent: oklch(0.285 0.032 245);
-  --accent-foreground: oklch(0.95 0.01 245);
-
-  --border: oklch(0.345 0.014 250);
-  --input: oklch(0.43 0.016 250);
-  --ring: oklch(0.76 0.115 240);
-
-  /* Semantic status palette — Dark */
-  --success: oklch(0.72 0.115 155);
-  --success-foreground: oklch(0.93 0.035 155);
-  --success-surface: oklch(0.245 0.04 155);
-  --success-border: oklch(0.50 0.095 155);
-
-  --warning: oklch(0.78 0.125 78);
-  --warning-foreground: oklch(0.94 0.04 84);
-  --warning-surface: oklch(0.265 0.045 72);
-  --warning-border: oklch(0.56 0.11 74);
-
-  --error: oklch(0.71 0.16 24);
-  --error-foreground: oklch(0.94 0.035 24);
-  --error-surface: oklch(0.255 0.055 24);
-  --error-border: oklch(0.54 0.14 24);
-  --destructive: var(--error);
-
-  --info: oklch(0.745 0.105 238);
-  --info-foreground: oklch(0.94 0.03 240);
-  --info-surface: oklch(0.245 0.042 242);
-  --info-border: oklch(0.52 0.10 238);
-
-  --chart-1: oklch(0.745 0.105 240);
-  --chart-2: oklch(0.72 0.095 210);
-  --chart-3: oklch(0.72 0.115 155);
-  --chart-4: oklch(0.78 0.12 78);
-  --chart-5: oklch(0.74 0.11 280);
-
-  --sidebar: oklch(0.165 0.01 250);
-  --sidebar-foreground: oklch(0.935 0.008 245);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: oklch(0.258 0.034 245);
-  --sidebar-accent-foreground: oklch(0.955 0.01 245);
-  --sidebar-border: oklch(0.305 0.012 250);
-  --sidebar-ring: var(--ring);
+/* Lined paper. Each line of text sits on one rule, at every text size. */
+@utility ruled-lines {
+  --rule: 2.25rem;
+  line-height: var(--rule);
+  background-image: repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px), var(--border) calc(var(--rule) - 1px) var(--rule));
+  background-attachment: local;
 }
 
 @layer base {

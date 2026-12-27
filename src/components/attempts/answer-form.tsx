@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { revisionStart, type AnswerFormStart, type PreviousSubmission } from "@/lib/attempts/logic";
 import { saveDraftAction, submitAttemptAction, type ActionResult } from "@/app/study/actions";
 import { PhotoUpload } from "@/components/attempts/photo-upload";
+import { PEN_BOX } from "@/components/ruled";
 import { Alert, StatusToast } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,7 +35,7 @@ const SUPPORT = [
 function PreviousAnswer({ id, value }: { id: string; value: string }) {
   return (
     <div id={id} className="rounded-xl border border-dashed border-border bg-surface-elevated px-4 py-3 text-sm">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your previous answer</p>
+      <p className="text-xs font-semibold text-muted-foreground">Your previous answer</p>
       <p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{value || "(left blank)"}</p>
     </div>
   );
@@ -105,7 +106,7 @@ export function AnswerForm(props: AnswerFormProps) {
 
   return (
     <form
-      className="space-y-5 rounded-xl border border-border bg-surface p-5"
+      className="space-y-6 border-t border-border pt-5"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -147,6 +148,7 @@ export function AnswerForm(props: AnswerFormProps) {
               value={parts[part.id] ?? ""}
               onChange={(event) => edit(setParts)({ ...parts, [part.id]: event.target.value })}
               rows={3}
+              className={PEN_BOX}
             />
           </div>
         ))
@@ -162,6 +164,7 @@ export function AnswerForm(props: AnswerFormProps) {
             value={text}
             onChange={(event) => edit(setText)(event.target.value)}
             rows={5}
+            className={PEN_BOX}
           />
         </div>
       )}

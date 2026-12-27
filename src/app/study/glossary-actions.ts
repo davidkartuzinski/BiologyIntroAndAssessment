@@ -8,7 +8,7 @@ export type GlossaryResult = { ok: true; message: string; id?: string } | { ok: 
 
 async function reviewer() {
   const viewer = await getViewer();
-  if (viewer.role !== "reviewer") throw new GlossaryError("Only the reviewer can change the glossary.");
+  if (!viewer.administrator) throw new GlossaryError("Only an administrator can change the dictionary.");
   return viewer;
 }
 
