@@ -109,6 +109,14 @@
   --radius-4xl: var(--radius-large);
 }
 
+/* Lined paper. Each line of text sits on one rule, at every text size. */
+@utility ruled-lines {
+  --rule: 2.25rem;
+  line-height: var(--rule);
+  background-image: repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px), var(--border) calc(var(--rule) - 1px) var(--rule));
+  background-attachment: local;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/60;

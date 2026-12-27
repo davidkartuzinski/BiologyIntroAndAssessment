@@ -36,11 +36,11 @@ export default async function ReviewQueuePage() {
   const reviewed = items.filter((item) => !item.pending);
 
   const list = (rows: QueueItem<AttemptSummary>[]) => (
-    <ul className="divide-y divide-border rounded-2xl border border-border bg-card shadow-2xs">
+    <ul className="divide-y divide-border border-t-2 border-b border-t-foreground border-b-border">
       {rows.map(({ latest, attemptCount, outcome, pending }) => {
         const question = findQuestion(latest.questionId)?.question;
         return (
-          <li key={latest.id} className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-muted/30 ${pending ? `${NEW_OUTLINE} rounded-xl` : ""}`}>
+          <li key={latest.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
             <span className="flex flex-wrap items-center gap-2.5">
               {/* Display only: the same "pending" the queue already uses, so the label clears when reviewed. */}
               {pending ? <NewLabel>{latest.attemptNumber > 1 ? `Revised answer · attempt ${latest.attemptNumber}` : "New answer"}</NewLabel> : null}
@@ -87,11 +87,11 @@ export default async function ReviewQueuePage() {
         </section>
       ) : null}
       <section className="space-y-3">
-        <h2 className="font-heading text-2xl font-semibold">Awaiting review ({awaiting.length})</h2>
+        <h2 className="font-heading text-2xl font-medium">Awaiting review ({awaiting.length})</h2>
         {awaiting.length ? list(awaiting) : <p className="text-muted-foreground">No submissions awaiting review.</p>}
       </section>
       <section className="space-y-3">
-        <h2 className="font-heading text-2xl font-semibold">Reviewed ({reviewed.length})</h2>
+        <h2 className="font-heading text-2xl font-medium">Reviewed ({reviewed.length})</h2>
         {reviewed.length ? list(reviewed) : <p className="text-muted-foreground">No reviews yet.</p>}
       </section>
     </PageShell>

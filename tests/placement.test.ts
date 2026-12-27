@@ -477,8 +477,8 @@ test("placement review form: multiple choice is Correct / Incorrect / Didn't kno
   assert.match(form, /\{ value: "clear", label: "Correct" \}/);
   assert.match(form, /\{ value: "revisit", label: "Incorrect" \}/);
   assert.match(form, /\{ value: "not_assessed", label: "Didn't know" \}/);
-  assert.match(form, /Private note — Lauren never sees this/);
-  assert.match(form, /"Feedback for Lauren"/); // unchanged for the introductory assessment
+  assert.match(form, /`Private note — \$\{learnerName\} never sees this`/);
+  assert.match(form, /`Feedback for \$\{learnerName\}`/); // unchanged for the introductory assessment
 });
 
 // 6. Export and test accounts ---------------------------------------------------------

@@ -14,31 +14,31 @@ export default async function UnitPage({ params }: PageProps<"/study/units/[unit
   const { linker } = await glossaryForPage();
 
   return (
-    <PageShell eyebrow={unit.subtitle} title={unit.title}>
-      <ContentBlocks blocks={unit.overview} unit={unit} linker={linker} />
-      <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-2xs">
-        <h2 className="font-heading text-2xl font-semibold">What you should understand by the end</h2>
+    <PageShell eyebrow={unit.subtitle} title={unit.title} layout="margin">
+      <ContentBlocks blocks={unit.overview} unit={unit} linker={linker} lesson />
+      <section className="space-y-3">
+        <h2 className="font-heading text-3xl font-medium tracking-tight">What you should understand by the end</h2>
         <p className="text-muted-foreground">You should be able to:</p>
-        <ul className="max-w-[66ch] list-disc space-y-2 pl-6">
+        <ul className="max-w-[66ch] list-disc space-y-2 pl-6 font-serif">
           {unit.learningObjectives.map((objective) => <li key={objective}>{objective}</li>)}
         </ul>
       </section>
       <section className="space-y-3">
-        <h2 className="font-heading text-2xl font-semibold">Suggested study sequence</h2>
+        <h2 className="font-heading text-3xl font-medium tracking-tight">Suggested study sequence</h2>
         <p className="max-w-[66ch]">{unit.studySequence.note}</p>
-        <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-2xs">
+        <div className="overflow-x-auto border-b border-border">
           <table className="w-full text-left text-sm">
-            <thead className="bg-muted/70 text-foreground">
+            <thead className="border-b-2 border-foreground text-foreground">
               <tr>
-                <th scope="col" className="px-4 py-3 font-semibold">Session</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Study</th>
+                <th scope="col" className="py-3 pr-4 font-semibold">Session</th>
+                <th scope="col" className="py-3 pr-4 font-semibold">Study</th>
               </tr>
             </thead>
             <tbody>
               {unit.studySequence.sessions.map((row) => (
-                <tr key={row.session} className="border-t border-border align-top transition-colors hover:bg-muted/30">
-                  <th scope="row" className="px-4 py-3 font-semibold">{row.session}</th>
-                  <td className="px-4 py-3">{row.study}</td>
+                <tr key={row.session} className="border-t border-border align-top">
+                  <th scope="row" className="py-3 pr-4 font-semibold">{row.session}</th>
+                  <td className="py-3 pr-4">{row.study}</td>
                 </tr>
               ))}
             </tbody>
@@ -47,18 +47,18 @@ export default async function UnitPage({ params }: PageProps<"/study/units/[unit
         <p className="max-w-[66ch] text-muted-foreground">{unit.studySequence.closing}</p>
       </section>
       <section className="space-y-3">
-        <h2 className="font-heading text-2xl font-semibold">Sections</h2>
-        <ol className="space-y-3">
+        <h2 className="font-heading text-3xl font-medium tracking-tight">Sections</h2>
+        <ol className="divide-y divide-border border-t-2 border-b border-t-foreground border-b-border">
           {unit.sections.map((section) => (
-            <li key={section.id} className="rounded-2xl border border-border bg-card p-5 shadow-2xs transition-colors hover:border-primary/40">
-              <Link href={sectionHref(unit.id, section.id)} className="inline-flex min-h-11 items-center font-heading text-xl font-semibold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
+            <li key={section.id} className="py-4">
+              <Link href={sectionHref(unit.id, section.id)} className="inline-flex min-h-11 items-center font-heading text-2xl font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
                 Section {section.letter}: {section.title}
               </Link>
               <p className="max-w-[66ch] text-muted-foreground">{section.summary}</p>
             </li>
           ))}
-          <li className="rounded-2xl border border-primary/30 bg-primary-soft/50 p-5 shadow-2xs">
-            <Link href={assessmentHref(unit.id)} className="inline-flex min-h-11 items-center font-heading text-xl font-semibold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">{unit.assessment.title}</Link>
+          <li className="py-4">
+            <Link href={assessmentHref(unit.id)} className="inline-flex min-h-11 items-center font-heading text-2xl font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">{unit.assessment.title}</Link>
             <p className="max-w-[66ch] text-muted-foreground">Complete this after studying all five sections.</p>
           </li>
         </ol>

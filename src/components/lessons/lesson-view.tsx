@@ -85,11 +85,11 @@ export function LessonView({ lesson }: { lesson: LessonFile }) {
     <>
       <Objectives items={lesson.objectives} />
       {lesson.sections.map((section) => (
-        <section key={section.id} id={section.id} className="scroll-mt-20 space-y-5 border-t border-border pt-8">
-          <h2 className="font-heading text-2xl font-semibold text-foreground sm:text-3xl">{section.title}</h2>
-          <div className="space-y-3 text-lg">
-            <h3 className="font-heading text-xl font-semibold text-foreground">Overview</h3>
-            {section.overview.map((paragraph, index) => <p key={index} className="max-w-[66ch] leading-relaxed">{paragraph}</p>)}
+        <section key={section.id} id={section.id} className="scroll-mt-20 space-y-6 pt-4">
+          <h2 className="font-heading text-3xl font-medium tracking-tight text-foreground">{section.title}</h2>
+          <div className="space-y-3">
+            <h3 className="font-heading text-2xl font-medium text-foreground">Overview</h3>
+            {section.overview.map((paragraph, index) => <p key={index} className="max-w-[66ch] font-serif leading-relaxed">{paragraph}</p>)}
           </div>
           {section.blocks.map((block) => <LessonBlockView key={block.id} block={block} source={source} sources={lesson.sources} />)}
         </section>

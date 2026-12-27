@@ -1,9 +1,10 @@
+import { Ruled } from "@/components/ruled";
 import type { PracticalActivity } from "@/content/schema.ts";
 import { Alert } from "@/components/ui/alert";
 
 export function PracticalCard({ practical }: { practical: PracticalActivity }) {
   return (
-    <article className="space-y-5 rounded-2xl border border-border bg-card p-6 shadow-2xs" id={`practical-${practical.id}`}>
+    <Ruled kind="Real-world exercise" hint={practical.setupAndObservationTime} id={`practical-${practical.id}`}>
       <p className="max-w-[66ch]">
         <span className="font-semibold text-foreground">Purpose: </span>
         {practical.learningPurpose}
@@ -34,6 +35,6 @@ export function PracticalCard({ practical }: { practical: PracticalActivity }) {
           ))}
         </ol>
       </div>
-    </article>
+    </Ruled>
   );
 }
