@@ -188,6 +188,18 @@ Decisions made by the project owner. Check here before asking again.
 - **Privacy and terms (owner):** `/privacy` and `/terms` are public (`src/site/legal.tsx`). No data is sold or shared. They must stay true: update them in the same pull request as any change to what is stored, who sees it, or which services are used.
 - **Footer (owner):** the copyright line reads "Copyright LaurenStudies.com".
 
+## Agreement by a parent or guardian (2026-12-27)
+
+- **Rule (owner):** nobody under 18 gets an account without a parent or guardian agreeing first. A child signs up with the parent's email address, unless the child has their own.
+- **Where it is enforced:** `decideSignUp` in `src/lib/auth/approvals.ts`. An account needs an answer on record (18 or older, or a parent agreed) for the current privacy page and terms. For a child, the Administrator also ticks that they wrote to the parent and the parent confirmed. The question on the sign-up page only guides people; the waiting page records the answer.
+- **What is stored:** `account_consents` (migration 0014), append-only, newest row wins: who agreed, their email address, when, the version, and who checked. Nothing about the child is asked. The site sends no email itself.
+- **Withdrawing:** in Settings or on the waiting page. Access and sharing stop at once, and the account goes back to Sign-ups with any request to delete. Deletion is done by hand, because the history tables block it on purpose.
+- **Accounts approved before this** are not asked and keep working.
+- **One account per email address** (Clerk). A parent with an account, or with two children, adds a plus sign and a word to their address. Later, one parent account with several children may be better.
+- **Versions:** `policyVersion` in `src/site/site.ts`. Version 1 was the first privacy page and terms; version 2 added this agreement. Raise it when people must agree again.
+- **Contact address (owner):** never in plain text in the code or on a page. A button puts it together (`ContactAddress`).
+- **Security:** pages cannot be framed by another site, and browser keys have no rights on any table the app uses.
+
 ## Teaching Patterns and the lesson API (2026-12-27)
 
 - **Owner:** the patterns come from Ellee, which David founded and owns. They are called Teaching Patterns, never "Learning Patterns".

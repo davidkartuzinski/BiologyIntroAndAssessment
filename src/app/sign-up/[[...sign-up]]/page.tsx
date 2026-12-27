@@ -1,6 +1,6 @@
-import { SignUp } from "@clerk/nextjs";
 import Link from "next/link";
 import { Suspense } from "react";
+import { SignUpSteps } from "@/components/account/sign-up-steps";
 import { BrandLogo } from "@/components/brand-logo";
 import { FRONT_PAGE_ONLY } from "@/lib/auth/preview";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -17,14 +17,14 @@ export default function SignUpPage() {
         </div>
       </header>
       <main className="flex flex-1 flex-col items-center justify-center gap-6 px-5 py-12">
-        <p className="max-w-md text-center text-sm text-muted-foreground">
-          New accounts are approved before access is opened. By creating an account you agree to the{" "}
-          <Link href="/terms" className="underline underline-offset-4 hover:text-primary">terms and conditions</Link> and the{" "}
-          <Link href="/privacy" className="underline underline-offset-4 hover:text-primary">privacy page</Link>. If you are under 18, a parent or guardian must agree first.
-        </p>
         <Suspense fallback={<div className="h-96 w-full max-w-md rounded-2xl bg-muted" />}>
-          {FRONT_PAGE_ONLY ? null : <SignUp />}
+          {FRONT_PAGE_ONLY ? null : <SignUpSteps />}
         </Suspense>
+        <p className="max-w-md text-center text-sm text-muted-foreground">
+          By creating an account you agree to the{" "}
+          <Link href="/terms" className="underline underline-offset-4 hover:text-primary">terms and conditions</Link> and the{" "}
+          <Link href="/privacy" className="underline underline-offset-4 hover:text-primary">privacy page</Link>.
+        </p>
       </main>
     </div>
   );
