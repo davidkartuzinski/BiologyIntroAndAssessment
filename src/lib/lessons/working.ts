@@ -82,7 +82,7 @@ export function blockName(block: { type: string; pattern?: unknown }): string {
 
 const FIELD_NAMES: Record<string, string> = {
   url: "Link", creator: "Made by", lookFor: "What to look for", minutes: "Minutes", storageAndDisposal: "Storing and clearing up", reportPrompt: "What the student writes afterwards",
-  syllabusRefs: "Syllabus sections", estimatedMinutes: "Minutes to complete", objectives: "What students will be able to do", where: "Section or pages", licence: "Licence", termIds: "Words", vocabulary: "Words with a tooltip only", groupId: "Group", terms: "Words", term: "Word", definition: "Meaning", examples: "Example sentences", image: "Picture", explainedBelow: "Explained more fully below", otherMeanings: "Other meanings to show",
+  syllabusRefs: "Syllabus sections", estimatedMinutes: "Minutes to complete", objectives: "What students will be able to do", where: "Section or pages", licence: "Licence", termIds: "Words", vocabulary: "Words with a tooltip only", groupId: "Group", terms: "Words", term: "Word", definition: "Meaning", examples: "Example sentences", image: "Picture", origin: "Where the word comes from", explainedBelow: "Explained more fully below", otherMeanings: "Other meanings to show",
   modelAnswer: "Full answer", keyPoints: "What a correct answer must say", misconceptions: "Wrong answers to expect", simpleExplanation: "For a coach who knows nothing about it", expertExplanation: "For a coach who knows it well", listenFor: "Signs that the student understands",
 };
 

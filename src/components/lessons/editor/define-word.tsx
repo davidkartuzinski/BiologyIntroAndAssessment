@@ -8,7 +8,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Textarea } from "@/components/ui/textarea";
 import { OPEN_WORDNET } from "@/lib/dictionary/credit";
 import { sameText } from "@/lib/glossary/logic";
-import { chosenWord, knownMeanings, lessonMeanings, type FoundMeaning, type KnownWord, type StudiedWord, type Word } from "@/lib/lessons/words";
+import { chosenWord, knownWord, lessonMeanings, type FoundMeaning, type KnownWord, type StudiedWord, type Word } from "@/lib/lessons/words";
 
 /** "before" is "Learn the words first" in this section. "tooltip" is for a word that is only mentioned. */
 export type DefinePlace = "before" | "tooltip";
@@ -31,6 +31,7 @@ export function DefineWordForm({ start, inLesson, glossary, places, onDone, onCa
   const [applies, setApplies] = useState(OWN);
   const [definition, setDefinition] = useState("");
   const [also, setAlso] = useState<number[]>([]);
+  const [origin, setOrigin] = useState<string>();
   const [knownHere, setKnownHere] = useState(false);
   const [place, setPlace] = useState<DefinePlace>("before");
 
@@ -40,14 +41,15 @@ export function DefineWordForm({ start, inLesson, glossary, places, onDone, onCa
     setState({ kind: "searching" });
     const result = await lookUpWordAction(word).catch(() => ({ ok: false, message: "The open dictionary can’t be reached. You can still write a meaning yourself." }) as const);
     const forms = result.ok ? [word, result.word] : [word];
-    const known = forms.map((form) => knownMeanings(form, glossary)).find((meanings) => meanings.length > 0) ?? [];
+    const known = forms.map((form) => knownWord(form, glossary)).find(Boolean);
     const own = lessonMeanings(forms, inLesson);
     const ours = own?.meanings ?? [];
-    setFound([...ours.map((meaning) => ({ ...meaning, source: LESSON })), ...known.filter((meaning) => !ours.some((other) => sameText(other.definition, meaning))).map((meaning) => ({ definition: meaning, examples: [], source: GLOSSARY })), ...(result.ok ? result.meanings.map((meaning) => ({ ...meaning, source: `${OPEN_WORDNET.name}, ${meaning.source}` })) : [])]);
+    setFound([...ours.map((meaning) => ({ ...meaning, source: LESSON })), ...(known?.meanings ?? []).filter((meaning) => !ours.some((other) => sameText(other.definition, meaning.definition))).map((meaning) => ({ ...meaning, source: GLOSSARY })), ...(result.ok ? result.meanings.map((meaning) => ({ ...meaning, source: `${OPEN_WORDNET.name}, ${meaning.source}` })) : [])]);
     if (own) setTerm(own.term);
     setApplies(own ? 0 : OWN);
     setDefinition(ours[0]?.definition ?? "");
     setAlso(ours.slice(1).map((_, index) => index + 1));
+    setOrigin(known?.origin);
     setKnownHere(Boolean(own));
     setState(result.ok ? { kind: "done" } : { kind: "error", message: result.message });
   }, [glossary, inLesson]);
@@ -63,7 +65,7 @@ export function DefineWordForm({ start, inLesson, glossary, places, onDone, onCa
     setDefinition(index === OWN ? "" : found[index].definition);
   };
   const ready = term.trim() !== "" && term.trim().length <= 80 && definition.trim() !== "";
-  const finish = () => onDone(chosenWord(term, { definition, examples: applies === OWN ? [] : found[applies].examples }, place === "before" ? also.map((index) => found[index]) : [], () => crypto.randomUUID()), place);
+  const finish = () => onDone(chosenWord(term, { ...(applies === OWN ? { examples: [] } : found[applies]), definition, origin }, place === "before" ? also.map((index) => found[index]) : [], () => crypto.randomUUID()), place);
 
   return (
     <div className="space-y-7">
@@ -100,7 +102,7 @@ export function DefineWordForm({ start, inLesson, glossary, places, onDone, onCa
                 <span>
                   <span id={`${id}-meaning-${index}`}>{meaning.definition}</span>
                   {meaning.examples.length > 0 ? <span className="block text-sm italic">“{meaning.examples[0]}”</span> : null}
-                  <span className="block text-sm text-muted-foreground">{meaning.source}</span>
+                  <span className="block text-sm text-muted-foreground">{[meaning.source, meaning.note ? "with a note" : "", meaning.image ? "with a picture" : ""].filter(Boolean).join(", ")}</span>
                 </span>
               </label>
               {place === "before" && applies !== index ? (

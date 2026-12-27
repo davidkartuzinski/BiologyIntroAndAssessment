@@ -1750,6 +1750,12 @@
                                     ],
                                     "additionalProperties": false
                                   },
+                                  "origin": {
+                                    "description": "Where the word comes from, such as: From the Greek for spider.",
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 300
+                                  },
                                   "explainedBelow": {
                                     "description": "true = say that the section below explains this word more fully. Only when it does.",
                                     "type": "boolean"

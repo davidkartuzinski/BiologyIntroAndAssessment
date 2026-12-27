@@ -106,6 +106,7 @@ export const learnTheWordsFirstProps = z.strictObject({
         examples: exampleSentences,
         note: text.optional().describe("Anything else worth knowing about the word, such as its plural or a common mix-up."),
         image: imageSchema.optional().describe("A picture of what the word means."),
+        origin: line.optional().describe("Where the word comes from, such as: From the Greek for spider."),
         explainedBelow: z.boolean().optional().describe("true = say that the section below explains this word more fully. Only when it does."),
         otherMeanings: z
           .array(z.strictObject({ id: slug, definition: text, examples: exampleSentences }))

@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { courseContent } from "../src/content/course.ts";
+import { checkWord } from "../src/lib/glossary/check.ts";
 import { validateCourse } from "../src/content/validate.ts";
 import {
   buildMatcher,
+  needsAttention,
   cleanAliases,
   entryFromDefault,
   filterEntries,
@@ -112,7 +114,31 @@ test("glossary: not applied to answer fields, uploads, reviewer views, or export
 test("glossary: every change action checks for an Administrator on the server", () => {
   const source = read("src/app/study/glossary-actions.ts");
   const actions = source.match(/export async function \w+/g) ?? [];
-  assert.equal(actions.length, 3);
-  assert.equal((source.match(/await reviewer\(\)/g) ?? []).length, 3);
+  assert.equal(actions.length, 6);
+  assert.equal((source.match(/await reviewer\(\)/g) ?? []).length, 6);
   assert.match(source, /if \(!viewer\.administrator\) throw/);
+});
+
+test("glossary: a word is checked before it is saved, and what is wrong is said in plain words", () => {
+  const word = { subject: "biology", term: "  Cell ", aliases: "cells, Cells", origin: "", active: true };
+  const good = checkWord({ ...word, meanings: [{ definition: " A unit. ", examples: ["One.", " "], note: "" }, { definition: "" }] });
+  assert.deepEqual(good, { ok: true, word: { ...word, term: "Cell", aliases: ["cells"], meanings: [{ definition: "A unit.", examples: ["One."] }] } });
+  const problem = (meanings: unknown[]) => { const checked = checkWord({ ...word, meanings }); return checked.ok ? "" : checked.message; };
+  assert.match(problem([{ definition: "A" }, { definition: "B", image: { url: "http://x.org/a.png" } }]), /^Meaning 2: the picture needs/);
+  assert.match(problem([{ definition: "A" }, { definition: "a." }]), /Meaning 2 says the same/);
+  assert.match(problem([{ definition: "A" }, { definition: "", note: "x" }]), /Meaning 2: enter a definition/);
+});
+
+test("glossary: the lists of words that need attention", () => {
+  const cell = entries.find((entry) => entry.id === "cell")!;
+  assert.deepEqual(needsAttention(cell, { biology: ["cells"] }), ["review", "example", "picture"]);
+  assert.deepEqual(needsAttention({ ...cell, reviewedAt: "2026-12-27", otherMeanings: [{ definition: "A room.", examples: ["A cell."] }] }, { chemistry: ["cell"] }), ["picture", "lesson"]);
+  // Without the database script nobody can say which lessons teach a word.
+  assert.ok(!needsAttention(cell, null).includes("lesson"));
+});
+
+test("glossary: updating a lesson saves a draft and never publishes", () => {
+  const source = read("src/lib/glossary/lessons.ts");
+  assert.match(source, /submitDraft\("lesson"/);
+  assert.doesNotMatch(source, /publishLesson|lesson_publications/);
 });

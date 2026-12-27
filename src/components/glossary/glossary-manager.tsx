@@ -1,61 +1,78 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
-import { restoreGlossaryDefaultAction, saveGlossaryEntryAction, setGlossaryActiveAction, type GlossaryResult } from "@/app/study/glossary-actions";
-import { GlossaryTerm } from "@/components/glossary/glossary-term";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { restoreGlossaryDefaultAction, setGlossaryActiveAction, type GlossaryResult } from "@/app/study/glossary-actions";
+import { MeaningDetails, WordOrigin } from "@/components/glossary/meaning-details";
+import { WordForm } from "@/components/glossary/word-form";
 import { StatusToast } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { filterEntries, type GlossaryEntry } from "@/lib/glossary/logic";
+import { ATTENTION, filterEntries, meaningsOf, needsAttention, type Attention, type GlossaryEntry } from "@/lib/glossary/logic";
 import { subjectName } from "@/lib/subjects/rules.ts";
 import { subjects } from "@/site/site";
 
 type Entry = GlossaryEntry & { updatedByName: string | null };
-type Form = { id?: string; subject: string; term: string; definition: string; aliases: string; otherMeanings: string[]; active: boolean };
 
-const empty: Form = { subject: subjects[0].id, term: "", definition: "", aliases: "", otherMeanings: [], active: true };
-const toForm = (entry: Entry): Form => ({ id: entry.id, subject: entry.subject, term: entry.term, definition: entry.definition, aliases: entry.aliases.join(", "), otherMeanings: entry.otherMeanings.map((meaning) => meaning.definition), active: entry.active });
+const NEW = "";
+const rowId = (id: string) => `edit-${id}`;
 
-export function GlossaryManager({ entries, editable }: { entries: Entry[]; editable: boolean }) {
+/** taught is null, and filters is false, until script 0022 is run. start is the word to open at once. */
+export function GlossaryManager({ entries, editable, taught, filters, start }: { entries: Entry[]; editable: boolean; taught: Record<string, string[]> | null; filters: boolean; start?: string }) {
   const [query, setQuery] = useState("");
-  const [form, setForm] = useState<Form | null>(null);
-  const [original, setOriginal] = useState<Form | null>(null);
+  const [filter, setFilter] = useState<Attention | null>(null);
+  // The word that is being edited: NEW for a new one, null when none is.
+  const [open, setOpen] = useState<string | null>(editable && entries.some((entry) => entry.id === start) ? (start ?? null) : null);
+  const [dirty, setDirty] = useState(false);
   const [result, setResult] = useState<GlossaryResult | null>(null);
   const [confirmRestore, setConfirmRestore] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const dirty = form !== null && JSON.stringify(form) !== JSON.stringify(original);
 
-  // Warn before leaving with unsaved edits.
+  // Warn before leaving with unsaved edits, also through a link on this site.
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    const follow = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (!link || link.getAttribute("href")?.startsWith("#") || link.getAttribute("target") === "_blank" || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (window.confirm("You have unsaved changes. Leave without saving them?")) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
+    document.addEventListener("click", follow, true);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      document.removeEventListener("click", follow, true);
+    };
   }, [dirty]);
 
-  const shown = useMemo(() => filterEntries(entries, query), [entries, query]);
+  useEffect(() => {
+    if (start) document.getElementById(rowId(start))?.scrollIntoView();
+  }, [start]);
 
-  function open(next: Form) {
+  const attention = useMemo(() => new Map(entries.map((entry) => [entry.id, needsAttention(entry, taught)])), [entries, taught]);
+  // The word that is open stays, even when saving it takes it off the list.
+  const shown = useMemo(() => {
+    const found = new Set(filterEntries(entries, query).filter((entry) => !filter || attention.get(entry.id)?.includes(filter)).map((entry) => entry.id));
+    return entries.filter((entry) => found.has(entry.id) || entry.id === open);
+  }, [entries, query, filter, attention, open]);
+
+  function show(next: string | null) {
     if (dirty && !window.confirm("You have unsaved changes. Discard them?")) return;
-    setForm(next);
-    setOriginal(next);
+    const closed = open;
+    setDirty(false);
+    setOpen(next);
     setResult(null);
+    // The keyboard goes back to where the editing began.
+    if (next === null && closed !== null) requestAnimationFrame(() => document.getElementById(closed === NEW ? "glossary-add" : `${rowId(closed)}-button`)?.focus());
   }
-
-  function save() {
-    if (!form) return;
-    startTransition(async () => {
-      const outcome = await saveGlossaryEntryAction(form);
-      setResult(outcome);
-      if (outcome.ok) {
-        const saved = { ...form, id: outcome.id ?? form.id };
-        setForm(saved);
-        setOriginal(saved);
-      }
-    });
-  }
+  const added = useCallback((id: string) => {
+    setDirty(false);
+    setOpen(id);
+    setResult({ ok: true, message: "Added to the glossary." });
+  }, []);
+  const lists = (Object.keys(ATTENTION) as Attention[]).filter((name) => name !== "lesson" || taught);
 
   return (
     <div className="space-y-6">
@@ -70,98 +87,41 @@ export function GlossaryManager({ entries, editable }: { entries: Entry[]; edita
             placeholder="Word, alternative form, or definition"
           />
         </div>
-        {editable ? <Button type="button" onClick={() => open(empty)}>Add a word or phrase</Button> : null}
+        {editable ? <Button id="glossary-add" type="button" onClick={() => show(NEW)}>Add a word or phrase</Button> : null}
       </div>
 
-      {form ? (
-        <section className="space-y-4 rounded-2xl border-2 border-primary/40 bg-card p-6 shadow-2xs" aria-labelledby="glossary-edit-heading">
-          <h2 id="glossary-edit-heading" className="font-heading text-xl font-semibold">{form.id ? `Edit “${original?.term}”` : "Add a word or phrase"}</h2>
-          <form
-            className="space-y-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              save();
-            }}
-          >
-            <div className="space-y-1.5">
-              <label htmlFor="g-term" className="block text-sm font-semibold">Word or phrase</label>
-              <Input id="g-term" required value={form.term} onChange={(event) => setForm({ ...form, term: event.target.value })} />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="g-subject" className="block text-sm font-semibold">Subject</label>
-              <select id="g-subject" value={form.subject} onChange={(event) => setForm({ ...form, subject: event.target.value })} className="min-h-11 rounded-md border border-input bg-surface-elevated px-3 text-foreground">
-                {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
-              </select>
-              <p className="text-sm text-muted-foreground">Only students of this subject find the word.</p>
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="g-definition" className="block text-sm font-semibold">Definition, shown when a lesson doesn’t say which meaning applies</label>
-              <Textarea id="g-definition" required rows={3} value={form.definition} onChange={(event) => setForm({ ...form, definition: event.target.value })} />
-            </div>
-            <fieldset className="space-y-2">
-              <legend className="text-sm font-semibold">Other meanings (optional)</legend>
-              {form.otherMeanings.map((meaning, index) => (
-                <div key={index} className="flex items-start gap-2">
-                  <Textarea aria-label={`Other meaning ${index + 1}`} rows={2} value={meaning} onChange={(event) => setForm({ ...form, otherMeanings: form.otherMeanings.map((other, position) => (position === index ? event.target.value : other)) })} />
-                  <Button type="button" size="sm" variant="outline" aria-label={`Remove other meaning ${index + 1}`} onClick={() => setForm({ ...form, otherMeanings: form.otherMeanings.filter((_, position) => position !== index) })}>Remove</Button>
-                </div>
-              ))}
-              <Button type="button" size="sm" variant="outline" onClick={() => setForm({ ...form, otherMeanings: [...form.otherMeanings, ""] })}>Add a meaning</Button>
-            </fieldset>
-            <div className="space-y-1.5">
-              <label htmlFor="g-aliases" className="block text-sm font-semibold">Alternative forms (optional, separated by commas)</label>
-              <Input id="g-aliases" value={form.aliases} onChange={(event) => setForm({ ...form, aliases: event.target.value })} placeholder="for example: cells" />
-            </div>
-            <label className="inline-flex min-h-11 cursor-pointer items-center gap-3">
-              <input type="checkbox" checked={form.active} onChange={(event) => setForm({ ...form, active: event.target.checked })} className="size-5 accent-primary" />
-              <span>Active (shown to Lauren)</span>
-            </label>
-            <div className="rounded-xl border border-border bg-surface p-4">
-              <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Preview of what Lauren sees</p>
-              <p className="mt-1.5">
-                …a sentence using{" "}
-                {form.term.trim() && form.definition.trim() ? (
-                  <GlossaryTerm text={form.term.trim()} term={form.term.trim()} definition={form.definition.trim()} />
-                ) : (
-                  <em>(enter a word and definition)</em>
-                )}{" "}
-                in context…
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" disabled={pending || !dirty}>{pending ? "Saving…" : "Save"}</Button>
-              <Button type="button" variant="outline" onClick={() => { if (!dirty || window.confirm("Discard your changes?")) { setForm(null); setOriginal(null); } }}>
-                Cancel
-              </Button>
-              {dirty ? <span className="text-sm text-muted-foreground">Unsaved changes</span> : null}
-            </div>
-            {result ? (
-              <StatusToast tone={result.ok ? "success" : "error"} role={result.ok ? "status" : "alert"}>
-                {result.message}
-              </StatusToast>
-            ) : null}
-          </form>
-        </section>
-      ) : result ? (
-        <StatusToast tone={result.ok ? "success" : "error"} role={result.ok ? "status" : "alert"}>
-          {result.message}
-        </StatusToast>
+      {filters ? (
+        <div role="group" aria-label="Show words that need attention" className="flex flex-wrap gap-2">
+          {[null, ...lists].map((name) => (
+            <Button key={name ?? "all"} type="button" size="sm" variant={filter === name ? "secondary" : "outline"} aria-pressed={filter === name} onClick={() => setFilter(name)}>
+              {name ? ATTENTION[name] : "All words"} ({name ? entries.filter((entry) => attention.get(entry.id)?.includes(name)).length : entries.length})
+            </Button>
+          ))}
+        </div>
       ) : null}
+
+      {open === NEW ? <div className="rounded-2xl border-2 border-primary/40 bg-card p-6 shadow-2xs"><WordForm onDirty={setDirty} onAdded={added} onClose={() => show(null)} /></div> : null}
+      {result ? <StatusToast tone={result.ok ? "success" : "error"} role={result.ok ? "status" : "alert"}>{result.message}</StatusToast> : null}
 
       <p className="text-sm text-muted-foreground">{shown.length} of {entries.length} entries</p>
       <ul className="divide-y divide-border rounded-2xl border border-border bg-card shadow-2xs">
         {shown.map((entry) => {
           const changed = entry.isDefault && (entry.term !== entry.defaultTerm || entry.definition !== entry.defaultDefinition || entry.aliases.join("|") !== (entry.defaultAliases ?? []).join("|"));
           return (
-            <li key={entry.id} className="space-y-3 px-5 py-4">
+            <li key={entry.id} id={rowId(entry.id)} className={open === entry.id ? "scroll-mt-20 border-l-4 border-l-primary px-5 py-6" : "scroll-mt-20 space-y-3 px-5 py-4"}>
+              {open === entry.id ? <WordForm key={entry.id} entry={entry} onDirty={setDirty} onAdded={added} onClose={() => show(null)} /> : (
+              <>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-heading text-lg font-semibold text-foreground">{entry.term}</span>
                 <Badge variant={changed ? "info" : "secondary"}>{entry.isDefault ? (changed ? "Default, edited" : "Default") : "Added by reviewer"}</Badge>
                 {entry.subject === subjects[0].id ? null : <Badge variant="outline">{subjectName(entry.subject)}</Badge>}
-                {!entry.active ? <Badge variant="warning">Inactive — hidden from Lauren</Badge> : null}
+                {!entry.active ? <Badge variant="warning">Inactive, hidden from students</Badge> : null}
+                {filters && !entry.reviewedAt ? <Badge variant="outline">Not reviewed yet</Badge> : null}
               </div>
-              <p className="max-w-[66ch]">{entry.definition}</p>
-              {entry.otherMeanings.length > 0 ? <ul className="max-w-[66ch] list-disc pl-6">{entry.otherMeanings.map((meaning, index) => <li key={index}>{meaning.definition}</li>)}</ul> : null}
+              <ol className={entry.otherMeanings.length > 0 ? "list-decimal space-y-2 pl-6" : ""}>
+                {meaningsOf(entry).map(({ definition, ...details }, index) => <li key={index} className={entry.otherMeanings.length > 0 ? "space-y-1" : "list-none space-y-1"}><p className="max-w-[66ch]">{definition}</p><MeaningDetails {...details} /></li>)}
+              </ol>
+              {entry.origin ? <WordOrigin text={entry.origin} /> : null}
               {entry.aliases.length ? <p className="text-sm text-muted-foreground">Alternative forms: {entry.aliases.join(", ")}</p> : null}
               {entry.updatedAt ? (
                 <p className="text-sm text-muted-foreground">Last changed by {entry.updatedByName ?? "a reviewer"}, {new Date(entry.updatedAt).toLocaleString()}</p>
@@ -169,7 +129,7 @@ export function GlossaryManager({ entries, editable }: { entries: Entry[]; edita
               {changed ? <p className="text-sm text-muted-foreground">Original default: “{entry.defaultDefinition}”</p> : null}
               {editable ? (
                 <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                  <Button type="button" size="sm" variant="outline" onClick={() => open(toForm(entry))}>Edit</Button>
+                  <Button id={`${rowId(entry.id)}-button`} type="button" size="sm" variant="outline" aria-label={`Edit ${entry.term}`} onClick={() => show(entry.id)}>Edit</Button>
                   <Button
                     type="button"
                     size="sm"
@@ -199,6 +159,8 @@ export function GlossaryManager({ entries, editable }: { entries: Entry[]; edita
                   ) : null}
                 </div>
               ) : null}
+              </>
+              )}
             </li>
           );
         })}
