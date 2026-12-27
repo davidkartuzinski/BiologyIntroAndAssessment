@@ -3,7 +3,7 @@
  * A reviewer grades and answers messages. An administrator does that and runs the site.
  */
 export type NavRole = "learner" | "reviewer" | "administrator" | null;
-export type BadgeKey = "unread-feedback" | "pending-review" | "unread-messages" | "new-placement-results" | "new-placement-answers" | "new-sign-ups";
+export type BadgeKey = "unread-feedback" | "pending-review" | "unread-messages" | "new-placement-results" | "new-placement-answers" | "new-sign-ups" | "subject-requests";
 
 export type NavLink = { kind: "link"; id: string; label: string; href: string; badge?: BadgeKey };
 export type NavLabel = { kind: "label"; id: string; label: string };
@@ -52,7 +52,7 @@ const ADMINISTRATOR: NavNode[] = [
   { kind: "link", id: "coach-messages", label: "Messages", href: "/study/review/replies", badge: "unread-messages" },
   { kind: "link", id: "live-coaches", label: "Live Coaches", href: "/study/review/coaches" },
   { kind: "link", id: "sign-ups", label: "Sign-ups", href: "/study/admin/sign-ups", badge: "new-sign-ups" },
-  { kind: "link", id: "people", label: "People", href: "/study/admin/people" },
+  { kind: "link", id: "people", label: "People", href: "/study/admin/people", badge: "subject-requests" },
   { kind: "label", id: "subjects", label: "Subjects" },
   {
     kind: "group",
@@ -92,10 +92,11 @@ export function buildNav(role: NavRole, hiddenIds: string[] = []): NavNode[] {
   return prune(ADMINISTRATOR, new Set(role === "administrator" ? hiddenIds : [...hiddenIds, ...ADMINISTRATOR_ONLY]));
 }
 
-/** Removes hidden links, then groups left with no links. */
+/** Removes hidden links and groups, then groups left with no links. */
 function prune(nodes: NavNode[], hidden: Set<string>): NavNode[] {
   return nodes.flatMap((node): NavNode[] => {
-    if (node.kind !== "group") return hidden.has(node.id) ? [] : [node];
+    if (hidden.has(node.id)) return [];
+    if (node.kind !== "group") return [node];
     const children = prune(node.children, hidden);
     return children.length ? [{ ...node, children }] : [];
   });

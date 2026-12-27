@@ -18,9 +18,9 @@ export default async function ProgressPage() {
   const viewer = await getViewer();
   const unit = getCourse().units[0];
   const progress = await learnerProgress(viewer, unit);
-  const { linker } = await glossaryForPage();
+  const { linker } = await glossaryForPage(viewer);
   const lessonAnswers = progress.ok ? progress.lessonAnswers : [];
-  const [sources, published] = lessonAnswers.length > 0 ? await Promise.all([sentFrom(lessonAnswers).catch(() => new Map<string, SentFrom>()), listPublished().catch(() => [])]) : [new Map<string, SentFrom>(), []];
+  const [sources, published] = lessonAnswers.length > 0 ? await Promise.all([sentFrom(lessonAnswers).catch(() => new Map<string, SentFrom>()), listPublished(viewer).catch(() => [])]) : [new Map<string, SentFrom>(), []];
   return (
     <PageShell
       title="Progress"

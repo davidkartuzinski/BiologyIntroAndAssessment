@@ -7,7 +7,7 @@ import { PageShell } from "@/components/page-shell";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { requireAdministrator } from "@/lib/auth/viewer";
-import { listPublished } from "@/lib/lessons/published";
+import { listAllPublished } from "@/lib/lessons/published";
 import { LessonStoreError, listApiKeys, listDrafts } from "@/lib/lessons/store";
 import { listWorking } from "@/lib/lessons/working-store";
 import { subjects } from "@/site/site";
@@ -20,7 +20,7 @@ export default async function LessonDraftsPage() {
   });
   const note = typeof loaded === "string" ? loaded : null;
   const [drafts, keys] = typeof loaded === "string" ? [[], []] : loaded;
-  const shown = new Map((await listPublished().catch(() => [])).map((lesson) => [`${lesson.subject}/${lesson.id}`, lesson.version]));
+  const shown = new Map((await listAllPublished().catch(() => [])).map((lesson) => [`${lesson.subject}/${lesson.id}`, lesson.version]));
   // Script 0018 may not have been run yet. The rest of the page works without it.
   const working = note ? note : await listWorking().catch((error) => {
     if (error instanceof LessonStoreError) return error.message;

@@ -42,6 +42,7 @@ const badgeText: Record<BadgeKey, (n: number) => string> = {
   "unread-messages": (n) => `${n} new message${n === 1 ? "" : "s"}`,
   "new-placement-results": (n) => `New results: ${n}`,
   "new-sign-ups": (n) => `${n} sign-up${n === 1 ? "" : "s"} waiting for approval`,
+  "subject-requests": (n) => `${n} student${n === 1 ? "" : "s"} asked for another subject`,
   "new-placement-answers": (n) => `${n} new placement answer${n === 1 ? "" : "s"}`,
 };
 

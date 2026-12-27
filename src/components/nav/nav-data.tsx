@@ -1,6 +1,7 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { StudyNav } from "@/components/nav/study-nav";
 import { listPublished } from "@/lib/lessons/published";
+import { canStudy, listAccess } from "@/lib/subjects/store";
 import { subjects } from "@/site/site";
 import { waitingCount } from "@/lib/auth/approvals";
 import { parseAdministrator, parseRole } from "@/lib/auth/roles";
@@ -50,14 +51,18 @@ export async function NavData() {
     userId && configured && role === "learner" ? await learnerVisibleChapters({ userId, role }, userId).then((chapters) => chapters.size > 0).catch(() => false) : false;
   // People who signed up and are waiting for the Administrator.
   const signUps = administrator ? await waitingCount().catch(() => 0) : 0;
-  // A subject's Lessons link appears with its first published lesson.
-  const published = role && configured ? await listPublished().catch(() => []) : [];
+  // Students who asked for another subject.
+  const asking = administrator && configured ? [...((await listAccess())?.values() ?? [])].filter((access) => access.asked.length > 0).length : 0;
+  // A subject's Lessons link appears with the first lesson this person can read in it.
+  const published = userId && role && configured ? await listPublished({ userId, role }).catch(() => []) : [];
+  // Everything under Biology, for a student who doesn't have it.
+  const closed = userId && role === "learner" && !(await canStudy({ userId, role }, "biology")) ? ["biology"] : [];
   const withoutLessons = subjects.filter((subject) => !published.some((lesson) => lesson.subject === subject.id)).map((subject) => `lessons-${subject.id}`);
   return (
     <StudyNav
       role={administrator ? "administrator" : role}
-      counts={{ "pending-review": pending, "unread-feedback": unread, "unread-messages": messages, "new-placement-results": placementResults, "new-placement-answers": placementAnswers, "new-sign-ups": signUps }}
-      hiddenIds={[...withoutLessons, ...(role === "learner" && !placementOpen ? ["placement-test"] : [])]}
+      counts={{ "pending-review": pending, "unread-feedback": unread, "unread-messages": messages, "new-placement-results": placementResults, "new-placement-answers": placementAnswers, "new-sign-ups": signUps, "subject-requests": asking }}
+      hiddenIds={[...closed, ...withoutLessons, ...(role === "learner" && !placementOpen ? ["placement-test"] : [])]}
     />
   );
 }

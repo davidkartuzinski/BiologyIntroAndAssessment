@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { getViewer } from "@/lib/auth/viewer";
 import { GlossaryError, restoreDefault, saveEntry, setEntryActive } from "@/lib/glossary/store";
+import { subjects } from "@/site/site";
 
 export type GlossaryResult = { ok: true; message: string; id?: string } | { ok: false; message: string };
 
@@ -18,18 +19,21 @@ function failure(error: unknown): GlossaryResult {
   return { ok: false, message: "The change could not be saved. Please try again." };
 }
 
-export async function saveGlossaryEntryAction(input: { id?: string; term: string; definition: string; aliases: string; active: boolean }): Promise<GlossaryResult> {
+export async function saveGlossaryEntryAction(input: { id?: string; subject: string; term: string; definition: string; aliases: string; active: boolean }): Promise<GlossaryResult> {
   try {
     const viewer = await reviewer();
+    const subject = String(input.subject);
+    if (!subjects.some((known) => known.id === subject)) throw new GlossaryError("Choose a subject.");
     const id = await saveEntry(viewer.userId, {
       id: input.id ? String(input.id) : undefined,
+      subject,
       term: String(input.term ?? ""),
       definition: String(input.definition ?? ""),
       aliases: String(input.aliases ?? "").split(","),
       active: Boolean(input.active),
     });
     refresh();
-    return { ok: true, message: "Saved. Lauren will see this on her next page load.", id };
+    return { ok: true, message: "Saved. Students of this subject see it on the next page they open.", id };
   } catch (error) {
     return failure(error);
   }

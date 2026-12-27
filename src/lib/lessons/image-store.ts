@@ -25,6 +25,14 @@ export async function storeLessonImage(bytes: Uint8Array, type: ImageType): Prom
   return id;
 }
 
+/** Whether a student may see this picture: it is in a lesson they can read. */
+export async function studentMayReadImage(userId: string, id: string): Promise<boolean> {
+  if (!isSupabaseConfigured()) return false;
+  const { data, error } = await createServiceClient().rpc("lesson_image_open", { p_site: site.id, p_user: userId, p_image: id });
+  if (error) console.error(`[lesson images] subject check failed: ${error.message}`);
+  return !error && data === true;
+}
+
 export async function readLessonImage(id: string): Promise<Blob | null> {
   const { data, error } = await bucket().download(`${site.id}/${id}`);
   return error ? null : data;

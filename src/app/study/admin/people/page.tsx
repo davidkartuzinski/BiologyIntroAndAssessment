@@ -4,10 +4,13 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { listPeople } from "@/lib/auth/approvals";
 import { requireAdministrator } from "@/lib/auth/viewer";
+import { NO_SUBJECTS } from "@/lib/subjects/rules.ts";
+import { listAccess } from "@/lib/subjects/store";
 import { RoleForm } from "./role-form";
+import { SubjectsForm } from "./subjects-form";
 
 const ROLES = [
-  { name: "Student", can: "Opens lessons, answers questions and sends messages." },
+  { name: "Student", can: "Opens lessons in their own subjects, answers questions and sends messages." },
   { name: "Reviewer", can: "Grades and answers messages for the students linked to them. Cannot open Sign-ups, People, Lesson Drafts or Export, and cannot change the dictionary." },
   { name: "Administrator", can: "Does everything a reviewer does, and runs the site: accounts, roles, lesson drafts, the dictionary and exports." },
   { name: "No access", can: "Sees only a page saying the account was not approved. Their work is kept, and you can approve them again from Sign-ups." },
@@ -15,14 +18,16 @@ const ROLES = [
 
 export default async function PeoplePage() {
   const viewer = await requireAdministrator();
+  const access = await listAccess();
   const loaded = await listPeople().catch((error: unknown) => {
     console.error("[people] list failed", error);
     return null;
   });
   return (
-    <PageShell title="People" intro="Everyone who can open the site, and what each person can do. A new role works from the next page they open.">
+    <PageShell title="People" intro="Everyone who can open the site, what each person can do, and which subjects each student has. A change works from the next page they open.">
       {!loaded ? <Alert tone="error" role="alert">The list could not be loaded. Nothing was changed. Reload the page to try again.</Alert> : null}
       {loaded && !loaded.complete ? <Alert tone="warning">There are too many accounts to show here. Only the newest are listed.</Alert> : null}
+      {loaded && !access ? <Alert tone="warning">The subjects could not be loaded. If this keeps happening, check that database script 0020 has been run.</Alert> : null}
       {loaded ? (
         <ul className="border-t-2 border-foreground">
           {loaded.people.map((person) => (
@@ -39,6 +44,7 @@ export default async function PeoplePage() {
               ) : (
                 <RoleForm key={person.role} userId={person.userId} name={person.name} role={person.role} />
               )}
+              {person.role === "student" && access ? <SubjectsForm userId={person.userId} name={person.name} access={access.get(person.userId) ?? NO_SUBJECTS} /> : null}
             </li>
           ))}
         </ul>

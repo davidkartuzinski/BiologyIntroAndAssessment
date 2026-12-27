@@ -14,7 +14,7 @@ import { ReplyThread } from "@/components/replies/reply-thread";
 import { NewLabel } from "@/components/new-label";
 import { learnerProgress, type LearnerProgress } from "@/lib/attempts/learner-progress";
 import { answerFormStart } from "@/lib/attempts/logic";
-import { getViewer } from "@/lib/auth/viewer";
+import { requireSubject } from "@/lib/subjects/store";
 import {
   StoreError,
   getDrafts,
@@ -33,12 +33,12 @@ import { loadThreadsQuietly, type LearnerThreads } from "@/lib/replies/store";
 
 /** Learner view of the assessment. Uses learner content only; tutor guidance is never loaded here. */
 export default async function AssessmentPage({ params }: PageProps<"/study/units/[unitId]/assessment">) {
-  const viewer = await getViewer();
+  const viewer = await requireSubject("biology");
   const { unitId } = await params;
   const unit = getUnit(unitId);
   if (!unit) notFound();
   const { assessment } = unit;
-  const { linker } = await glossaryForPage();
+  const { linker } = await glossaryForPage(viewer);
 
   // Learner work is loaded only for the learner's own verified id.
   let work: { drafts: Map<string, Draft>; attempts: AttemptSummary[]; photos: Attachment[]; progress: LearnerProgress } | null = null;

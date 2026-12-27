@@ -5,6 +5,7 @@ import { getCourse } from "@/lib/content";
 import { createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import {
   cleanAliases,
+  DEFAULT_SUBJECT,
   entryFromDefault,
   planDefaultSeed,
   validateEntry,
@@ -18,6 +19,8 @@ export class GlossaryError extends Error {}
 
 type Row = {
   id: string;
+  /** Missing until script 0020 is run. */
+  subject?: string;
   term: string;
   definition: string;
   aliases: string[] | null;
@@ -32,6 +35,7 @@ type Row = {
 
 const toEntry = (row: Row): GlossaryEntry => ({
   id: row.id,
+  subject: row.subject ?? DEFAULT_SUBJECT,
   term: row.term,
   definition: row.definition,
   aliases: row.aliases ?? [],
@@ -121,7 +125,7 @@ function slug(term: string) {
   return `${base}-${crypto.randomUUID().slice(0, 6)}`;
 }
 
-export async function saveEntry(reviewerId: string, draft: EntryDraft & { active: boolean }) {
+export async function saveEntry(reviewerId: string, draft: EntryDraft & { subject: string; active: boolean }) {
   const entries = await writableEntries();
   const clean = { ...draft, term: draft.term.trim().replace(/\s+/g, " "), definition: draft.definition.trim(), aliases: cleanAliases(draft.aliases) };
   const errors = validateEntry(clean, entries);
@@ -132,7 +136,7 @@ export async function saveEntry(reviewerId: string, draft: EntryDraft & { active
     if (!entries.some((entry) => entry.id === clean.id)) throw new GlossaryError("That entry no longer exists.");
     const result = await client
       .from("glossary_entries")
-      .update({ term: clean.term, definition: clean.definition, aliases: clean.aliases, active: clean.active, updated_by: reviewerId, updated_at: now })
+      .update({ subject: clean.subject, term: clean.term, definition: clean.definition, aliases: clean.aliases, active: clean.active, updated_by: reviewerId, updated_at: now })
       .eq("id", clean.id);
     if (result.error) throw new GlossaryError(result.error.code === "23505" ? "That word is already in the glossary." : "The entry could not be saved.");
     return clean.id;
@@ -140,6 +144,7 @@ export async function saveEntry(reviewerId: string, draft: EntryDraft & { active
   const id = slug(clean.term);
   const result = await client.from("glossary_entries").insert({
     id,
+    subject: clean.subject,
     term: clean.term,
     definition: clean.definition,
     aliases: clean.aliases,
@@ -153,11 +158,11 @@ export async function saveEntry(reviewerId: string, draft: EntryDraft & { active
 }
 
 /** Adds the words of a published lesson. Words that are already there keep their meaning. */
-export async function addWords(administratorId: string, words: Word[]): Promise<{ added: string[]; refused: string[] }> {
+export async function addWords(administratorId: string, subject: string, words: Word[]): Promise<{ added: string[]; refused: string[] }> {
   const { add, refused } = planWords(words, await writableEntries());
   if (add.length === 0) return { added: [], refused };
   const now = new Date().toISOString();
-  const rows = add.map(({ term, definition, aliases }) => ({ id: slug(term), term, definition, aliases, active: true, is_default: false, updated_by: administratorId, updated_at: now }));
+  const rows = add.map(({ term, definition, aliases }) => ({ id: slug(term), subject, term, definition, aliases, active: true, is_default: false, updated_by: administratorId, updated_at: now }));
   const { error } = await createServiceClient().from("glossary_entries").insert(rows);
   if (error) {
     console.error(`[glossary] adding lesson words failed: ${error.message}`);

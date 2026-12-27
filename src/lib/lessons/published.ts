@@ -7,17 +7,21 @@ import { lessonQuestionId } from "@/lib/lessons/answers.ts";
 import { lessonFileSchema, type LessonFile } from "@/lib/lessons/format";
 import { sameEntry } from "@/lib/lessons/same-entry.ts";
 import { getDraft, LessonsNotReadyError, LessonStoreError } from "@/lib/lessons/store";
+import { canStudy, openSubjects } from "@/lib/subjects/store";
+import type { Viewer } from "@/lib/auth/viewer";
 import { createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { site, subjects } from "@/site/site";
 
 /**
  * Lessons as students see them, and what they write in them.
  * Student pages read only the published_lessons view, which has no answers or
- * teacher notes in it (migration 0015).
+ * teacher notes in it (migration 0015). A student reads only the lessons of
+ * their own subjects (migration 0020), so every way to read one asks who it is.
  */
 
 export type PublicLesson = Omit<LessonFile, "private">;
 export type PublishedSummary = { subject: string; id: string; version: number; title: string; summary: string };
+type Reader = Pick<Viewer, "userId" | "role">;
 export type SavedEntry = { answers: Record<string, string>; savedAt: string };
 
 function db() {
@@ -31,14 +35,21 @@ function fail(action: string, error: { code?: string; message: string }): never 
   throw new LessonStoreError("The lesson database did not respond as expected. Please try again.");
 }
 
-/** Read once per page view, because the menu and the page both ask. */
-export const listPublished = cache(async (): Promise<PublishedSummary[]> => {
+/** Everything that is published, whoever is asking. Only for an Administrator's pages and for subject names. Read once per page view. */
+export const listAllPublished = cache(async (): Promise<PublishedSummary[]> => {
   const { data, error } = await db().from("published_lessons").select("subject, lesson_id, version, title, summary").eq("site", site.id).order("published_at");
   if (error) fail("list", error);
   return data.map((row) => ({ subject: row.subject, id: row.lesson_id, version: row.version, title: row.title, summary: row.summary ?? "" }));
 });
 
-export async function getPublished(subject: string, id: string): Promise<PublicLesson | null> {
+/** The lessons this person can read. */
+export async function listPublished(reader: Reader): Promise<PublishedSummary[]> {
+  const [all, open] = await Promise.all([listAllPublished(), openSubjects(reader)]);
+  return all.filter((lesson) => open.includes(lesson.subject));
+}
+
+export async function getPublished(reader: Reader, subject: string, id: string): Promise<PublicLesson | null> {
+  if (!(await canStudy(reader, subject))) return null;
   const { data, error } = await db().from("published_lessons").select("content").eq("site", site.id).eq("subject", subject).eq("lesson_id", id).maybeSingle();
   if (error) fail("read", error);
   if (!data) return null;
@@ -62,7 +73,7 @@ export async function publishLesson(administratorId: string, subject: string, id
 
 /** Hides the lesson. Students keep what they wrote, and see it again if the lesson comes back. */
 export async function hideLesson(administratorId: string, subject: string, id: string) {
-  const shown = (await listPublished()).find((lesson) => lesson.subject === subject && lesson.id === id);
+  const shown = (await listAllPublished()).find((lesson) => lesson.subject === subject && lesson.id === id);
   if (shown) await setVisible(administratorId, subject, id, shown.version, false);
 }
 
@@ -97,8 +108,8 @@ export async function getEntries(userId: string, lesson: PublicLesson): Promise<
 type EntryInput = { subject: string; lessonId: string; version: number; blockId: string; answers: unknown };
 
 /** Finds the activity in the lesson students see now, and keeps only what belongs in it. */
-async function readEntry(input: EntryInput) {
-  const lesson = await getPublished(input.subject, input.lessonId);
+async function readEntry(userId: string, input: EntryInput) {
+  const lesson = await getPublished({ userId, role: "learner" }, input.subject, input.lessonId);
   if (!lesson) throw new LessonStoreError("This lesson is closed at the moment, so your work was not saved. Copy it somewhere safe.");
   const block = lesson.sections.flatMap((section) => section.blocks).find((candidate) => candidate.id === input.blockId);
   if (!block || !isEntryBlock(block)) throw new LessonStoreError("This activity is not in the lesson any more. Copy your work somewhere safe.");
@@ -124,7 +135,7 @@ async function storeEntry(userId: string, { lesson, block, answers }: Awaited<Re
 
 /** The caller must already be checked as a student. Only their own row is written. */
 export async function saveEntry(userId: string, input: EntryInput) {
-  return storeEntry(userId, await readEntry(input));
+  return storeEntry(userId, await readEntry(userId, input));
 }
 
 /**
@@ -132,7 +143,7 @@ export async function saveEntry(userId: string, input: EntryInput) {
  * The work is saved first, so it is kept even when sending is refused.
  */
 export async function sendEntry(userId: string, input: EntryInput) {
-  const entry = await readEntry(input);
+  const entry = await readEntry(userId, input);
   await storeEntry(userId, entry);
   const { lesson, block, answers } = entry;
   if (!block.question) throw new LessonStoreError("This activity is not graded.");

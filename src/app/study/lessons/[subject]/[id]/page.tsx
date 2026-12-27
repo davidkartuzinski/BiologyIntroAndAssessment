@@ -20,7 +20,7 @@ export default async function LessonPage({ params }: PageProps<"/study/lessons/[
   const viewer = await getViewer();
   const { subject, id } = await params;
   const loaded = await (async () => {
-    const lesson = await getPublished(subject, id);
+    const lesson = await getPublished(viewer, subject, id);
     if (!lesson) return null;
     if (viewer.role !== "learner") return { lesson };
     const [entries, grading, coaching] = await Promise.all([getEntries(viewer.userId, lesson), getGrading(viewer.userId, lesson), getCoaching(viewer.userId, lesson)]);
@@ -48,7 +48,7 @@ export default async function LessonPage({ params }: PageProps<"/study/lessons/[
     : undefined;
   return (
     <PageShell eyebrow={subjects.find((known) => known.id === subject)?.name} title={lesson.title} intro={lesson.summary} layout="margin">
-      <LessonView lesson={lesson} entries={entries} grading={grading} coachPanels={coachPanels} linker={await linkerForLesson(lesson)} />
+      <LessonView lesson={lesson} entries={entries} grading={grading} coachPanels={coachPanels} linker={await linkerForLesson(viewer, lesson)} />
       <MarkFeedbackSeen reviewIds={unread} />
     </PageShell>
   );

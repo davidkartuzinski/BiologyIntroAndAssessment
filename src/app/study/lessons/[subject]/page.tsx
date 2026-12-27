@@ -6,15 +6,17 @@ import { Alert } from "@/components/ui/alert";
 import { getViewer } from "@/lib/auth/viewer";
 import { getCourse, unitHref } from "@/lib/content";
 import { listPublished } from "@/lib/lessons/published";
+import { requireSubject } from "@/lib/subjects/store";
 import { subjects } from "@/site/site";
 
 /** Every published lesson in one subject. */
 export default async function SubjectLessonsPage({ params }: PageProps<"/study/lessons/[subject]">) {
-  await getViewer();
+  const viewer = await getViewer();
   const { subject: id } = await params;
   const subject = subjects.find((candidate) => candidate.id === id);
   if (!subject) notFound();
-  const lessons = await listPublished().then((all) => all.filter((lesson) => lesson.subject === id)).catch(() => null);
+  await requireSubject(subject.id, viewer);
+  const lessons = await listPublished(viewer).then((all) => all.filter((lesson) => lesson.subject === id)).catch(() => null);
   const unit = getCourse().units[0];
   return (
     <PageShell title={`${subject.name} lessons`}>

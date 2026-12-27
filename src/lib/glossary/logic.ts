@@ -5,6 +5,8 @@
 
 export type GlossaryEntry = {
   id: string;
+  /** Only students of this subject find the word. */
+  subject: string;
   term: string;
   definition: string;
   aliases: string[];
@@ -18,11 +20,15 @@ export type GlossaryEntry = {
   updatedAt: string | null;
 };
 
+/** The built-in words come from the Biology course. */
+export const DEFAULT_SUBJECT = "biology";
+
 export type DefaultTerm = { id: string; term: string; definition: string; aliases: string[] };
 
 export function entryFromDefault(term: DefaultTerm): GlossaryEntry {
   return {
     id: term.id,
+    subject: DEFAULT_SUBJECT,
     term: term.term,
     definition: term.definition,
     aliases: term.aliases,

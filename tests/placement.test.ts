@@ -772,7 +772,7 @@ test("chapter visibility: the Placement Test menu item is hidden until a chapter
   assert.ok(withLink.includes("  Placement Test"));
   const hidden = outline(buildNav("learner", ["placement-test"]));
   assert.ok(!hidden.includes("  Placement Test"));
-  assert.match(read("src/components/nav/nav-data.tsx"), /hiddenIds=\{\[\.\.\.withoutLessons, \.\.\.\(role === "learner" && !placementOpen \? \["placement-test"\] : \[\]\)\]\}/);
+  assert.match(read("src/components/nav/nav-data.tsx"), /hiddenIds=\{\[\.\.\.closed, \.\.\.withoutLessons, \.\.\.\(role === "learner" && !placementOpen \? \["placement-test"\] : \[\]\)\]\}/);
 });
 
 test("chapter visibility: David switches each chapter per learner, with a confirmation", () => {
