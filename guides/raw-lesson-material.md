@@ -2,7 +2,7 @@
 
 How the text of a lesson is made, from an empty page to a lesson saved on the site. It is written for someone who has never done it, or who has been away for a month.
 
-Last updated 27 December 2026, after sections 1 to 9 of Biology, chapter 1.
+Last updated 27 December 2026, after the review of Biology, chapter 1.
 
 ## The short version
 
@@ -12,7 +12,14 @@ Last updated 27 December 2026, after sections 1 to 9 of Biology, chapter 1.
 4. **Claude** checks and corrects it, and turns it into lesson files. Claude also writes the prompt for the next section.
 5. **David** loads the files on the Lesson Drafts page and reads them through.
 
-Repeat until the chapter is finished. The result is complete text with questions and answers. Checked definitions, pictures and videos come in later steps.
+Repeat until every section is written. Then review the whole chapter:
+
+6. **Claude** puts the corrected chapter into one file.
+7. **Gemini** checks that file against the books, in a new chat.
+8. **Claude** checks each of Gemini's findings, corrects the lessons, and sends new versions of the ones that changed.
+9. **David** loads those.
+
+The result is complete, reviewed text with questions and answers. The words, pictures and videos come in later steps.
 
 **One rule prevents most mix-ups:** what goes into the site always comes from Claude. Gemini's text never goes straight into the site.
 
@@ -25,7 +32,8 @@ Repeat until the chapter is finished. The result is complete text with questions
 | Claude | The project "Lauren Studies" on claude.ai. Its main chat is where Gemini's text is pasted. |
 | Lesson files and notes | That project's Library, in the folder `biology`, with one folder for each section |
 | The full prompts for Gemini | The same folder, in `gemini-prompts.md` |
-| Gemini | One Gemini chat for each chapter, with the books attached to it |
+| The whole chapter in one file | The same folder, in `whole-chapter` |
+| Gemini | Two chats for each chapter, both with the books attached: one to write it, and a new one to review it |
 
 ## Words used in this guide
 
@@ -35,6 +43,7 @@ Repeat until the chapter is finished. The result is complete text with questions
 - **Part A and Part B:** Gemini's two halves of a section. Part A is for the student. Part B is for the teacher, with the answers.
 - **Lesson file:** a file ending in `.json` that the site can load. You never need to edit it by hand.
 - **Teaching Pattern:** a ready-made activity from Ellee, such as "Learn the words first" or "Explain it to someone".
+- **Version:** each lesson file has a version number. Loading a file with a higher number replaces the draft on the site. The earlier version is kept.
 - **Draft and published:** a saved lesson is a draft that students can't see. They see it only after you press **Publish**.
 
 ## Who did what
@@ -56,6 +65,7 @@ Repeat until the chapter is finished. The result is complete text with questions
 - Pasted Gemini's answers into the Claude project chat.
 - Noticed that the first version of section 1 was far too thin, and sent it back.
 - Loaded the lesson files on the Lesson Drafts page.
+- Gave the finished chapter to Gemini for the review, and pasted both lists of results into the project chat.
 
 ### What Gemini did
 
@@ -64,6 +74,7 @@ Repeat until the chapter is finished. The result is complete text with questions
   - **Part A:** overview, words to learn, the lesson, "Stop and think" questions, an activity, questions, a summary and "Look back".
   - **Part B:** model answers, ideas for pictures and videos, Teaching Patterns, and a "Please check" list.
 - Named the source pages it used.
+- Reviewed the finished chapter in a new chat, in two rounds: first the content, then the page numbers and question sources.
 
 ### What Claude did
 
@@ -76,12 +87,15 @@ Repeat until the chapter is finished. The result is complete text with questions
 - Put the answers where only the grader sees them, and wrote guidance for the parent or friend who listens to the student (the "Live Coach").
 - Made the lesson files, ran the site's lesson check on them, and opened them in the lesson editor on a test copy of the site.
 - Wrote notes for each section: what was corrected, and which pictures and videos to add.
-- Drew two evolutionary trees for section 8.
+- Drew four pictures: two evolutionary trees, a branching key and two plant stems.
+- Put the finished chapter into one file for the review, with a reference number on every item.
+- Checked each of Gemini's findings before changing anything, and corrected the lessons that needed it.
 
-### What nobody has checked
+### What to know about the checks
 
-- **Page numbers and question sources.** Claude doesn't have the books, so these are as Gemini gave them. Compare them with the books.
-- **Some definitions.** Claude compared key definitions with the official syllabus. Wording that comes only from the textbook still needs checking.
+- **Page numbers and question sources:** Gemini reported on every page and question that the lessons cite, and the mistakes it found are corrected. Claude doesn't have the books, so it couldn't confirm Gemini's report.
+- **Definitions:** Gemini reported that all nine exact syllabus definitions match the syllabus word for word.
+- **Nobody has yet compared the text with the books by hand.** If something matters a lot, open the page yourself.
 
 ## Checklist for a new chapter
 
@@ -109,14 +123,36 @@ Repeat until the chapter is finished. The result is complete text with questions
 - [ ] Download the `.json` files and the notes, `what-changed-and-what-to-add.md`.
 - [ ] Open [Lesson Drafts](https://www.laurenstudies.com/study/review/lessons). Under "Add a lesson or lesson plan", use **Or choose a file**, then press **Save as draft**. Load one file at a time, Part 1 first.
 - [ ] Open each lesson and read it through. Change what you like in the editor.
-- [ ] Compare the page numbers and question sources with the books.
 - [ ] Don't publish yet. Do step 2, the words, first. The reason is under "What comes next".
 
-### When all sections are done
+### When all sections are written
 
-- [ ] Ask Gemini for the chapter review, with Claude's prompt.
-- [ ] Ask Gemini to check the whole chapter, with Claude's prompt, and paste its list into the project chat. Claude compares it with the finished lessons, because Gemini still has its own uncorrected text.
+- [ ] Ask Gemini for the chapter review section, with Claude's prompt. This is a section for the student, and Claude makes lessons from it like the others.
 - [ ] Count the saved lessons on Lesson Drafts and compare the number with the table in this guide.
+
+### Review the whole chapter
+
+Don't add pictures, videos or changes of your own on the site until the review is finished. A corrected file from Claude wouldn't include them. If you have already changed a lesson, tell Claude which one.
+
+**Round 1: the content**
+
+- [ ] Ask Claude for the whole finished chapter in one file.
+- [ ] Open a **new** Gemini chat. Attach the chapter file, the books, the exam papers and the syllabus. The old chat still holds Gemini's own uncorrected text.
+- [ ] Paste the prompt "Check the content" from `gemini-prompts.md`. It asks Gemini to check one section at a time. Reply "next section" until all are done. For chapter 1, Gemini sent one list for the whole chapter instead, and that worked too.
+- [ ] If Gemini offers to make a corrected file, say no. It wouldn't match the lessons on the site.
+- [ ] Paste Gemini's lists into the project chat. Claude checks each point and keeps only the ones that are right.
+
+**Round 2: the page numbers**
+
+- [ ] In the same Gemini chat, paste the prompt "Check the page numbers". If Gemini stops halfway, reply "continue".
+- [ ] Paste the result into the project chat.
+
+**Load the corrections**
+
+- [ ] Wait until Claude has the results of both rounds, so that you load each lesson only once.
+- [ ] Load the files Claude sends on [Lesson Drafts](https://www.laurenstudies.com/study/review/lessons), in the order of their numbers. Lessons that aren't in the list stay as they are.
+- [ ] If the site says that a newer version was added after you started writing, and you want Claude's corrections, choose **Use version 2 instead** (or whichever number it shows). This removes the changes you hadn't saved as a version.
+- [ ] Check that Lesson Drafts shows the new version number beside each lesson you loaded.
 
 ## The prompt for the next section
 
@@ -139,6 +175,9 @@ Claude writes a full version of this each time, with a list of what the section 
   - a question about an example the lesson has just explained
   - a rule stated without its exceptions
   - an activity that contradicts the lesson
+- **Review the corrected text, in a new chat.** Gemini would otherwise check its own old draft.
+- **Check the checker.** Some of Gemini's findings are right and some aren't. It reported four wrong question numbers that were really the numbers in our own lessons. The sources now show both numbers, so that nobody mixes them up.
+- **A review finds what writing misses.** Here it found words used before they were explained, answers to key questions that left out the name, and two missing drawings.
 - **Don't lose finished files.** Claude's posts can get buried between long pasted texts. Every file is also in the Library.
 
 ## Where chapter 1 stands
@@ -147,28 +186,31 @@ As of 27 December 2026. Lesson Drafts shows what is saved now.
 
 | Section | Lessons | Text |
 | --- | --- | --- |
-| 1. What makes something alive? | 2 | Ready |
-| 2. Naming and grouping living things | 2 | Ready |
-| 3. Dichotomous keys | 2 | Ready |
-| 4. Animals, plants and vertebrates | 4 | Ready |
-| 5. Arthropods | 3 | Ready |
-| 6. The five kingdoms | 3 | Ready |
-| 7. Ferns and flowering plants | 3 | Ready |
-| 8. Evolution and DNA evidence | 4 | Ready |
-| 9. Viruses | 3 | Ready |
-| 10. Chapter review | Not known yet | Waiting for Gemini |
+| 1. What makes something alive? | 2 | Reviewed |
+| 2. Naming and grouping living things | 2 | Reviewed |
+| 3. Dichotomous keys | 2 | Reviewed |
+| 4. Animals, plants and vertebrates | 4 | Reviewed |
+| 5. Arthropods | 3 | Reviewed |
+| 6. The five kingdoms | 3 | Reviewed |
+| 7. Ferns and flowering plants | 3 | Reviewed |
+| 8. Evolution and DNA evidence | 4 | Reviewed |
+| 9. Viruses | 3 | Reviewed |
+| 10. Chapter review | 5 | Reviewed |
 
-That is 26 lessons. None had been published on that date.
+That is 31 lessons. None had been published on that date.
+
+- **Saved on the site:** the 26 lessons of sections 1 to 9, all as version 1.
+- **Still to load:** 20 files, which are 15 corrected lessons and the five lessons of section 10. They are in the project's Library, in `biology/chapter-1-load-in-order`. Step 2 may change some of these lessons again, so they can wait until the words are settled.
 
 ## What comes next
 
-**Step 2: define the words**, with the Teaching Pattern "Learn the words first". It gets its own guide.
+**Step 2: define the words**, with the Teaching Pattern "Learn the words first". How this will work is being designed, and it gets its own guide.
 
 Most of the lessons already have this pattern, with Gemini's words in it and some that Claude added. Those definitions are the starting point for step 2, not the final version.
 
 **Do step 2 before you publish.** Publishing a lesson adds its words to the site's dictionary, and a word that is already there keeps its first meaning. A definition you improve later doesn't replace it. You would have to change it by hand under "Edit dictionary".
 
-Still to come after that: pictures, videos and the other Teaching Patterns. The notes for each section already list which pictures and videos to add, and where.
+Still to come: pictures, videos and the other Teaching Patterns. The notes for each section already list which pictures and videos to add, and where.
 
 ## Keep in mind
 
