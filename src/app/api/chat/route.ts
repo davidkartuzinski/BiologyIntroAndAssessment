@@ -1,4 +1,4 @@
-import { auth } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import {
   convertToModelMessages,
   createUIMessageStreamResponse,
@@ -11,6 +11,7 @@ import { AI_FEATURES_ENABLED } from "@/lib/ai/feature";
 import { latestUserText } from "@/lib/ai/messages";
 import { retrieveStudyContext } from "@/lib/ai/retrieval";
 import { buildTutorInstructions, tutorModelId } from "@/lib/ai/tutor";
+import { parseRole } from "@/lib/auth/roles";
 import { persistMessages } from "@/lib/chat/persist";
 
 export const maxDuration = 60;
@@ -39,6 +40,10 @@ export async function POST(request: Request) {
   const { isAuthenticated, userId } = await auth();
   if (!isAuthenticated || !userId) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  // An account that has not been approved (no role) can use nothing.
+  if (!parseRole((await currentUser())?.publicMetadata)) {
+    return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 
   let body: unknown;

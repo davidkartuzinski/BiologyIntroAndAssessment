@@ -36,12 +36,11 @@ test("landing: a signed-in visitor to the home page is redirected; the signed-in
   assert.doesNotMatch(read("src/app/study/page.tsx") + read("src/app/forbidden.tsx"), /href="\/"[^a-z]/);
 });
 
-test("landing: a signed-in account not yet approved (no role) keeps today's behaviour", () => {
+test("landing: a signed-in account not yet approved (no role) goes to the waiting page", () => {
   // No role in Clerk public metadata (or an unknown one) is never treated as reviewer.
   assert.equal(parseRole({}), null);
   assert.equal(parseRole({ role: "admin" }), null);
-  // It lands on /study, where the old "Continue studying" button went; role-only pages still refuse it.
-  assert.equal(homeRedirect(true, null), "/study");
+  assert.equal(homeRedirect(true, null), "/waiting");
   assert.match(read("src/lib/auth/viewer.ts"), /if \(viewer\.role !== role\) forbidden\(\);/);
 });
 

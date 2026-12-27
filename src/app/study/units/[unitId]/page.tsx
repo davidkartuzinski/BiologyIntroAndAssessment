@@ -1,13 +1,13 @@
-import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContentBlocks } from "@/components/content/blocks";
 import { glossaryForPage } from "@/lib/glossary/linker";
 import { PageShell } from "@/components/page-shell";
 import { assessmentHref, getUnit, sectionHref } from "@/lib/content";
+import { getViewer } from "@/lib/auth/viewer";
 
 export default async function UnitPage({ params }: PageProps<"/study/units/[unitId]">) {
-  await auth.protect();
+  await getViewer();
   const { unitId } = await params;
   const unit = getUnit(unitId);
   if (!unit) notFound();

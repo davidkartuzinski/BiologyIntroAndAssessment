@@ -35,8 +35,9 @@ test("nav: reviewer sees the full requested hierarchy", () => {
   ]);
 });
 
-test("nav: learner and no-role users see no coach or administrator groups (unchanged permissions)", () => {
-  for (const role of ["learner", null] as const) {
+test("nav: learners see no coach or administrator groups, and an account not yet approved sees no menu", () => {
+  assert.deepEqual(buildNav(null), []);
+  for (const role of ["learner"] as const) {
     const top = buildNav(role).map((node) => node.label);
     assert.deepEqual(top, ["Student Dashboard", "Glossary", "Settings"]);
     assert.ok(!links(buildNav(role)).includes("/study/review"));

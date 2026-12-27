@@ -163,3 +163,8 @@ Decisions made by the project owner. Check here before asking again.
 - **The "welcome" page** was the signed-in view of the home page ("/": Continue studying + Clerk avatar). It had no consent, role or onboarding logic. It is removed: a signed-in visitor to "/" is redirected by `src/proxy.ts` (learner → `/study`, reviewer → `/study/review`, David's choice; no role yet → `/study`, as before). Signed-out visitors still see the home page.
 - **After sign-in/sign-up** Clerk returns to "/" (ClerkProvider fallback props), so the same rule decides the landing page.
 - **Profile settings:** Clerk's standard `UserButton` (Manage account → Clerk's account page, Sign out) at the top right of the dashboard header, the one place for profile settings. Reviewer-access and AI consent stay on Settings, unchanged.
+
+## Approval before any content (2026-12-27)
+
+- **Rule (owner):** visitors may sign up, but nobody can read any content without an account the Administrator has approved. Approved means the account has a `role` in Clerk public metadata.
+- **One check:** `getViewer` in `src/lib/auth/viewer.ts`. An account with no role is sent to `/waiting` before any content loads. `tests/approval.test.ts` fails if a page under `/study` does not start with `getViewer` or `requireRole`.

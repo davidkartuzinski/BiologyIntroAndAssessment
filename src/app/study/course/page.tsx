@@ -1,12 +1,12 @@
-import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { Citations } from "@/components/content/citations";
 import { PageShell } from "@/components/page-shell";
 import { Badge } from "@/components/ui/badge";
 import { getCourse, unitHref } from "@/lib/content";
+import { getViewer } from "@/lib/auth/viewer";
 
 export default async function CourseMapPage() {
-  await auth.protect();
+  await getViewer();
   const course = getCourse();
   const unit = course.units[0];
 

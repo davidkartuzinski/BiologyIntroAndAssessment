@@ -3,11 +3,13 @@ import type { Role } from "./roles.ts";
 /**
  * Where each person lands. Pure, so the rules are unit-tested.
  * A learner goes to the Student Dashboard, a reviewer to the Review Queue
- * (the Coach Dashboard's working page). An account with no role yet (signed up,
- * not yet approved in Clerk) goes to /study, exactly where the home page's
- * old "Continue studying" button took it; pages there still check the role.
+ * (the Coach Dashboard's working page). An account with no role yet has signed
+ * up but is not approved: it goes to the waiting page and can open nothing else.
  */
+export const WAITING_PATH = "/waiting";
+
 export function dashboardFor(role: Role | null): string {
+  if (role === null) return WAITING_PATH;
   return role === "reviewer" ? "/study/review" : "/study";
 }
 
