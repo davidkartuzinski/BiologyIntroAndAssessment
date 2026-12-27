@@ -1,6 +1,6 @@
 "use client";
 
-/** Patterns for copying, rehearsing, observing and learning words. */
+/** Patterns for copying, rehearsing, and observing. */
 import { Check, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { AnswerField, CreditedImage, PatternFrame, usePatternAnswers, type PatternHooks } from "@/components/teaching-patterns/frame";
@@ -84,25 +84,6 @@ export function TalkingHeads({ scenario, learnerRole, turns, onResponse, initial
         <Button variant="outline" onClick={() => { setAnswer("rehearsals", String(rehearsals + 1)); setShown([]); }}>I finished a run</Button>
         <p role="status" className="text-sm text-muted-foreground">{rehearsals > 0 ? `${rehearsals} ${rehearsals === 1 ? "run" : "runs"} done` : ""}</p>
       </div>
-    </PatternFrame>
-  );
-}
-
-export function LearnTheWordsFirst({ terms, instruction, onResponse, initial }: PatternProps<"learn-the-words-first"> & PatternHooks) {
-  const { answers, setAnswer } = usePatternAnswers({ onResponse, initial });
-  return (
-    <PatternFrame name="Learn the words first" title="Words for this lesson" instruction={instruction ?? "Read each meaning, then use the word in a sentence of your own."} practice={!onResponse}>
-      <dl className="space-y-6">
-        {terms.map((term) => (
-          <div key={term.id} className="space-y-2">
-            <dt className="text-lg font-semibold text-foreground">{term.term}</dt>
-            <dd className="space-y-3">
-              <p className="max-w-[66ch]">{term.definition}</p>
-              <AnswerField label={`Your sentence with “${term.term}”`} value={answers[term.id]} onChange={(value) => setAnswer(term.id, value)} />
-            </dd>
-          </div>
-        ))}
-      </dl>
     </PatternFrame>
   );
 }

@@ -10,6 +10,7 @@ import { Heading, Info, List, ListOrdered, Pilcrow, Quote, SquareSplitVertical, 
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { finishLessonAction, saveWorkingAction, type SaveResult } from "@/app/study/lesson-editor-actions";
 import { CardContext, editorSchema } from "@/components/lessons/editor/card";
+import { DefineWordSheet, type DefinePlace } from "@/components/lessons/editor/define-word";
 import { DiscardButton } from "@/components/lessons/editor/working-copy-forms";
 import { InsertButtons, SlashMenu } from "@/components/lessons/editor/insert-menu";
 import { SchemaForm, TableForm, VideoForm, WordsForm, type Choices } from "@/components/lessons/editor/schema-form";
@@ -23,7 +24,7 @@ import type { LessonEditor as Editor } from "@/lib/lessons/editor-schema";
 import { blockSchema, emptyBlock, lessonSchema } from "@/lib/lessons/form-schema";
 import { blockName, type Problem, type WorkingBlock, type WorkingLesson } from "@/lib/lessons/working";
 import { canGrade, coachingSchema, COACHING_FIELDS, hasCoach, markingSchema, MARKING_FIELDS, mustGrade, newQuestion, questionOf, readParts, separateCopies, withParts, type TeacherParts } from "@/lib/lessons/teacher-parts";
-import { addTerm, fillMeanings, wordsPlace, type Word } from "@/lib/lessons/words";
+import { addTerm, addTooltip, wordsNear, wordsPlace, type KnownWord, type StudiedWord, type Word } from "@/lib/lessons/words";
 import type { OpenLesson } from "@/lib/lessons/working-store";
 
 const WAIT = 1500;
@@ -50,12 +51,12 @@ const TURN_INTO = [
   { type: "quote", name: "Quote", icon: Quote },
   { type: "note", name: "Note", icon: Info },
 ];
-/** Puts the selected word into the section's "Learn the words first". */
-function AddWordButton() {
+/** Defines the selected word, before the section or as a tooltip. */
+function DefineWordButton() {
   const editor = useBlockNoteEditor();
-  const { addWord } = useContext(CardContext);
+  const { defineWord } = useContext(CardContext);
   const Components = useComponentsContext()!;
-  return <Components.FormattingToolbar.Button label="Add to the words to learn" mainTooltip="Add to the words to learn" icon={<WholeWord size={18} />} onClick={() => addWord(editor.getSelectedText())} />;
+  return <Components.FormattingToolbar.Button label="Define this word" mainTooltip="Define this word" icon={<WholeWord size={18} />} onClick={() => defineWord(editor.getSelectedText())}>Define</Components.FormattingToolbar.Button>;
 }
 
 const TextToolbar = () => (
@@ -64,7 +65,7 @@ const TextToolbar = () => (
     <BasicTextStyleButton basicTextStyle="bold" />
     <BasicTextStyleButton basicTextStyle="italic" />
     <CreateLinkButton />
-    <AddWordButton />
+    <DefineWordButton />
   </FormattingToolbar>
 );
 
@@ -173,11 +174,13 @@ function handlePaste(editor: Editor, event: ClipboardEvent, tell: (message: stri
   return true;
 }
 
-type CardSheetProps = { block: WorkingBlock; choices: Choices; dictionary: Word[]; lessonId: string; parts: TeacherParts; onDone: (block: WorkingBlock, parts: TeacherParts) => void; onCancel: () => void };
+type CardSheetProps = { block: WorkingBlock; choices: Choices; glossary: KnownWord[]; lessonId: string; parts: TeacherParts; onDone: (block: WorkingBlock, parts: TeacherParts) => void; onCancel: () => void };
 
-function CardSheet({ block, choices, dictionary, lessonId, parts: kept, onDone, onCancel }: CardSheetProps) {
+function CardSheet({ block, choices, glossary, lessonId, parts: kept, onDone, onCancel }: CardSheetProps) {
   const [draft, setDraft] = useState<Record<string, unknown>>(block);
   const [parts, setParts] = useState(kept);
+  // While a word is being chosen, "Done" would leave that choice out.
+  const [choosing, setChoosing] = useState(false);
   // Ticking the box again brings the same question back.
   const [question] = useState(() => questionOf(block) ?? newQuestion(lessonId));
   const graded = questionOf(draft) !== null;
@@ -201,7 +204,7 @@ function CardSheet({ block, choices, dictionary, lessonId, parts: kept, onDone, 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
           {block.type === "table" ? <TableForm value={value} onChange={change} />
             : block.type === "video" ? <VideoForm schema={schema} value={value} onChange={change} />
-            : block.pattern === "learn-the-words-first" ? <WordsForm schema={schema} value={value} onChange={change} dictionary={dictionary} />
+            : block.pattern === "learn-the-words-first" ? <WordsForm schema={schema} value={value} onChange={change} glossary={glossary} onChoosing={setChoosing} />
             : <SchemaForm schema={schema} value={value} onChange={change} choices={choices} />}
           {canGrade(block) || hasCoach(block) ? (
             <div className="mt-8 space-y-6 border-t-2 border-foreground pt-6">
@@ -228,18 +231,20 @@ function CardSheet({ block, choices, dictionary, lessonId, parts: kept, onDone, 
             </div>
           ) : null}
         </div>
-        <SheetFooter className="flex-row border-t border-border">
-          <Button onClick={() => onDone(draft as WorkingBlock, parts)}>Done</Button>
-          <Button variant="outline" onClick={onCancel}>Cancel</Button>
-        </SheetFooter>
+        {choosing ? null : (
+          <SheetFooter className="flex-row border-t border-border">
+            <Button onClick={() => onDone(draft as WorkingBlock, parts)}>Done</Button>
+            <Button variant="outline" onClick={onCancel}>Cancel</Button>
+          </SheetFooter>
+        )}
       </SheetContent>
     </Sheet>
   );
 }
 
-const DETAIL_FIELDS = ["summary", "objectives", "estimatedMinutes", "syllabusRefs", "sources"];
+const DETAIL_FIELDS = ["summary", "objectives", "estimatedMinutes", "syllabusRefs", "vocabulary", "sources"];
 
-export default function LessonEditor({ open, dictionary }: { open: OpenLesson; dictionary: Word[] }) {
+export default function LessonEditor({ open, glossary }: { open: OpenLesson; glossary: KnownWord[] }) {
   const { sections, textFormat, ...rest } = open.lesson;
   const [details, setDetails] = useState<Details>(rest);
   const titleId = useId();
@@ -248,7 +253,8 @@ export default function LessonEditor({ open, dictionary }: { open: OpenLesson; d
   const [notice, setNotice] = useState("");
   const [problems, setProblems] = useState<{ message: string; list: Problem[] } | null>(null);
   const [finishing, setFinishing] = useState(false);
-  const [editing, setEditing] = useState<{ id: string; isNew: boolean; draft?: WorkingBlock } | null>(null);
+  const [editing, setEditing] = useState<{ id: string; isNew: boolean } | null>(null);
+  const [defining, setDefining] = useState<{ term: string; from: string; inLesson: Word[] } | null>(null);
   const theme = useSyncExternalStore(watchTheme, () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light"), () => "light" as const);
 
   const editor: Editor = useCreateBlockNote({
@@ -270,22 +276,37 @@ export default function LessonEditor({ open, dictionary }: { open: OpenLesson; d
   };
 
   const words = useMemo(() => details.vocabulary.map((word) => ({ id: String(word.id), term: String(word.term), definition: String(word.definition) })), [details.vocabulary]);
-  const addWord = useCallback((selected: string) => {
+  const defineWord = useCallback((selected: string) => {
     const term = selected.trim().replace(/\s+/g, " ");
-    if (!term || term.length > 80) return setNotice("Select one word or a short phrase to add it to the words to learn.");
-    const place = wordsPlace(editor.document as never, editor.getTextCursorPosition().block.id);
-    let id: string;
-    if ("card" in place) id = place.card;
-    else {
-      const fresh = { type: "card" as const, props: { data: JSON.stringify(emptyBlock("teaching-pattern", "learn-the-words-first")) } };
-      id = "after" in place ? editor.insertBlocks([fresh], place.after, "after")[0].id : editor.insertBlocks([fresh], place.before, "before")[0].id;
+    if (!term || term.length > 80) return setNotice("Select one word or a short phrase to define it.");
+    setNotice("");
+    const from = editor.getTextCursorPosition().block.id;
+    setDefining({ term, from, inLesson: wordsNear(read() as never, from) });
+  }, [editor, read]);
+  /** Puts the word where the writer chose. The rest of a studied word, such as its picture, is added in its form. */
+  function addDefinition(word: StudiedWord, place: DefinePlace, from: string) {
+    if (place === "tooltip") {
+      changeDetails({ vocabulary: addTooltip(details.vocabulary, word) });
+      setNotice(`“${word.term}” now has a tooltip in this lesson. You can change it under “About this lesson”.`);
+      return setDefining(null);
     }
-    const found = editor.getBlock(id);
-    if (found?.type !== "card") return;
-    const added = addTerm(cardData({ id, props: { data: found.props.data } }), term, crypto.randomUUID());
-    if (!added) return setNotice("This section already has 12 words to learn. Remove one first.");
-    setEditing({ id, isNew: !("card" in place), draft: { ...added, id, props: fillMeanings(added.props as Record<string, unknown>, dictionary) } });
-  }, [editor, dictionary]);
+    const spot = wordsPlace(editor.document as never, from);
+    const card = "card" in spot ? editor.getBlock(spot.card) : undefined;
+    const empty = emptyBlock("teaching-pattern", "learn-the-words-first");
+    const added = addTerm(card?.type === "card" ? cardData({ id: card.id, props: { data: card.props.data } }) : { ...empty, type: "teaching-pattern" }, word);
+    if (!added) {
+      setNotice("This section already has 12 words to learn. Remove one first.");
+      return setDefining(null);
+    }
+    const { id: _id, ...data } = added;
+    void _id;
+    const props = { data: JSON.stringify(data) };
+    if (card) editor.updateBlock(card.id, { type: "card", props });
+    else if ("after" in spot) editor.insertBlocks([{ type: "card", props }], spot.after, "after");
+    else if ("before" in spot) editor.insertBlocks([{ type: "card", props }], spot.before, "before");
+    setNotice(`“${word.term}” is in “Learn the words first” for this section. Press Edit there to add a picture, a note or more examples.`);
+    setDefining(null);
+  }
   const openCard = useCallback((id: string) => {
     // A copy must have its own question before its answer is changed.
     const working = read();
@@ -302,7 +323,7 @@ export default function LessonEditor({ open, dictionary }: { open: OpenLesson; d
     }
     setEditing({ id, isNew: false });
   }, [editor, read, changed]);
-  const tools = useMemo(() => ({ words, addWord, edit: openCard }), [words, addWord, openCard]);
+  const tools = useMemo(() => ({ words, defineWord, edit: openCard }), [words, defineWord, openCard]);
   const openNew = useCallback((id: string) => setEditing({ id, isNew: true }), []);
   const card = editing ? editor.getBlock(editing.id) : undefined;
 
@@ -347,7 +368,7 @@ export default function LessonEditor({ open, dictionary }: { open: OpenLesson; d
           <Input id={titleId} className="font-heading text-2xl" maxLength={300} value={details.title} onChange={(event) => changeDetails({ title: event.target.value })} />
         </div>
         <details ref={detailsPart} className="border-y border-border" open={showDetails} onToggle={(event) => setShowDetails(event.currentTarget.open)}>
-          <summary className="flex min-h-11 cursor-pointer items-center font-semibold">About this lesson: summary, goals and sources</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold">About this lesson: summary, goals, tooltips and sources</summary>
           <div className="pt-2 pb-6 text-sm">
             <SchemaForm schema={lessonSchema()} only={DETAIL_FIELDS} value={details} onChange={(next) => changeDetails(next, true)} />
           </div>
@@ -356,7 +377,7 @@ export default function LessonEditor({ open, dictionary }: { open: OpenLesson; d
         <div className="sticky top-0 z-20 -mx-2 space-y-1 border-b border-border bg-background px-2 py-2">
           <div className="flex flex-wrap items-center gap-3">
             <p role="status" className="mr-auto text-sm text-muted-foreground">{status.kind === "error" ? "" : STATUS_TEXT[status.kind]}</p>
-            <Button disabled={finishing || editing !== null} onClick={() => void finish()}>{finishing ? "Checking…" : "Check and save version"}</Button>
+            <Button disabled={finishing || editing !== null || defining !== null} onClick={() => void finish()}>{finishing ? "Checking…" : "Check and save version"}</Button>
           </div>
           <InsertButtons editor={editor} lessonId={details.id} openNew={openNew} />
           {status.kind === "error" ? (
@@ -400,11 +421,12 @@ export default function LessonEditor({ open, dictionary }: { open: OpenLesson; d
           />
         )}
       </div>
+      {defining ? <DefineWordSheet start={defining.term} inLesson={defining.inLesson} glossary={glossary} onDone={(word, place) => addDefinition(word, place, defining.from)} onCancel={() => setDefining(null)} /> : null}
       {editing && card?.type === "card" ? (
         <CardSheet
           key={editing.id}
-          block={editing.draft ?? cardData({ id: card.id, props: { data: card.props.data } })}
-          dictionary={dictionary}
+          block={cardData({ id: card.id, props: { data: card.props.data } })}
+          glossary={glossary}
           lessonId={details.id}
           parts={readParts(details.private, cardData({ id: card.id, props: { data: card.props.data } }))}
           choices={{ termIds: words.map((word) => ({ value: word.id, label: word.term })) }}

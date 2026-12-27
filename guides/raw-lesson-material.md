@@ -200,15 +200,15 @@ As of 27 December 2026. Lesson Drafts shows what is saved now.
 That is 31 lessons. None had been published on that date.
 
 - **Saved on the site:** the 26 lessons of sections 1 to 9, all as version 1.
-- **Still to load:** 20 files, which are 15 corrected lessons and the five lessons of section 10. They are in the project's Library, in `biology/chapter-1-load-in-order`. Step 2 may change some of these lessons again, so they can wait until the words are settled.
+- **Still to load:** 20 files, which are 15 corrected lessons and the five lessons of section 10. They are in the project's Library, in `biology/chapter-1-load-in-order`. They can be loaded as drafts now: the words are reviewed on the site, so no file has to be loaded again for step 2.
 
 ## What comes next
 
-**Step 2: define the words**, with the Teaching Pattern "Learn the words first". How this will work is being designed, and it gets its own guide.
+**Step 2: define the words**, with the Teaching Pattern "Learn the words first". Open the draft in the editor, press "Edit" on "Learn the words first", and choose a word under "Compare a word with the dictionary". Your own meaning comes first. Keep it, change it, or choose another. This step gets its own guide later.
 
 Most of the lessons already have this pattern, with Gemini's words in it and some that Claude added. Those definitions are the starting point for step 2, not the final version.
 
-**Do step 2 before you publish.** Publishing a lesson adds its words to the site's dictionary, and a word that is already there keeps its first meaning. A definition you improve later doesn't replace it. You would have to change it by hand under "Edit dictionary".
+**Do step 2 before you publish.** Publishing a lesson adds its words to the site's glossary, and Lauren sees them there. A new version of the same lesson replaces the meanings that lesson gave. Meanings from other lessons, or changed by hand under "Edit glossary", stay as they are.
 
 Still to come: pictures, videos and the other Teaching Patterns. The notes for each section already list which pictures and videos to add, and where.
 

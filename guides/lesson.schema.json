@@ -1674,7 +1674,120 @@
                                   "definition": {
                                     "type": "string",
                                     "minLength": 1,
+                                    "maxLength": 2000,
+                                    "description": "The meaning that applies in this section."
+                                  },
+                                  "examples": {
+                                    "description": "Sentences that use the word with this meaning.",
+                                    "maxItems": 5,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 300
+                                    }
+                                  },
+                                  "note": {
+                                    "description": "Anything else worth knowing about the word, such as its plural or a common mix-up.",
+                                    "type": "string",
+                                    "minLength": 1,
                                     "maxLength": 2000
+                                  },
+                                  "image": {
+                                    "description": "A picture of what the word means.",
+                                    "type": "object",
+                                    "properties": {
+                                      "url": {
+                                        "type": "string",
+                                        "maxLength": 1000,
+                                        "format": "uri",
+                                        "description": "Direct https link to an image you have checked exists."
+                                      },
+                                      "alt": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 300,
+                                        "description": "What the image shows, for someone who cannot see it."
+                                      },
+                                      "credit": {
+                                        "type": "object",
+                                        "properties": {
+                                          "title": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 300
+                                          },
+                                          "author": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 300
+                                          },
+                                          "sourceUrl": {
+                                            "type": "string",
+                                            "maxLength": 1000,
+                                            "format": "uri",
+                                            "description": "The page the image comes from."
+                                          },
+                                          "licence": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 300,
+                                            "description": "Such as CC BY 4.0 or Public domain."
+                                          }
+                                        },
+                                        "required": [
+                                          "title",
+                                          "sourceUrl",
+                                          "licence"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "url",
+                                      "alt",
+                                      "credit"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "explainedBelow": {
+                                    "description": "true = say that the section below explains this word more fully. Only when it does.",
+                                    "type": "boolean"
+                                  },
+                                  "otherMeanings": {
+                                    "description": "Other meanings of the same word that are worth knowing. The learner is told that they do not apply here.",
+                                    "maxItems": 8,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "maxLength": 80,
+                                          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                                        },
+                                        "definition": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 2000
+                                        },
+                                        "examples": {
+                                          "description": "Sentences that use the word with this meaning.",
+                                          "maxItems": 5,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 300
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "definition"
+                                      ],
+                                      "additionalProperties": false
+                                    }
                                   }
                                 },
                                 "required": [
@@ -1684,7 +1797,7 @@
                                 ],
                                 "additionalProperties": false
                               },
-                              "description": "Each word gets a box for the learner's own sentence."
+                              "description": "The words this section studies. The learner can write any number of sentences for each meaning. They are never saved or graded."
                             },
                             "instruction": {
                               "type": "string",

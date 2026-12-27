@@ -49,7 +49,7 @@ Every component also accepts `onResponse`, a function called with the learner's 
 | [Compare and contrast](#compare-and-contrast) | Two ideas are easily confused. | Yes |
 | [Sequence it](#sequence-it) | Order matters, such as a method, a life cycle or a calculation. | No |
 | [What is false](#what-is-false) | Many learners arrive with the same misconception. | Yes |
-| [Learn the words first](#learn-the-words-first) | At the start of a lesson with new technical words. | Yes |
+| [Learn the words first](#learn-the-words-first) | Before a section that studies new words. A word that is only mentioned belongs in vocabulary, which gives it a tooltip. | No |
 | [A walk through](#a-walk-through) | A process is long and the learner needs the outline before the detail. | Yes |
 | [Explain it to someone](#explain-it-to-someone) | Checking real understanding after teaching. | Yes |
 | [Perform and report](#perform-and-report) | The goal is a practical skill, not an explanation. | Yes |
@@ -64,7 +64,7 @@ Every component also accepts `onResponse`, a function called with the learner's 
 
 - Pattern ID: `repeat-after-me`
 - Component: `RepeatAfterMe`
-- Can be graded: no, it checks itself in the browser
+- Can be graded: no, it is for practice
 
 The learner copies words, notes or actions exactly, one line at a time. **Use it when:** Something must be exact: a definition, a spelling, a formula or a hand movement.
 
@@ -148,7 +148,7 @@ Example props:
 
 - Pattern ID: `talking-heads`
 - Component: `TalkingHeads`
-- Can be graded: no, it checks itself in the browser
+- Can be graded: no, it is for practice
 
 The learner rehearses a scripted real-life conversation until the replies come naturally. **Use it when:** The learner needs to handle a conversation, such as explaining a result or asking for help.
 
@@ -249,7 +249,7 @@ Example props:
 
 - Pattern ID: `sequence-it`
 - Component: `SequenceIt`
-- Can be graded: no, it checks itself in the browser
+- Can be graded: no, it is for practice
 
 The learner puts steps in order, removes any that do not belong and spots what is missing. **Use it when:** Order matters, such as a method, a life cycle or a calculation.
 
@@ -343,16 +343,31 @@ Example props:
 
 - Pattern ID: `learn-the-words-first`
 - Component: `LearnTheWordsFirst`
-- Can be graded: yes
+- Can be graded: no, it is for practice
 
-The learner meets the key words and uses each in a sentence before the lesson. **Use it when:** At the start of a lesson with new technical words.
+The learner meets the key words, with the meaning that applies, and uses them in sentences of their own. **Use it when:** Before a section that studies new words. A word that is only mentioned belongs in vocabulary, which gives it a tooltip.
 
 Props:
 
-- `terms` (list of objects, 1 to 12; required): Each word gets a box for the learner's own sentence.
+- `terms` (list of objects, 1 to 12; required): The words this section studies. The learner can write any number of sentences for each meaning. They are never saved or graded.
   - `id` (string, up to 80 characters; required)
   - `term` (string, up to 300 characters; required)
-  - `definition` (string, up to 2000 characters; required)
+  - `definition` (string, up to 2000 characters; required): The meaning that applies in this section.
+  - `examples` (list of strings, up to 5; optional): Sentences that use the word with this meaning.
+  - `note` (string, up to 2000 characters; optional): Anything else worth knowing about the word, such as its plural or a common mix-up.
+  - `image` (object; optional): A picture of what the word means.
+    - `url` (string, up to 1000 characters; required): Direct https link to an image you have checked exists.
+    - `alt` (string, up to 300 characters; required): What the image shows, for someone who cannot see it.
+    - `credit` (object; required)
+      - `title` (string, up to 300 characters; required)
+      - `author` (string, up to 300 characters; optional)
+      - `sourceUrl` (string, up to 1000 characters; required): The page the image comes from.
+      - `licence` (string, up to 300 characters; required): Such as CC BY 4.0 or Public domain.
+  - `explainedBelow` (boolean; optional): true = say that the section below explains this word more fully. Only when it does.
+  - `otherMeanings` (list of objects, up to 8; optional): Other meanings of the same word that are worth knowing. The learner is told that they do not apply here.
+    - `id` (string, up to 80 characters; required)
+    - `definition` (string, up to 2000 characters; required)
+    - `examples` (list of strings, up to 5; optional): Sentences that use the word with this meaning.
 - `instruction` (string, up to 2000 characters; optional)
 
 Example props:
@@ -361,14 +376,27 @@ Example props:
 {
   "terms": [
     {
-      "id": "solute",
-      "term": "Solute",
-      "definition": "A substance that dissolves in a liquid."
+      "id": "root",
+      "term": "Root",
+      "definition": "The part of a plant, usually underground, that holds it in place and takes in water.",
+      "examples": [
+        "The roots of the mango tree spread wide under the soil."
+      ],
+      "explainedBelow": true,
+      "otherMeanings": [
+        {
+          "id": "root-origin",
+          "definition": "Where something begins.",
+          "examples": [
+            "Let's get to the root of the problem."
+          ]
+        }
+      ]
     },
     {
-      "id": "solvent",
-      "term": "Solvent",
-      "definition": "The liquid that a solute dissolves in."
+      "id": "root-hair",
+      "term": "Root hair",
+      "definition": "A tiny thread on a root that takes in water from the soil."
     }
   ]
 }
@@ -505,7 +533,7 @@ Example props:
 
 - Pattern ID: `concept-associations`
 - Component: `ConceptAssociations`
-- Can be graded: no, it checks itself in the browser
+- Can be graded: no, it is for practice
 
 The learner sorts items into the groups they belong to. **Use it when:** Teaching categories or classification.
 

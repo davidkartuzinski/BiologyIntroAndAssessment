@@ -88,7 +88,11 @@ const read = (path: string) => readFileSync(path, "utf8");
 test("glossary: triggers are type=button, never links, and do not render HTML", () => {
   const source = read("src/components/glossary/glossary-term.tsx");
   assert.match(source, /type="button"/);
-  assert.doesNotMatch(source, /<a |dangerouslySetInnerHTML|href=/);
+  assert.doesNotMatch(source, /dangerouslySetInnerHTML/);
+  // The word in the text is never a link. The only link is inside the open definition, to the word's other meanings.
+  assert.doesNotMatch(source.split("<Popover.Portal>")[0], /<a |href=/);
+  assert.equal(source.match(/href=/g)?.length, 1);
+  assert.match(source, /href=\{`\/study\/glossary#/);
   assert.match(source, /Popover\.Close/); // explicit dismiss for touch
 });
 

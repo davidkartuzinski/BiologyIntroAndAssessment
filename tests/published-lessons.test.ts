@@ -11,7 +11,8 @@ const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.ur
 const example = (slug: keyof typeof TEACHING_PATTERNS) => teachingPatternBlockSchema.parse({ id: "block", type: "teaching-pattern", pattern: slug, props: TEACHING_PATTERNS[slug].example }) as EntryBlock;
 
 test("entries: every pattern has fields to save, with unique names and labels", () => {
-  for (const slug of PATTERN_SLUGS) {
+  // Sentences for new words are not saved (owner, 2026-12-27).
+  for (const slug of PATTERN_SLUGS.filter((name) => name !== "learn-the-words-first")) {
     const fields = responseFields(example(slug));
     assert.ok(fields.length > 0, slug);
     assert.equal(new Set(fields.map((field) => field.key)).size, fields.length, slug);

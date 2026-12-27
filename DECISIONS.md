@@ -200,6 +200,18 @@ Decisions made by the project owner. Check here before asking again.
 - **Contact address (owner):** never in plain text in the code or on a page. A button puts it together (`ContactAddress`).
 - **Security:** pages cannot be framed by another site, and browser keys have no rights on any table the app uses.
 
+## Words and their meanings (2026-12-27)
+
+- **Owner:** a word that a section studies goes into "Learn the words first", before that section. A word that is only mentioned gets a tooltip, and can be studied later. "Arachnid" in an overview is a tooltip; the section on arachnids studies it.
+- **Owner:** the student sees the meaning that applies, marked as such, and only those other meanings that the teacher ticked or added.
+- **Owner:** the student writes one sentence or many, only to understand the word. They are never graded and never permanently saved. They stay in the student's browser (`src/lib/lessons/sentences.ts`), and the student erases them with "I know these words" when satisfied. Do not send them to the site.
+- **Owner:** the link for looking a word up goes to Merriam-Webster, because it shows where words come from, in a new tab. It is set in `src/site/site.ts`.
+- **Glossary and dictionary:** the glossary is the course's own list, which students read. The dictionary is Open English Wordnet, which the editor searches (`src/lib/dictionary/open-wordnet.ts`, from a pinned data package, CC BY 4.0). It lacks many biology terms and is sometimes wrong, so nothing is ticked beforehand.
+- **Which meaning a tooltip shows:** the one studied in this section or last studied before it, then the lesson's own tooltip word, then the glossary's first meaning. Text inside Teaching Patterns, exercises and questions has no tooltips, because they could give an answer away.
+- **Publishing:** adds the lesson's words and meanings to the glossary of its subject. A word that is there keeps its first meaning and gets the new one beside it. A new version of a lesson replaces only the meanings that lesson gave. A word that was switched off stays off.
+- **Highlighting (owner):** a highlight becomes a Teaching Pattern, or later a question in a final section exam, which is a separate task. "Define" is the first one.
+- **Apply migration 0021 before deploying the code that uses it.**
+
 ## Lesson editor (2026-12-27)
 
 - **Owner:** lessons are written on the site: text first, then pictures and YouTube videos, then words, then Teaching Patterns. The editor is BlockNote. Do not add its `@blocknote/xl-*` packages, which are GPL or paid.
@@ -207,7 +219,7 @@ Decisions made by the project owner. Check here before asking again.
 - **Unfinished lessons:** `lesson_working_copies` (migration 0018), saved as the Administrator types. "Check and save version" runs the full check and adds a normal version. Two windows cannot save over each other.
 - **Uploaded pictures:** private bucket `lesson-images`. The site checks for an approved account on every view. The browser makes a picture smaller before sending it, which also removes where it was taken.
 - **Italics, bold and links:** a lesson with `"textFormat": "markdown"` may use `*italic*`, `**bold**` and `[words](https://address)` in its text (`src/lib/lessons/rich-text.ts`). Lessons without it show those signs as typed, so older ones look the same and keep their hash. Titles, words, questions and Teaching Patterns are still plain.
-- **Words:** publishing a lesson adds its words (its `vocabulary` and each "Learn the words first") to the dictionary, with a simple plural. A word that is already there keeps the dictionary's meaning. Lesson text has the same tooltips as the introduction. Text inside Teaching Patterns, exercises and questions has none yet. The dictionary is shared by all subjects.
+- **Words:** see "Words and their meanings".
 - **Answers and coach guidance:** written beside the activity, kept in the lesson's `private` part. A graded question that is changed gets the next question version when the lesson is saved as a version, so an old answer is never graded as an answer to new wording.
 - **Owner:** patterns done with a real person come first in the list: Talking heads, Explain it to someone, Perform and report.
 - **Apply migration 0018 before deploying the code that uses it.**
@@ -280,7 +292,7 @@ Decisions made by the project owner. Check here before asking again.
 - **What a student keeps:** their own sent answers and feedback stay on Progress when a subject is taken away. What they typed in a lesson comes back with the subject.
 - **Checked twice:** by the pages, and by the database for answers, coaches, pictures and emails (migration 0020).
 - **Before script 0020 is run** everyone sees what they saw before. If the table is there but can't be read, students see no lessons.
-- **Dictionary:** each word belongs to one subject. A word can be in the dictionary once, so a lesson in a second subject shows its own meaning in the lesson only.
-- **A student without Biology** has no menu link to the Dictionary and Progress, because those sit under Biology. Move them when there is such a student.
+- **Glossary:** each word belongs to one subject. The same word can stand in the glossary of several subjects, each with its own meanings (migration 0021).
+- **A student without Biology** has no menu link to the Glossary and Progress, because those sit under Biology. Move them when there is such a student.
 - **Later:** a short lesson without a subject should be open to every approved student. The lesson format asks for a subject today, so there are none yet.
 - **A Live Coach** still reads what the Administrator wrote for the coach, whatever the subject.

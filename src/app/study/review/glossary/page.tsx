@@ -11,7 +11,7 @@ export default async function ManageGlossaryPage() {
   const { entries, source, note } = await loadGlossary();
   const names = await reviewerNames(entries.flatMap((entry) => (entry.updatedBy ? [entry.updatedBy] : []))).catch(() => new Map<string, string>());
   return (
-    <PageShell title="Edit dictionary" intro="Definitions Lauren sees when she taps a dotted-underlined word. Changes appear on her next page load.">
+    <PageShell title="Edit glossary" intro="Definitions Lauren sees when she taps a dotted-underlined word. Changes appear on her next page load.">
       {source !== "database" ? (
         <Alert tone="warning" role="status">
           {note} Editing is available once the glossary table exists.

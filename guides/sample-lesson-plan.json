@@ -7,7 +7,7 @@
   "title": "Teaching diffusion in one session",
   "objectives": ["Describe diffusion as a net movement of particles.", "Explain how temperature affects the rate of diffusion."],
   "steps": [
-    { "id": "words", "title": "Learn the words", "minutes": 10, "blockId": "words-first", "whatHappens": "The learner writes a sentence with each word before reading on." },
+    { "id": "words", "title": "Learn the words", "minutes": 10, "blockId": "words-first", "whatHappens": "The learner reads each meaning and writes sentences until the words feel familiar." },
     { "id": "tea", "title": "Tea exercise", "minutes": 15, "materials": ["Two clear glasses", "Two tea bags"], "blockId": "tea-exercise", "whatHappens": "Set up both glasses together, then record the colour at each time." },
     { "id": "talk", "title": "Talk it through", "minutes": 10, "whatHappens": "The learner explains the result aloud before writing the report." }
   ],

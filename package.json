@@ -22,6 +22,7 @@
     "@mantine/core": "^9.9.2",
     "@mantine/hooks": "^9.9.2",
     "@supabase/supabase-js": "^2.119.0",
+    "@treehousecreations/oewn-data": "2025.0.0",
     "@vercel/schedules": "^0.1.0",
     "ai": "^7.0.165",
     "class-variance-authority": "^0.7.1",

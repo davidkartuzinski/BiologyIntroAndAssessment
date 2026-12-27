@@ -1,13 +1,14 @@
 "use client";
 
 import { ArrowUp, Plus, X } from "lucide-react";
-import { useId } from "react";
+import { useId, useMemo, useState } from "react";
+import { DefineWordForm } from "@/components/lessons/editor/define-word";
 import { ImageField, type ImageValue } from "@/components/lessons/editor/image-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { emptyValue, youTubeUrl, type FieldSchema } from "@/lib/lessons/form-schema";
-import { fillMeanings, type Word } from "@/lib/lessons/words";
+import { addTerm, type KnownWord } from "@/lib/lessons/words";
 import { fieldName } from "@/lib/lessons/working";
 
 /**
@@ -148,25 +149,48 @@ export function VideoForm({ schema, value, onChange }: { schema: FieldSchema; va
   return <SchemaForm schema={fields} value={value} onChange={(next) => onChange({ ...next, url: typeof next.url === "string" ? youTubeUrl(next.url) : next.url })} />;
 }
 
-/** The words to learn first. A word that is in the dictionary brings its meaning along. */
-export function WordsForm({ schema, value, onChange, dictionary }: { schema: FieldSchema; value: Values; onChange: (value: Values) => void; dictionary: Word[] }) {
-  const id = useId();
-  const terms = Array.isArray(value.terms) ? value.terms : [];
-  const add = (term: string) => onChange(fillMeanings({ ...value, terms: [...terms.filter((item) => asObject(item).term || asObject(item).definition), { id: crypto.randomUUID(), term, definition: "" }] }, dictionary));
-  const unused = dictionary.filter((word) => !terms.some((item) => String(asObject(item).term ?? "").trim().toLowerCase() === word.term.toLowerCase()));
+/** The words to learn first. A new word starts from a meaning in the glossary or the open dictionary. */
+export function WordsForm({ schema, value, onChange, glossary, onChoosing }: { schema: FieldSchema; value: Values; onChange: (value: Values) => void; glossary: KnownWord[]; onChoosing: (choosing: boolean) => void }) {
+  // The word that is being chosen: "" for a new one, null when none is.
+  const [choosing, setWord] = useState<string | null>(null);
+  const setChoosing = (word: string | null) => {
+    setWord(word);
+    onChoosing(word !== null);
+  };
+  // Held still while a word is chosen, so that the choice does not start again.
+  const terms = useMemo(() => (Array.isArray(value.terms) ? value.terms.map(asObject).filter((word) => word.term).map((word) => ({ ...word, term: String(word.term), definition: String(word.definition ?? "") })) : []), [value.terms]);
+  const full = Array.isArray(value.terms) && value.terms.length >= 12;
   return (
     <div className="space-y-6">
-      <p className="text-muted-foreground">New words go into the dictionary when you publish the lesson. Then their meaning shows wherever they appear in lessons.</p>
-      {unused.length > 0 && terms.length < 12 ? (
-        <div className="space-y-1.5">
-          <label htmlFor={id} className="block font-semibold">Add a word from the dictionary</label>
-          <select id={id} className="min-h-11 w-full border border-input bg-surface-elevated px-3" value="" onChange={(event) => add(event.target.value)}>
-            <option value="">Choose a word</option>
-            {unused.map((word) => <option key={word.term} value={word.term}>{word.term}</option>)}
-          </select>
+      <p className="text-muted-foreground">The words and their meanings go into the glossary when you publish the lesson. Words that are only mentioned don’t belong here: give them a tooltip instead.</p>
+      {choosing !== null ? (
+        <div className="border-l-2 border-primary pl-4">
+          <DefineWordForm
+            start={choosing}
+            inLesson={terms}
+            glossary={glossary}
+            places={false}
+            onDone={(word) => {
+              const added = addTerm({ type: "teaching-pattern", props: value }, word);
+              if (added) onChange(added.props as Values);
+              setChoosing(null);
+            }}
+            onCancel={() => setChoosing(null)}
+          />
         </div>
-      ) : null}
-      <SchemaForm schema={schema} value={value} onChange={onChange} />
+      ) : (
+        <div className="space-y-4">
+          {full ? null : <Button variant="outline" onClick={() => setChoosing("")}><Plus aria-hidden />Look up a word and add it</Button>}
+          {terms.length > 0 ? (
+            <div className="space-y-2">
+              <p className="font-semibold">Compare a word with the dictionary</p>
+              <p className="text-muted-foreground">Your own meaning comes first. Keep it, change it, or choose another.</p>
+              <div className="flex flex-wrap gap-2">{terms.map((word, index) => <Button key={index} variant="outline" size="sm" onClick={() => setChoosing(word.term)}>{word.term}</Button>)}</div>
+            </div>
+          ) : null}
+        </div>
+      )}
+      {choosing === null ? <SchemaForm schema={schema} value={value} onChange={onChange} /> : null}
     </div>
   );
 }

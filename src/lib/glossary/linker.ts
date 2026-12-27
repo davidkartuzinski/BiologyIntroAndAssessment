@@ -28,7 +28,8 @@ export async function glossaryForPage(viewer: Viewer) {
   };
 }
 
-/** Tooltips for a lesson page: the dictionary, and this lesson's words that are not in it yet. */
-export async function linkerForLesson(viewer: Viewer, lesson: Pick<LessonFile, "vocabulary" | "sections">) {
-  return new GlossaryLinker(withLessonWords(await dictionaryFor(viewer), lesson));
+/** Tooltips for each section of a lesson: the glossary of its subject, with the meanings that apply in that section. */
+export async function linkersForLesson(viewer: Viewer, lesson: Pick<LessonFile, "subject" | "vocabulary" | "sections">) {
+  const entries = (await dictionaryFor(viewer)).filter((entry) => entry.subject === lesson.subject);
+  return lesson.sections.map((_, section) => new GlossaryLinker(withLessonWords(entries, lesson, section)));
 }

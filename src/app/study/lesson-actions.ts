@@ -58,15 +58,15 @@ export type PublishResult = { ok: boolean; message: string };
 
 const listed = (words: string[]) => words.map((word) => `“${word}”`).join(", ");
 
-/** The lesson is already published here, so a problem with the dictionary is told and does not undo that. */
-async function wordsNote(userId: string, lesson: Parameters<typeof lessonWords>[0] & { subject: string }): Promise<string> {
+/** The lesson is already published here, so a problem with the glossary is told and does not undo that. */
+async function wordsNote(userId: string, lesson: Parameters<typeof lessonWords>[0] & { subject: string; id: string }): Promise<string> {
   try {
-    const { added, refused } = await addWords(userId, lesson.subject, lessonWords(lesson));
-    return [added.length > 0 ? ` Added to the dictionary: ${listed(added)}.` : "", refused.length > 0 ? ` Not added, because the word or its meaning is too long: ${listed(refused)}.` : ""].join("");
+    const { added, changed, refused } = await addWords(userId, lesson, lessonWords(lesson));
+    return [added.length > 0 ? ` Added to the glossary: ${listed(added)}.` : "", changed.length > 0 ? ` New meanings in the glossary for: ${listed(changed)}.` : "", refused.length > 0 ? ` Not added, because the word or its meaning is too long: ${listed(refused)}.` : ""].join("");
   } catch (error) {
     if (error instanceof GlossaryError) return ` ${error.message}`;
-    console.error("[lesson action] dictionary failed", error);
-    return " The words could not be added to the dictionary.";
+    console.error("[lesson action] glossary failed", error);
+    return " The words could not be added to the glossary.";
   }
 }
 

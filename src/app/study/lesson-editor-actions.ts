@@ -2,7 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth/viewer";
+import { lookUp } from "@/lib/dictionary/open-wordnet";
 import { LessonStoreError } from "@/lib/lessons/store";
+import type { FoundMeaning } from "@/lib/lessons/words";
 import type { Problem } from "@/lib/lessons/working";
 import { discardWorking, finishWorking, keepWorking, saveWorking, startLesson, WorkingCopyChangedError } from "@/lib/lessons/working-store";
 
@@ -76,5 +78,19 @@ export async function keepLessonAction(input: { subject: string; id: string; rev
     return { ok: true };
   } catch (error) {
     return failed(error);
+  }
+}
+
+export type LookUpResult = { ok: true; word: string; meanings: FoundMeaning[] } | { ok: false; message: string };
+
+/** Looks a word up in the open dictionary. */
+export async function lookUpWordAction(raw: string): Promise<LookUpResult> {
+  try {
+    await administratorId();
+    return { ok: true, ...(await lookUp(String(raw).slice(0, 80))) };
+  } catch (error) {
+    if (error instanceof LessonStoreError) return { ok: false, message: error.message };
+    console.error("[open dictionary] look-up failed", error);
+    return { ok: false, message: "The open dictionary can’t be reached. You can still write a meaning yourself." };
   }
 }

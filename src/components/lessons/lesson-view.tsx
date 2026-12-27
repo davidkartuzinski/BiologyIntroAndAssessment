@@ -11,6 +11,7 @@ import { CreditedImage } from "@/components/teaching-patterns/frame";
 import { isEntryBlock } from "@/content/teaching-patterns/responses.ts";
 import type { BlockSource } from "@/lib/content";
 import type { LessonBlock, LessonFile, LessonPlanFile } from "@/lib/lessons/format";
+import { sentencesKey } from "@/lib/lessons/sentences.ts";
 import type { Grading } from "@/lib/lessons/sent";
 
 function Objectives({ items }: { items: string[] }) {
@@ -50,7 +51,7 @@ function SourceLine({ sources }: { sources: Source[] }) {
 }
 
 /** Given for a student, whose work is saved. Without it the activities are for practice only. */
-type Saving = { lesson: { subject: string; id: string; version: number }; entries: Record<string, { answers: Record<string, string> }>; grading?: Grading; coachPanels?: Record<string, React.ReactNode> };
+type Saving = { lesson: { subject: string; id: string; version: number }; entries: Record<string, { answers: Record<string, string> }>; studentId: string; grading?: Grading; coachPanels?: Record<string, React.ReactNode> };
 
 /** How the text of this lesson is drawn: with its bold and links, and with dictionary tooltips. */
 type Drawing = { formatted: boolean; linker?: GlossaryLinker };
@@ -89,7 +90,7 @@ function blockContent(block: LessonBlock, source: BlockSource, drawing: Drawing,
     case "question":
       return <LessonQuestion {...block} />;
     case "teaching-pattern":
-      return <TeachingPattern block={block} />;
+      return <TeachingPattern block={block} sentencesKey={saving ? sentencesKey(saving.studentId, saving.lesson, block.id) : undefined} />;
     default:
       return <ContentBlocks blocks={[{ ...block, citations: [] }]} unit={source} {...drawing} />;
   }
@@ -111,10 +112,11 @@ function LessonBlockView({ block, source, sources, drawing, saving }: { block: L
  * A lesson as the student sees it. "lesson" has no private part, so answers and
  * notes cannot reach a student by accident. A draft page passes them as "teacher".
  */
-export function LessonView({ lesson: shown, teacher = { marking: [] }, entries, grading, coachPanels, linker }: { linker?: GlossaryLinker; lesson: Omit<LessonFile, "private">; teacher?: LessonFile["private"]; entries?: Saving["entries"]; grading?: Grading; coachPanels?: Saving["coachPanels"] }) {
+export function LessonView({ lesson: shown, teacher = { marking: [] }, entries, studentId, grading, coachPanels, linkers }: { /** One for each section, because a word can have another meaning later on. */ linkers?: GlossaryLinker[]; studentId: string; lesson: Omit<LessonFile, "private">; teacher?: LessonFile["private"]; entries?: Saving["entries"]; grading?: Grading; coachPanels?: Saving["coachPanels"] }) {
   const lesson: LessonFile = { ...shown, private: teacher };
-  const drawing: Drawing = { formatted: lesson.textFormat === "markdown", linker };
-  const saving = entries ? { lesson: { subject: lesson.subject, id: lesson.id, version: lesson.version }, entries, grading, coachPanels } : undefined;
+  const formatted = lesson.textFormat === "markdown";
+  const saving = entries ? { lesson: { subject: lesson.subject, id: lesson.id, version: lesson.version }, entries, studentId, grading, coachPanels } : undefined;
+  const newWords = lesson.sections.some((section) => section.blocks.some((block) => block.type === "teaching-pattern" && block.pattern === "learn-the-words-first"));
   const graded = lesson.sections.some((section) => section.blocks.some((block) => "question" in block && block.question));
   const source: BlockSource = {
     vocabulary: lesson.vocabulary.map((term) => ({ ...term, aliases: [], introducedIn: lesson.id, linkInText: true, definedInline: false })),
@@ -126,18 +128,21 @@ export function LessonView({ lesson: shown, teacher = { marking: [] }, entries, 
     <>
       <WithContents items={lesson.sections.map((section) => ({ id: section.id, text: section.title }))}>
         <Objectives items={lesson.objectives} />
-        {saving ? <p className="text-sm text-muted-foreground">What you write in this lesson is saved as you go. {graded ? "Your teacher gets an answer only when you press “Send for grading”." : "It isn’t sent to anyone."}</p> : null}
+        {saving ? <p className="text-sm text-muted-foreground">What you write in this lesson is saved as you go. {graded ? "Your teacher gets an answer only when you press “Send for grading”." : "It isn’t sent to anyone."}{newWords ? " Your sentences for new words are only for you: they stay in this browser, and are erased when you mark the words done." : ""}</p> : null}
       </WithContents>
-      {lesson.sections.map((section) => (
+      {lesson.sections.map((section, index) => {
+        const drawing: Drawing = { formatted, linker: linkers?.[index] };
+        return (
         <section key={section.id} id={section.id} className="scroll-mt-20 space-y-6 pt-4">
           <h2 className="font-heading text-3xl font-medium tracking-tight text-foreground">{section.title}</h2>
           <div className="space-y-3">
             <h3 className="font-heading text-2xl font-medium text-foreground">Overview</h3>
-            {section.overview.map((paragraph, index) => <p key={index} className="max-w-[66ch] font-serif leading-relaxed"><LessonText text={paragraph} {...drawing} /></p>)}
+            {section.overview.map((paragraph, line) => <p key={line} className="max-w-[66ch] font-serif leading-relaxed"><LessonText text={paragraph} {...drawing} /></p>)}
           </div>
           {section.blocks.map((block) => <LessonBlockView key={block.id} block={block} source={source} sources={lesson.sources} drawing={drawing} saving={saving} />)}
         </section>
-      ))}
+        );
+      })}
       {teacherNotes || marking.length > 0 || coaching.length > 0 ? (
         <TeacherOnly>
           {teacherNotes ? <p className="whitespace-pre-line">{teacherNotes}</p> : null}

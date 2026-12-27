@@ -36,7 +36,7 @@ export class GlossaryLinker {
     if (segments.length === 1 && !segments[0].entry) return text;
     return segments.map((segment, index) =>
       segment.entry ? (
-        <GlossaryTerm key={index} text={segment.text} term={segment.entry.term} definition={segment.entry.definition} />
+        <GlossaryTerm key={index} text={segment.text} term={segment.entry.term} definition={segment.entry.definition} more={segment.entry.otherMeanings.length > 0} />
       ) : (
         <Fragment key={index}>{segment.text}</Fragment>
       ),

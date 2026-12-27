@@ -26,11 +26,13 @@ export default async function LessonEditorPage({ params }: PageProps<"/study/rev
   const copy = revision === null ? null : { subject, id, revision };
   const name = subjects.find((known) => known.id === subject)?.name ?? subject;
   if (copy && baseVersion !== latestVersion) return <PageShell eyebrow={name} title={open.lesson.title}>{back}<VersionChoice copy={copy} latestVersion={latestVersion} after={here} /></PageShell>;
-  const dictionary = (await loadGlossary()).entries.filter((entry) => entry.active).map(({ term, definition }) => ({ term, definition }));
+  const glossary = (await loadGlossary()).entries
+    .filter((entry) => entry.active && entry.subject === subject)
+    .map((entry) => ({ term: entry.term, aliases: entry.aliases, meanings: [entry.definition, ...entry.otherMeanings.map((meaning) => meaning.definition)] }));
   return (
     <PageShell eyebrow={`${name}, ${latestVersion === 0 ? "not saved as a version yet" : `after version ${latestVersion}`}`} title="Write a lesson" intro="Your writing saves by itself. Students see nothing until you save a version and publish it.">
       {back}
-      <EditorLoader open={open} dictionary={dictionary} />
+      <EditorLoader open={open} glossary={glossary} />
     </PageShell>
   );
 }
