@@ -66,7 +66,7 @@ test("sign-ups: the action checks the Administrator role on the server before an
 });
 
 test("front page: visitors are shown titles and questions only, never lesson content", () => {
-  for (const file of ["front-page.tsx", "site.ts", "figures.tsx", "pattern-examples.ts", "pattern-explorer.tsx"]) {
+  for (const file of ["front-page.tsx", "site.ts", "figures.tsx", "legal.tsx", "pattern-examples.ts", "pattern-explorer.tsx"]) {
     const source = readFileSync(new URL(`../src/site/${file}`, import.meta.url), "utf8");
     assert.doesNotMatch(source, /from "@\/(content|lib\/(content|placement|glossary))/, file);
   }

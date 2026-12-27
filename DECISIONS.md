@@ -173,7 +173,7 @@ Decisions made by the project owner. Check here before asking again.
 
 - **Ellee and Lauren Studies (owner):** this app is the first version of the Ellee.org LMS, and LaurenStudies.com is the first site on it. Everything that belongs to the site (name, logo, colours, front page) is in `src/site`. The rest is the shared system. New shared tables carry the site id `lauren-studies`.
 - **Look (owner):** "Margin". Colours and corners are only in `src/site/theme.css`; components never hold their own colour.
-- **Front page:** titles, questions and one sample exercise only, never lesson content.
+- **Front page:** titles, questions and short examples written for the page only, never lesson content.
 - **Sign-ups list** (`/study/admin/sign-ups`): approving makes someone a student (`role: learner`) and links them to the Administrator who approved them. The student still chooses in Settings whether their work is shared. Declining sets `approval: declined`. Staff roles cannot be given here.
 - **Menus:** one per role.
 - **Administrator and reviewer (owner):** separate roles. A reviewer grades and answers messages for the students linked to them. Only an Administrator opens Sign-ups, People, Lesson Drafts, Teaching Patterns, Export and Edit dictionary.
@@ -181,7 +181,12 @@ Decisions made by the project owner. Check here before asking again.
 - **People page** (`/study/admin/people`): changes the role of anyone already approved. Nobody can change their own role, so one Administrator is always left. "No access" keeps the person's work.
 - **Planned:** Subject Content Creator and Coach get their own roles when their pages exist. Linking a reviewer to a student waits for the student's agreement, because the current consent names David only.
 - **Lessons and grading:** the page margin holds the contents list and the name of each activity. Grading shows what a good answer contains beside the student's answer.
-- **Previews:** the previews Vercel makes for pull requests have no Clerk keys but do have the live database keys. They show the front page only (`src/lib/auth/preview.ts`).
+- **Previews:** the previews Vercel makes for pull requests have no Clerk keys but do have the live database keys. They show the front page, privacy page and terms only (`src/lib/auth/preview.ts`).
+
+- **Live (owner):** the owner merged this on 2026-12-27.
+- **Region (owner):** the app's functions run in Singapore (`vercel.json`), near the database and most users.
+- **Privacy and terms (owner):** `/privacy` and `/terms` are public (`src/site/legal.tsx`). No data is sold or shared. They must stay true: update them in the same pull request as any change to what is stored, who sees it, or which services are used.
+- **Footer (owner):** the copyright line reads "Copyright LaurenStudies.com".
 
 ## Teaching Patterns and the lesson API (2026-12-27)
 

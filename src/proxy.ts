@@ -20,10 +20,10 @@ const withClerk = clerkMiddleware(async (auth, request) => {
   if (target) return NextResponse.redirect(new URL(target, request.url));
 });
 
-/** A preview without sign-in: the front page opens, and everything else is turned away. */
+/** A preview without sign-in: the front page, privacy page and terms open, and everything else is turned away. */
 function frontPageOnly(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname === "/") return NextResponse.next();
+  if (["/", "/privacy", "/terms"].includes(pathname)) return NextResponse.next();
   if (/^\/(api|trpc)(\/|$)/.test(pathname)) return NextResponse.json({ error: "Sign-in is not set up on this preview." }, { status: 503 });
   return NextResponse.redirect(new URL("/", request.url));
 }
