@@ -9,6 +9,7 @@
  * validation tests can run with plain `node --test`.
  */
 import { z } from "zod";
+import { teachingPatternBlockSchema } from "./teaching-patterns/schema.ts";
 
 const id = z
   .string()
@@ -78,18 +79,18 @@ const blockBase = {
   citations: z.array(citationSchema).default([]),
 };
 
-export const contentBlockSchema = z.discriminatedUnion("type", [
-  z.object({ ...blockBase, type: z.literal("heading"), text: z.string().min(1) }),
-  z.object({ ...blockBase, type: z.literal("paragraph"), text: z.string().min(1) }),
-  z.object({
+export const textBlockSchemas = {
+  heading: z.object({ ...blockBase, type: z.literal("heading"), text: z.string().min(1) }),
+  paragraph: z.object({ ...blockBase, type: z.literal("paragraph"), text: z.string().min(1) }),
+  list: z.object({
     ...blockBase,
     type: z.literal("list"),
     ordered: z.boolean().default(false),
     intro: z.string().optional(),
     items: z.array(z.string().min(1)).min(1),
   }),
-  z.object({ ...blockBase, type: z.literal("quote"), text: z.string().min(1) }),
-  z.object({
+  quote: z.object({ ...blockBase, type: z.literal("quote"), text: z.string().min(1) }),
+  table: z.object({
     ...blockBase,
     type: z.literal("table"),
     caption: z.string().optional(),
@@ -98,18 +99,28 @@ export const contentBlockSchema = z.discriminatedUnion("type", [
     /** Column indexes whose cells are numeric and should align right. */
     numericColumns: z.array(z.number().int().nonnegative()).default([]),
   }),
-  z.object({
+  definitions: z.object({
     ...blockBase,
     type: z.literal("definitions"),
     title: z.string().min(1),
     termIds: z.array(id).min(1),
   }),
-  z.object({
+  note: z.object({
     ...blockBase,
     type: z.literal("note"),
     tone: z.enum(["info", "caution"]).default("info"),
     text: z.string().min(1),
   }),
+};
+
+export const contentBlockSchema = z.discriminatedUnion("type", [
+  textBlockSchemas.heading,
+  textBlockSchemas.paragraph,
+  textBlockSchemas.list,
+  textBlockSchemas.quote,
+  textBlockSchemas.table,
+  textBlockSchemas.definitions,
+  textBlockSchemas.note,
   z.object({
     ...blockBase,
     type: z.literal("resource"),
@@ -122,6 +133,7 @@ export const contentBlockSchema = z.discriminatedUnion("type", [
     type: z.literal("practical"),
     practicalId: id,
   }),
+  teachingPatternBlockSchema,
 ]);
 
 export const lessonSectionSchema = z.object({

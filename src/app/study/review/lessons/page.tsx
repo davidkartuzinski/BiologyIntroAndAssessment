@@ -1,0 +1,39 @@
+import Link from "next/link";
+import { ApiKeys } from "@/components/lessons/api-keys";
+import { ImportForm } from "@/components/lessons/import-form";
+import { PageShell } from "@/components/page-shell";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { requireRole } from "@/lib/auth/viewer";
+import { LessonStoreError, listApiKeys, listDrafts } from "@/lib/lessons/store";
+
+export default async function LessonDraftsPage() {
+  await requireRole("reviewer");
+  const loaded = await Promise.all([listDrafts(), listApiKeys()]).catch((error) => {
+    if (error instanceof LessonStoreError) return error.message;
+    throw error;
+  });
+  const note = typeof loaded === "string" ? loaded : null;
+  const [drafts, keys] = typeof loaded === "string" ? [[], []] : loaded;
+  return (
+    <PageShell title="Lesson drafts" intro="Add lessons and lesson plans written by you or another AI. Drafts are visible only to you. Learners do not see them.">
+      {note ? <Alert tone="warning" role="status">{note} You can still check a file.</Alert> : null}
+      <ImportForm canSave={!note} />
+      <section className="space-y-4">
+        <h2 className="font-heading text-2xl font-semibold text-foreground">Saved drafts</h2>
+        {drafts.length === 0 ? <p className="text-muted-foreground">No drafts yet.</p> : (
+          <ul className="divide-y divide-border">
+            {drafts.map((draft) => (
+              <li key={`${draft.kind}/${draft.subject}/${draft.id}`} className="flex flex-wrap items-center gap-3 py-3">
+                <Badge variant={draft.kind === "lesson" ? "info" : "outline"}>{draft.kind === "lesson" ? "Lesson" : "Lesson plan"}</Badge>
+                <Link href={`/study/review/lessons/${draft.kind}/${draft.subject}/${draft.id}`} className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">{draft.title}</Link>
+                <span className="text-sm text-muted-foreground">{draft.subject}, version {draft.version}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      {note ? null : <ApiKeys keys={keys} />}
+    </PageShell>
+  );
+}

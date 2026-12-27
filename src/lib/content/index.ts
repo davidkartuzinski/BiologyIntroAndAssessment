@@ -62,11 +62,14 @@ export function getGlossary(): GlossaryEntry[] {
     .sort((a, b) => a.term.localeCompare(b.term));
 }
 
-export function getTerm(unit: Unit, termId: string) {
+/** The parts of a unit that content blocks look things up in. A lesson draft supplies its own. */
+export type BlockSource = Pick<Unit, "vocabulary" | "resources" | "practicals">;
+
+export function getTerm(unit: BlockSource, termId: string) {
   return unit.vocabulary.find((term) => term.id === termId);
 }
 
-export function getResource(unit: Unit, resourceId: string): Resource | undefined {
+export function getResource(unit: BlockSource, resourceId: string): Resource | undefined {
   return unit.resources.find((resource) => resource.id === resourceId);
 }
 

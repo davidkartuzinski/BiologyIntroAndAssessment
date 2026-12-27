@@ -57,7 +57,7 @@ test("private answer fields added to learner questions are stripped by the schem
 
 test("an unknown syllabus citation is rejected", () => {
   const input = clone(courseContent) as CourseInput;
-  input.units[0].sections[0].contentBlocks[0].citations = [{ kind: "syllabus", refId: "syl-made-up" }];
+  Object.assign(input.units[0].sections[0].contentBlocks[0], { citations: [{ kind: "syllabus", refId: "syl-made-up" }] });
   const { issues } = validateCourse(input);
   assert.ok(issues.some((issue) => issue.message.includes("syl-made-up")));
 });

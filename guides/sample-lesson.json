@@ -1,0 +1,104 @@
+{
+  "format": "lesson/v1",
+  "subject": "biology",
+  "id": "diffusion",
+  "version": 1,
+  "title": "Diffusion",
+  "summary": "Why particles spread out, and why living things depend on it.",
+  "objectives": [
+    "Describe diffusion as a net movement of particles.",
+    "Explain how temperature affects the rate of diffusion."
+  ],
+  "syllabusRefs": ["3.1"],
+  "estimatedMinutes": 50,
+  "vocabulary": [
+    { "id": "diffusion", "term": "Diffusion", "definition": "The net movement of particles from a region of higher concentration to a region of lower concentration, caused by their random movement." },
+    { "id": "concentration-gradient", "term": "Concentration gradient", "definition": "The difference in concentration between two regions." }
+  ],
+  "sources": [
+    { "id": "syllabus", "title": "Cambridge IGCSE Biology 0610 syllabus for 2026, 2027 and 2028", "creator": "Cambridge Assessment International Education", "where": "Section 3, Movement into and out of cells" }
+  ],
+  "sections": [
+    {
+      "id": "what-diffusion-is",
+      "title": "What diffusion is",
+      "overview": [
+        "Living things constantly exchange substances with their surroundings. This section explains the simplest way that happens: particles spreading out by themselves.",
+        "You will meet the same idea again in breathing, digestion and plant nutrition."
+      ],
+      "blocks": [
+        {
+          "id": "words-first",
+          "type": "teaching-pattern",
+          "pattern": "learn-the-words-first",
+          "props": {
+            "terms": [
+              { "id": "diffusion", "term": "Diffusion", "definition": "The net movement of particles from a region of higher concentration to a region of lower concentration, caused by their random movement." },
+              { "id": "concentration-gradient", "term": "Concentration gradient", "definition": "The difference in concentration between two regions." }
+            ]
+          }
+        },
+        { "id": "particles-move", "type": "paragraph", "sourceIds": ["syllabus"], "text": "Particles in liquids and gases never stop moving. Each one moves in a random direction, but where there are more particles to begin with, more of them leave than arrive. Overall, the particles spread out." },
+        {
+          "id": "net-movement-myth",
+          "type": "teaching-pattern",
+          "pattern": "what-is-false",
+          "props": {
+            "misconception": "Particles stop moving once they are evenly spread out.",
+            "truth": "Particles keep moving at random. There is simply no net movement, because equal numbers move each way.",
+            "evidence": ["Smoke particles in still air can be seen jiggling under a microscope, even when the smoke is evenly spread."],
+            "examples": ["The scent in a closed room stays even, although its particles never stop moving."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "what-changes-the-rate",
+      "title": "What changes the rate",
+      "overview": [
+        "Cells need substances quickly, so the speed of diffusion matters to every living thing. This section looks at one factor you can test at home: temperature."
+      ],
+      "blocks": [
+        {
+          "id": "tea-exercise",
+          "type": "real-world-exercise",
+          "title": "Tea in warm and cold water",
+          "purpose": "Shows that particles spread faster when they have more kinetic energy.",
+          "minutes": 15,
+          "materials": ["Two identical clear glasses", "Two identical tea bags", "Cold water", "Warm water from the tap"],
+          "safety": ["Use warm tap water, not boiling water.", "Do not drink the tea afterwards."],
+          "supervision": "An adult should be nearby when the warm water is poured.",
+          "storageAndDisposal": "Pour the tea down the sink and put the tea bags in the bin. Wash the glasses.",
+          "steps": ["Put the same volume of cold water in one glass and warm water in the other.", "Add one tea bag to each at the same moment. Do not stir.", "Compare the colour after 1, 3 and 5 minutes."],
+          "reportPrompt": "What did you see, and what does it show about temperature and diffusion?",
+          "question": { "id": "biology-diffusion-q1", "version": 1 }
+        },
+        {
+          "id": "temperature-question",
+          "type": "question",
+          "question": { "id": "biology-diffusion-q2", "version": 1 },
+          "prompt": "Explain why diffusion is faster at a higher temperature."
+        }
+      ]
+    }
+  ],
+  "private": {
+    "teacherNotes": "Tea spreading also involves convection in the water. Accept answers that notice this.",
+    "marking": [
+      {
+        "questionId": "biology-diffusion-q1",
+        "questionVersion": 1,
+        "modelAnswer": "The colour spread faster in the warm water. Particles have more kinetic energy at a higher temperature, so they move faster and diffuse faster.",
+        "keyPoints": ["Colour spreads faster in warm water", "Links a higher temperature to faster-moving particles"],
+        "misconceptions": ["The warm water pulls the colour out of the tea bag."]
+      },
+      {
+        "questionId": "biology-diffusion-q2",
+        "questionVersion": 1,
+        "modelAnswer": "At a higher temperature particles have more kinetic energy, so they move faster and spread out sooner.",
+        "keyPoints": ["More kinetic energy", "Particles move faster"],
+        "misconceptions": ["Particles expand when heated."]
+      }
+    ]
+  }
+}

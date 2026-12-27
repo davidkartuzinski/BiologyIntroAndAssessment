@@ -1,0 +1,145 @@
+import Link from "next/link";
+import { ContentBlocks } from "@/components/content/blocks";
+import { LessonArticle, LessonQuestion, LessonVideo, RealWorldExercise } from "@/components/lessons/lesson-blocks";
+import { TeachingPattern } from "@/components/teaching-patterns";
+import { CreditedImage } from "@/components/teaching-patterns/frame";
+import type { BlockSource } from "@/lib/content";
+import type { LessonBlock, LessonFile, LessonPlanFile } from "@/lib/lessons/format";
+
+function Objectives({ items }: { items: string[] }) {
+  return (
+    <section className="space-y-3">
+      <h2 className="font-heading text-xl font-semibold text-foreground">You will be able to</h2>
+      <ul className="max-w-[66ch] list-disc space-y-1.5 pl-6">{items.map((item) => <li key={item}>{item}</li>)}</ul>
+    </section>
+  );
+}
+
+function TeacherOnly({ children }: { children: React.ReactNode }) {
+  return (
+    <section className="space-y-4 rounded-2xl border border-warning-border bg-warning-surface p-6 text-warning-foreground">
+      <h2 className="font-heading text-xl font-semibold">Only you see this</h2>
+      {children}
+    </section>
+  );
+}
+
+type Source = LessonFile["sources"][number];
+
+function SourceLine({ sources }: { sources: Source[] }) {
+  if (sources.length === 0) return null;
+  return (
+    <p className="text-xs text-muted-foreground">
+      <span className="font-semibold">{sources.length > 1 ? "Sources: " : "Source: "}</span>
+      {sources.map((source, index) => (
+        <span key={source.id}>
+          {index > 0 ? "; " : ""}
+          {source.url ? <a href={source.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">{source.title}<span className="sr-only"> (opens in a new tab)</span></a> : source.title}
+          {[source.creator, source.where, source.licence].filter(Boolean).map((part) => `, ${part}`).join("")}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+function blockContent(block: LessonBlock, source: BlockSource) {
+  switch (block.type) {
+    case "video":
+      return <LessonVideo {...block} />;
+    case "article":
+      return <LessonArticle {...block} />;
+    case "image":
+      return <CreditedImage image={block.image} caption={block.caption} />;
+    case "real-world-exercise":
+      return <RealWorldExercise {...block} />;
+    case "question":
+      return <LessonQuestion {...block} />;
+    case "teaching-pattern":
+      return <TeachingPattern block={block} />;
+    default:
+      return <ContentBlocks blocks={[{ ...block, citations: [] }]} unit={source} />;
+  }
+}
+
+function LessonBlockView({ block, source, sources }: { block: LessonBlock; source: BlockSource; sources: Source[] }) {
+  // ContentBlocks already gives text blocks their link target.
+  const isText = !["video", "article", "image", "real-world-exercise", "question", "teaching-pattern"].includes(block.type);
+  const used = "sourceIds" in block ? sources.filter((candidate) => block.sourceIds.includes(candidate.id)) : [];
+  return (
+    <div id={isText ? undefined : block.id} className="scroll-mt-20 space-y-2">
+      {blockContent(block, source)}
+      <SourceLine sources={used} />
+    </div>
+  );
+}
+
+/** A lesson draft as the learner would see it, followed by the teacher-only part. */
+export function LessonView({ lesson }: { lesson: LessonFile }) {
+  const source: BlockSource = {
+    vocabulary: lesson.vocabulary.map((term) => ({ ...term, aliases: [], introducedIn: lesson.id, linkInText: true, definedInline: false })),
+    resources: [],
+    practicals: [],
+  };
+  const { teacherNotes, marking } = lesson.private;
+  return (
+    <>
+      <Objectives items={lesson.objectives} />
+      {lesson.sections.map((section) => (
+        <section key={section.id} id={section.id} className="scroll-mt-20 space-y-5 border-t border-border pt-8">
+          <h2 className="font-heading text-2xl font-semibold text-foreground sm:text-3xl">{section.title}</h2>
+          <div className="space-y-3 text-lg">
+            <h3 className="font-heading text-xl font-semibold text-foreground">Overview</h3>
+            {section.overview.map((paragraph, index) => <p key={index} className="max-w-[66ch] leading-relaxed">{paragraph}</p>)}
+          </div>
+          {section.blocks.map((block) => <LessonBlockView key={block.id} block={block} source={source} sources={lesson.sources} />)}
+        </section>
+      ))}
+      {teacherNotes || marking.length > 0 ? (
+        <TeacherOnly>
+          {teacherNotes ? <p className="whitespace-pre-line">{teacherNotes}</p> : null}
+          {marking.map((entry) => (
+            <div key={entry.questionId} className="space-y-2 border-t border-warning-border pt-4">
+              <p className="font-semibold">Answer for the grader: {entry.questionId}, version {entry.questionVersion}</p>
+              <p className="whitespace-pre-line">{entry.modelAnswer}</p>
+              <p className="font-semibold">Key points</p>
+              <ul className="list-disc pl-6">{entry.keyPoints.map((point) => <li key={point}>{point}</li>)}</ul>
+              {entry.misconceptions.length > 0 ? (
+                <>
+                  <p className="font-semibold">Common mistakes</p>
+                  <ul className="list-disc pl-6">{entry.misconceptions.map((point) => <li key={point}>{point}</li>)}</ul>
+                </>
+              ) : null}
+            </div>
+          ))}
+        </TeacherOnly>
+      ) : null}
+    </>
+  );
+}
+
+export function LessonPlanView({ plan }: { plan: LessonPlanFile }) {
+  const lessonHref = `/study/review/lessons/lesson/${plan.subject}/${plan.lessonId}`;
+  const total = plan.steps.reduce((sum, step) => sum + step.minutes, 0);
+  return (
+    <>
+      <p>
+        For the lesson <Link href={lessonHref} className="font-semibold text-primary underline underline-offset-4">{plan.lessonId}</Link>, {total} minutes in all.
+      </p>
+      <Objectives items={plan.objectives} />
+      <ol className="divide-y divide-border">
+        {plan.steps.map((step) => (
+          <li key={step.id} className="grid gap-2 py-5 sm:grid-cols-[7rem_1fr]">
+            <p className="font-semibold tabular-nums text-muted-foreground">{step.minutes} min</p>
+            <div className="space-y-2">
+              <h2 className="font-heading text-xl font-semibold text-foreground">{step.title}</h2>
+              <p className="max-w-[66ch] whitespace-pre-line">{step.whatHappens}</p>
+              {step.materials.length > 0 ? <p className="text-sm text-muted-foreground">You need: {step.materials.join(", ")}</p> : null}
+              {step.blockId ? <Link href={`${lessonHref}#${step.blockId}`} className="inline-flex min-h-11 items-center text-primary underline underline-offset-4">Open this part of the lesson</Link> : null}
+            </div>
+          </li>
+        ))}
+      </ol>
+      {plan.private.teacherNotes ? <TeacherOnly><p className="whitespace-pre-line">{plan.private.teacherNotes}</p></TeacherOnly> : null}
+    </>
+  );
+}
